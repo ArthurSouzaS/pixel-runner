@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { t, tk } from '../i18n';
+import { t, tk, tOr } from '../i18n';
 import { sfx } from '../audio/Sfx';
 import { COLORS, hex } from '../gfx/palette';
 import { ensurePixSkin } from '../gfx/skins';
@@ -56,7 +56,7 @@ export class ShopScene extends Phaser.Scene {
     this.preview = this.add.sprite(CENTER_X + 340, PREVIEW_Y, 'pix', 0).setScale(3).setDepth(5);
     this.tweens.add({ targets: this.preview, y: PREVIEW_Y - 22, duration: 260, ease: 'Quad.easeOut', yoyo: true, repeat: -1, repeatDelay: 700 });
     this.tweens.add({ targets: this.preview, x: { from: CENTER_X + 290, to: CENTER_X + 390 }, duration: 1600, yoyo: true, repeat: -1, ease: 'Sine.easeInOut', onYoyo: () => this.preview.setFlipX(true), onRepeat: () => this.preview.setFlipX(false) });
-    this.infoText = pixelText(this, CENTER_X + 340, 220, '', { size: 8, align: 'center', color: COLORS.cyan }).setOrigin(0.5);
+    this.infoText = pixelText(this, CENTER_X + 340, 212, '', { size: 8, align: 'center', color: COLORS.cyan, wrap: 196 }).setOrigin(0.5, 0);
 
     pixelText(this, GAME_WIDTH / 2, GAME_HEIGHT - 12, tk('shop.hint'), { size: 8, color: COLORS.gray }).setOrigin(0.5);
 
@@ -84,8 +84,10 @@ export class ShopScene extends Phaser.Scene {
     const equipped = category === 'skin' ? save.equippedSkin : save.equippedTrail;
     this.index = Math.max(0, items.findIndex((i) => i.id === equipped));
     this.rows.forEach((r) => r.destroy());
+    // Espaço entre linhas encolhe quando a lista cresce (14 skins cabem acima da dica).
+    const rowH = Math.min(15, Math.floor((GAME_HEIGHT - 24 - 66) / items.length));
     this.rows = items.map((_item, i) => {
-      const row = pixelText(this, CENTER_X + 30, 66 + i * 15, '', { size: 8 }).setInteractive({ useHandCursor: true });
+      const row = pixelText(this, CENTER_X + 30, 66 + i * rowH, '', { size: 8 }).setInteractive({ useHandCursor: true });
       row.on('pointerdown', () => {
         if (this.index === i) this.activate();
         else {
@@ -121,7 +123,7 @@ export class ShopScene extends Phaser.Scene {
       } else {
         sfx.play('hurt');
         this.cameras.main.shake(150, 0.006);
-        this.infoText.setText(result === 'exclusive' ? t('shop.exclusive') : t('shop.noFunds')).setColor(hex(COLORS.red));
+        this.infoText.setText(result === 'exclusive' ? this.exclusiveText(item as { boss?: string }) : t('shop.noFunds')).setColor(hex(COLORS.red));
         return;
       }
     }
@@ -136,7 +138,7 @@ export class ShopScene extends Phaser.Scene {
       const owned = isOwned(save, this.category, item.id);
       const equipped = isEquipped(save, this.category, item.id);
       const exclusive = (item as { exclusive?: boolean }).exclusive;
-      const status = equipped ? t('shop.equipped') : owned ? t('shop.owned') : exclusive ? t('shop.mission') : t('shop.price', { n: item.price });
+      const status = equipped ? t('shop.equipped') : owned ? t('shop.owned') : (item as { boss?: string }).boss ? t('shop.boss') : exclusive ? t('shop.mission') : t('shop.price', { n: item.price });
       const selected = i === this.index;
       this.rows[i]
         .setText(`${selected ? '>' : ' '} ${(this.category === 'skin' ? skinName(item.id, item.name) : trailName(item.id, item.name)).padEnd(10, ' ')} ${status}`)
@@ -158,10 +160,15 @@ export class ShopScene extends Phaser.Scene {
             ? t('shop.isEquipped')
             : tk('shop.equip')
           : (selected as { exclusive?: boolean }).exclusive
-            ? t('shop.missionReward')
+            ? this.exclusiveText(selected as { boss?: string })
             : t('shop.cost', { n: selected.price }),
       )
       .setColor(hex(owned || save.wallet >= selected.price ? COLORS.cyan : COLORS.red));
+  }
+
+  /** Como ganhar um item que não é vendido: missão ou chefe secreto. */
+  private exclusiveText(item: { boss?: string }): string {
+    return item.boss ? t('shop.bossReward', { name: tOr(`boss.${item.boss}`, item.boss) }) : t('shop.missionReward');
   }
 
   private setTrail(trail: TrailItem): void {

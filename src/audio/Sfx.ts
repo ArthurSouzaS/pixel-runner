@@ -38,6 +38,9 @@ export type SfxName =
   | 'shoot'
   | 'bossHit'
   | 'bossLand'
+  | 'bark'
+  | 'knife'
+  | 'vent'
   | 'explosion'
   | 'select'
   | 'confirm'
@@ -393,6 +396,20 @@ class SoundEngine {
       case 'bossHit':
         this.tone({ freq: 180, to: 40, duration: 0.35, type: 'square', volume: 0.3 });
         this.noise({ duration: 0.3, volume: 0.3, filter: 2500, filterTo: 300 });
+        break;
+      case 'bark':
+        // Latido: dois "au" graves e rápidos.
+        this.tone({ freq: 320, to: 180, duration: 0.09, type: 'square', volume: 0.22 });
+        this.tone({ freq: 360, to: 200, duration: 0.11, type: 'square', volume: 0.22, delay: 0.13 });
+        this.noise({ duration: 0.08, volume: 0.12, filter: 1500, filterTo: 400 });
+        break;
+      case 'knife':
+        this.noise({ duration: 0.12, volume: 0.18, filter: 6000, filterTo: 2000 });
+        this.tone({ freq: 1400, to: 900, duration: 0.08, type: 'triangle', volume: 0.12 });
+        break;
+      case 'vent':
+        this.noise({ duration: 0.35, volume: 0.25, filter: 900, filterTo: 200 });
+        this.tone({ freq: 140, to: 70, duration: 0.3, type: 'square', volume: 0.15 });
         break;
       case 'bossLand':
         this.noise({ duration: 0.4, volume: 0.35, filter: 600, filterTo: 80 });

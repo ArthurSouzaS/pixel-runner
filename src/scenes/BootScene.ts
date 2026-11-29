@@ -19,6 +19,7 @@ export class BootScene extends Phaser.Scene {
     const frames = (key: string, list: number[]): Phaser.Types.Animations.AnimationFrame[] => list.map((frame) => ({ key, frame }));
     anims.create({ key: 'pix-idle', frames: frames('pix', [0, 0, 0, 0, 0, 0, 1]), frameRate: 6, repeat: -1 });
     anims.create({ key: 'pix-run', frames: frames('pix', [2, 3, 4, 5]), frameRate: 12, repeat: -1 });
+    anims.create({ key: 'orelha-run', frames: frames('orelha', [0, 1]), frameRate: 10, repeat: -1 });
     anims.create({ key: 'walker-move', frames: frames('walker', [0, 1]), frameRate: 4, repeat: -1 });
     anims.create({ key: 'bat-fly', frames: frames('bat', [0, 1]), frameRate: 8, repeat: -1 });
     anims.create({ key: 'ember-burn', frames: frames('ember', [0, 1]), frameRate: 10, repeat: -1 });

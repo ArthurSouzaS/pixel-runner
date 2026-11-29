@@ -39,6 +39,8 @@ export const ACHIEVEMENTS: readonly Achievement[] = [
   { id: 'world-4', name: 'Pés de fogo', description: 'Chegue à última fase do Mundo 4.', check: (c) => c.unlockedLevels >= 20 },
   { id: 'volcano', name: 'Fuga do vulcão', description: 'Escape do Coração do Vulcão.', check: (c) => !!c.storySeen?.includes('world4') },
   { id: 'secret-planet', name: 'Sinal misterioso', description: 'Encontre o planeta secreto.', check: (c) => !!c.storySeen?.includes('secret-planet') },
+  { id: 'boss-orelha', name: 'Melhor amigo', description: 'Derrote Orelha, o Guardião.', check: (c) => !!c.storySeen?.includes('secret-cleared:orelha') },
+  { id: 'boss-vulto', name: 'Segredo de família', description: 'Derrote o Capitão Vulto.', check: (c) => !!c.storySeen?.includes('secret-cleared:vulto') },
   { id: 'gravity', name: 'De cabeça para baixo', description: 'Use 20 inversores de gravidade.', check: (c) => c.stats.gravityFlips >= 20 },
   { id: 'warp', name: 'Teletransportado', description: 'Use 10 portais.', check: (c) => c.stats.portals >= 10 },
   { id: 'perfect', name: 'Perfeccionista', description: 'Pegue todas as moedas de uma fase.', check: (c) => c.stats.perfectLevels >= 1 },

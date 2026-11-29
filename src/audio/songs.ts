@@ -248,6 +248,28 @@ const bossSecret = compose({
   bassWave: 'sawtooth',
 });
 
+/** Orelha, o Guardião: animada e saltitante, em sol maior. */
+const bossOrelha = compose({
+  tempo: 176,
+  chords: ['G', 'G', 'C', 'D', 'Em', 'C', 'A', 'D'],
+  melody: `
+    G5 . B5 . D6 . B5 G5 | A5 B5 G5 . D5 . G5 . | E5 . G5 . C6 . G5 E5 | F#5 - A5 - D6 - C6 A5
+    B5 . G5 . E5 . G5 B5 | C6 . B5 A5 G5 . E5 . | C#6 . A5 . E5 . A5 C#6 | D6 - - A5 - - F#5 .`,
+  style: { bass: 'R . O . R 5 O .', bassOctave: 2, arp: '0 1 2 1 0 1 2 3', arpOctave: 4, kick: 'x . . x x . . .', snare: '. . x . . . x .', hat: 'x x x x x x x x' },
+  leadWave: 'square',
+});
+
+/** Capitão Vulto: suspense na sala de máquinas, em dó menor. */
+const bossVulto = compose({
+  tempo: 150,
+  chords: ['Cm', 'Cm', 'Ab', 'G', 'Cm', 'Fm', 'Ab', 'G'],
+  melody: `
+    C5 . . Eb5 . . G5 . | F#5 G5 . Eb5 . D5 C5 . | Ab4 . C5 . Eb5 . Ab5 G5 | G5 - - B4 - - D5 .
+    C6 . G5 . Eb5 . C5 . | F5 . Ab5 . C6 - Ab5 F5 | Eb5 . C5 . Ab4 . C5 Eb5 | D5 - B4 - G4 - . .`,
+  style: { bass: 'R . R . R . 5 .', bassOctave: 2, pad: true, padOctave: 3, kick: 'x . . . x . x .', snare: '. . . . x . . .', hat: '. x . x . x . x' },
+  bassWave: 'sawtooth',
+});
+
 /** Trilhas novas, por chave do sequenciador. */
 export const WORLD_SONGS: Record<string, Song> = {
   world1,
@@ -258,6 +280,11 @@ export const WORLD_SONGS: Record<string, Song> = {
   boss2,
   boss3,
   bossSecret,
+  bossOrelha,
+  bossVulto,
+  // Entrada das arenas secretas, antes da luta começar.
+  yard: world1,
+  ship: world3,
 };
 
 /** Música de uma fase oficial (uma por mundo). */

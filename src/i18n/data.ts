@@ -5,8 +5,8 @@
 import type { LevelData } from '../levels/types';
 import { tOr } from './index';
 
-export const levelName = (l: LevelData): string => (l.id > 0 ? tOr(`level.${l.id}.name`, l.name) : l.name);
-export const levelSubtitle = (l: LevelData): string => (l.id > 0 ? tOr(`level.${l.id}.subtitle`, l.subtitle) : l.subtitle);
+export const levelName = (l: LevelData): string => (l.nameKey ? tOr(l.nameKey, l.name) : l.id > 0 ? tOr(`level.${l.id}.name`, l.name) : l.name);
+export const levelSubtitle = (l: LevelData): string => (l.subtitleKey ? tOr(l.subtitleKey, l.subtitle) : l.id > 0 ? tOr(`level.${l.id}.subtitle`, l.subtitle) : l.subtitle);
 export const hintText = (l: LevelData, index: number, text: string): string => (l.id > 0 ? tOr(`level.${l.id}.hint.${index}`, text) : text);
 export const hintTouchText = (l: LevelData, index: number, text: string): string => (l.id > 0 ? tOr(`level.${l.id}.hintTouch.${index}`, text) : text);
 export const worldName = (id: number, fallback: string): string => tOr(`world.${id}`, fallback);

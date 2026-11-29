@@ -4,7 +4,11 @@
  */
 
 export type NpcId = 'elder' | 'lumi' | 'captain' | 'astro';
-export type Speaker = NpcId | 'pix';
+/** `vulto`: o Capitão Vulto, que só fala ao fim da luta no planeta secreto. */
+export type Speaker = NpcId | 'pix' | 'vulto';
+
+/** Cores do retrato do Capitão Vulto (feito a partir do desenho do Pix). */
+export const VULTO_PORTRAIT_COLORS: Record<string, string> = { l: 'T', t: 'T', T: 'd', o: 'p', G: 'd' };
 
 export interface DialogueLine {
   speaker: Speaker;

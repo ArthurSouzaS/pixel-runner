@@ -35,6 +35,11 @@ import { Player } from '../objects/Player';
 import { Spring } from '../objects/Spring';
 import { StormBoss } from '../objects/StormBoss';
 import { EclipseBoss } from '../objects/EclipseBoss';
+import { OrelhaBoss } from '../objects/OrelhaBoss';
+import { VultoBoss } from '../objects/VultoBoss';
+import { DialogueBox } from '../ui/DialogueBox';
+import { SECRET_BOSSES } from '../story/secretBosses';
+import type { DialogueLine } from '../story/story';
 import { Asteroid, Laser } from '../objects/spaceHazards';
 import { BASE_GRAVITY } from '../gfx/textures';
 import { saveManager } from '../systems/saveManager';
@@ -51,7 +56,7 @@ import { GhostPlayback, GhostRecorder } from '../logic/ghost';
 import { categoryFor, splitDelta } from '../logic/speedrun';
 import { ghostStore } from '../systems/ghostStore';
 import { t, tOr } from '../i18n';
-import { hintText, hintTouchText, levelName, levelSubtitle } from '../i18n/data';
+import { hintText, hintTouchText, levelName, levelSubtitle, skinName } from '../i18n/data';
 import { pixelText } from '../ui/text';
 
 export interface LevelSceneData {
@@ -162,6 +167,8 @@ export class LevelScene extends Phaser.Scene {
   private checkpoints!: Phaser.Physics.Arcade.StaticGroup;
   private goal!: Phaser.Physics.Arcade.Sprite;
   private boss: BossLike | null = null;
+  private dialogue: DialogueBox | null = null;
+  private talking = false;
   private springs: Spring[] = [];
   private abilityOrb: Phaser.Physics.Arcade.Sprite | null = null;
   private fallers: FallingPlatform[] = [];
@@ -266,6 +273,8 @@ export class LevelScene extends Phaser.Scene {
     this.enemies = [];
     this.movers = [];
     this.boss = null;
+    this.dialogue = null;
+    this.talking = false;
     this.bossDefeated = false;
     this.bossAssist = null;
     this.assistOrb = null;
@@ -595,7 +604,11 @@ export class LevelScene extends Phaser.Scene {
           this.bossHud.max = max;
         },
         onDefeated: (x, y) => this.onBossDefeated(x, y),
+        talk: (lines, done) => this.bossTalk(lines, done),
       };
+      const gateTile = p.gate.length > 0 ? p.gate[0].x : 0;
+      const arena = { minX: (gateTile + 1) * TILE_SIZE, maxX: (p.width - 1) * TILE_SIZE, groundY: (p.height - 2) * TILE_SIZE };
+      this.decorateArena(arena);
       if (this.level.boss === 'eclipse') {
         const gateX = p.gate.length > 0 ? p.gate[0].x : 0;
         const eclipseHooks = {
@@ -605,6 +618,13 @@ export class LevelScene extends Phaser.Scene {
           gravity: () => this.player.gravityDir,
         };
         this.boss = new EclipseBoss(this, c.x, c.y, { minX: (gateX + 1) * TILE_SIZE, maxX: (p.width - 1) * TILE_SIZE, groundY: (p.height - 2) * TILE_SIZE, ceilY: TILE_SIZE }, eclipseHooks);
+      } else if (this.level.boss === 'orelha') {
+        this.boss = new OrelhaBoss(this, c.x, c.y, arena, hooks);
+      } else if (this.level.boss === 'vulto') {
+        // Quatro tubulações espalhadas pela arena.
+        const span = arena.maxX - arena.minX;
+        const vents = [0.14, 0.38, 0.62, 0.86].map((f) => Math.round((arena.minX + span * f) / 8) * 8);
+        this.boss = new VultoBoss(this, c.x, c.y, { ...arena, vents }, hooks);
       } else if (this.level.boss === 'storm') {
         const gateX = p.gate.length > 0 ? p.gate[0].x : 0;
         this.boss = new StormBoss(this, c.x, c.y, { minX: (gateX + 1) * TILE_SIZE, maxX: (p.width - 1) * TILE_SIZE, groundY: (p.height - 2) * TILE_SIZE }, hooks);
@@ -990,6 +1010,10 @@ export class LevelScene extends Phaser.Scene {
       const b = p.body;
       this.trail.update({ x: p.x, y: p.y, visible: p.visible, dead: p.dead, onFloor: p.onGround, vx: b.velocity.x, vy: b.velocity.y * p.gravityDir, dashing: p.isDashing });
     }
+    if (this.talking && this.dialogue) {
+      // Gamepad e botão A da tela também avançam a conversa.
+      if (this.players.some((p) => this.inputs.read(p.index).jumpPressed)) this.dialogue.advance();
+    }
     for (const player of this.players) {
       this.updateEnvironment(player);
       if (player.isRushing) this.breakBlocksAhead(player);
@@ -1257,11 +1281,14 @@ export class LevelScene extends Phaser.Scene {
     this.fx.dust.explode(8, spring.x, spring.y);
   }
 
-  private fireBullet(x: number, y: number, vx: number, vy: number, texture = 'bullet'): void {
+  private fireBullet(x: number, y: number, vx: number, vy: number, texture = 'bullet'): Phaser.Physics.Arcade.Image {
     const bullet = this.bullets.create(x, y, texture) as Phaser.Physics.Arcade.Image;
     bullet.setDepth(7).setData('age', 0);
     bullet.setVelocity(vx, vy);
-    (bullet.body as Phaser.Physics.Arcade.Body).setSize(4, 4).setOffset(1, 1);
+    // Caixa de colisão pequena e centralizada (projéteis grandes como ossos e facas incluídos).
+    const size = bullet.width >= 8 ? 5 : 4;
+    (bullet.body as Phaser.Physics.Arcade.Body).setSize(size, size).setOffset((bullet.width - size) / 2, (bullet.height - size) / 2);
+    return bullet;
   }
 
   private popBullet(bullet: Phaser.Physics.Arcade.Image): void {
@@ -1316,6 +1343,77 @@ export class LevelScene extends Phaser.Scene {
     }
   }
 
+  /** Nome do chefe em letras grandes no início da luta. */
+  private showBossBanner(name: string): void {
+    const cx = GAME_WIDTH / 2;
+    const tag = this.secret ? t('boss.banner.secret') : t('boss.banner');
+    const band = this.add.rectangle(cx, 92, GAME_WIDTH, 46, COLORS.ink, 0.8).setScrollFactor(0).setDepth(190);
+    const small = pixelText(this, cx, 80, tag, { size: 8, color: COLORS.red }).setOrigin(0.5).setScrollFactor(0).setDepth(191);
+    const big = pixelText(this, cx, 98, name, { size: 16, color: COLORS.yellow, strokeThickness: 4 }).setOrigin(0.5).setScrollFactor(0).setDepth(191);
+    if (big.width > GAME_WIDTH - 20) big.setFontSize(12);
+    const parts = [band, small, big];
+    band.setScale(1, 0);
+    this.tweens.add({ targets: band, scaleY: 1, duration: 180, ease: 'Quad.easeOut' });
+    big.setX(cx + GAME_WIDTH);
+    this.tweens.add({ targets: big, x: cx, duration: 350, ease: 'Back.easeOut' });
+    this.time.delayedCall(2200, () => this.tweens.add({ targets: parts, alpha: 0, duration: 400, onComplete: () => parts.forEach((o) => o.destroy()) }));
+  }
+
+  /** Conversa no fim de uma luta: congela todo mundo até o diálogo acabar. */
+  private bossTalk(lines: DialogueLine[], done: () => void): void {
+    this.talking = true;
+    this.bossHud.visible = false;
+    for (const p of this.players) {
+      p.frozen = true;
+      p.setVelocityX(0);
+    }
+    this.dialogue ??= new DialogueBox(this);
+    // A câmera enquadra o Pix e o chefe durante a conversa.
+    const cam = this.cameras.main;
+    if (this.boss) {
+      cam.stopFollow();
+      cam.pan((this.player.x + this.boss.x) / 2, this.player.y - 20, 600, 'Sine.easeInOut');
+    }
+    this.dialogue.play(lines, () => {
+      if (this.mode === 'single') cam.startFollow(this.player, true, 0.15, 0.12);
+      else cam.startFollow(this.focus, true, 0.12, 0.1);
+      this.talking = false;
+      for (const p of this.players) p.frozen = false;
+      done();
+    });
+  }
+
+  /** Cenário das arenas secretas: casinha e cerca no quintal, canos e luzes na nave. */
+  private decorateArena(arena: { minX: number; maxX: number; groundY: number }): void {
+    const g = this.add.graphics().setDepth(-1);
+    if (this.level.theme.key === 'yard') {
+      // Cerca de madeira ao fundo.
+      for (let x = arena.minX; x < arena.maxX; x += 12) {
+        g.fillStyle(0xa8714a).fillRect(x, arena.groundY - 30, 8, 30);
+        g.fillStyle(0xffcd75, 0.5).fillRect(x, arena.groundY - 30, 8, 2);
+      }
+      g.fillStyle(0x8b5a3c).fillRect(arena.minX, arena.groundY - 22, arena.maxX - arena.minX, 4).fillRect(arena.minX, arena.groundY - 10, arena.maxX - arena.minX, 4);
+      // Casinha do Orelha, perto da parede da direita.
+      const hx = arena.maxX - 70;
+      const gy = arena.groundY;
+      g.fillStyle(0x1a1c2c).fillRect(hx - 30, gy - 44, 60, 44);
+      g.fillStyle(0xa8714a).fillRect(hx - 28, gy - 42, 56, 42);
+      g.fillStyle(0x5e3a28).fillRect(hx - 12, gy - 26, 24, 26);
+      g.fillStyle(0xb13e53).fillTriangle(hx - 36, gy - 42, hx + 36, gy - 42, hx, gy - 66);
+      g.fillStyle(0xffcd75).fillRect(hx - 10, gy - 38, 20, 6);
+      pixelText(this, hx, gy - 35, t('secret.doghouse'), { size: 8, color: COLORS.ink, strokeThickness: 0 }).setOrigin(0.5).setDepth(-1).setScale(0.5);
+    } else if (this.level.theme.key === 'ship') {
+      // Canos na parede e luzes de alerta piscando.
+      for (let x = arena.minX + 20; x < arena.maxX; x += 64) {
+        g.fillStyle(0x333c57).fillRect(x, 16, 10, arena.groundY - 16);
+        g.fillStyle(0x566c86).fillRect(x + 2, 16, 2, arena.groundY - 16);
+        const light = this.add.circle(x + 5, 40, 4, 0xb13e53).setDepth(-1);
+        this.tweens.add({ targets: light, alpha: 0.2, duration: 500, yoyo: true, repeat: -1, delay: (x * 7) % 500 });
+      }
+      g.fillStyle(0x29366f).fillRect(arena.minX, 70, arena.maxX - arena.minX, 6);
+    }
+  }
+
   private startBossFight(): void {
     if (!this.boss) return;
     // Quem ficou do lado de fora da arena é trazido para dentro.
@@ -1330,6 +1428,7 @@ export class LevelScene extends Phaser.Scene {
     this.cameras.main.shake(400, 0.01);
     this.bossHud.visible = true;
     this.boss.wake();
+    this.showBossBanner(this.boss.displayName);
     // Orbes de energia: começam a aparecer nas plataformas da arena.
     if (this.level.bossAssist) {
       this.bossAssist ??= new BossAssistSchedule(this.level.bossAssist);
@@ -1506,7 +1605,8 @@ export class LevelScene extends Phaser.Scene {
     this.clearBossAssist();
     this.bossHud.visible = false;
     sfx.playMusic(this.levelMusic);
-    saveManager.stat(this.level.boss === 'eclipse' ? 'bossEclipse' : this.level.boss === 'storm' ? 'bossStorm' : 'bossCore');
+    const stat = ({ core: 'bossCore', storm: 'bossStorm', eclipse: 'bossEclipse' } as const)[this.level.boss as 'core' | 'storm' | 'eclipse'];
+    if (stat) saveManager.stat(stat);
     this.run = addPoints(this.run, POINTS.boss);
     this.floatingText(x, y - 20, `+${POINTS.boss}`, COLORS.yellow);
     this.fx.confetti.explode(60, x, y);
@@ -1646,7 +1746,16 @@ export class LevelScene extends Phaser.Scene {
 
     if (this.custom) {
       this.showPanel(t('level.clear'), [t('level.time', { time: formatTime(this.elapsed) }), t('level.coins', { n: this.coinsCollected, total: this.parsed.coins.length })], this.secret ? t('secret.back') : t('level.backEditor'));
-      if (this.secret) saveManager.markStory(`secret-cleared:${this.secret}`);
+      if (this.secret) {
+        saveManager.markStory(`secret-cleared:${this.secret}`);
+        // Skin exclusiva do chefe secreto.
+        const reward = SECRET_BOSSES.find((s) => s.id === this.secret)?.skin;
+        if (reward && !saveManager.get().ownedSkins.includes(reward)) {
+          saveManager.grantSkin(reward);
+          const toast = this.scene.get('Toast') as { notify?: (title: string, text: string, icon?: string) => void } | null;
+          toast?.notify?.(t('secret.newSkin.title'), t('secret.newSkin', { name: skinName(reward, findSkin(reward).name) }));
+        }
+      }
       this.time.delayedCall(3000, () => this.fadeTo(() => this.scene.start(this.customReturn)));
       return;
     }
@@ -1856,6 +1965,8 @@ export class LevelScene extends Phaser.Scene {
 
   /** Música da luta: cada chefe tem a sua; os chefes do planeta secreto usam a dos guardiões. */
   private get bossMusic(): string {
+    if (this.level.boss === 'orelha') return 'bossOrelha';
+    if (this.level.boss === 'vulto') return 'bossVulto';
     if (this.secret) return 'bossSecret';
     return this.level.boss === 'eclipse' ? 'boss3' : this.level.boss === 'storm' ? 'boss2' : 'boss1';
   }
@@ -1926,13 +2037,14 @@ export class LevelScene extends Phaser.Scene {
 
   getLevelInfo(): { number: number; name: string; subtitle: string; mode: GameMode; custom: boolean; label: string; powerup: PowerUpId | null } {
     const inf = this.infinite;
-    const label = this.speedrun ? 'SPEEDRUN' : this.custom ? t('hud.test') : inf ? (inf.daily ? t('daily.label') : t('infinite.label', { n: inf.room + 1 })) : t('hud.level', { n: this.level.id });
+    const label = this.speedrun ? 'SPEEDRUN' : this.secret ? t('hud.secret') : this.custom ? t('hud.test') : inf ? (inf.daily ? t('daily.label') : t('infinite.label', { n: inf.room + 1 })) : t('hud.level', { n: this.level.id });
     return {
       number: this.level.id,
       name: inf ? (inf.daily ? t('daily.title') : t('infinite.title')) : levelName(this.level),
       subtitle: inf ? t('infinite.seed', { seed: inf.seed }) : levelSubtitle(this.level),
       mode: this.mode,
-      custom: this.custom !== null,
+      // Arenas secretas mostram "CHEFE SECRETO" em vez de "FASE CRIADA".
+      custom: this.custom !== null && !this.secret,
       label,
       powerup: inf?.powerup ?? null,
     };

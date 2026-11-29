@@ -26,10 +26,10 @@ describe('loja: catálogo', () => {
     expect(TRAILS.length).toBeGreaterThanOrEqual(5);
   });
 
-  it('skins só trocam cores do capacete e do cachecol por cores da paleta', () => {
+  it('skins só trocam cores do capacete, do cachecol (e das pernas) por cores da paleta', () => {
     for (const skin of SKINS) {
       for (const [from, to] of Object.entries(skin.colors)) {
-        expect(['l', 't', 'T', 'o']).toContain(from);
+        expect(['l', 't', 'T', 'o', 'G']).toContain(from);
         expect(to).toMatch(/^[kproyltTnbBcwgGduU]$/);
       }
     }
@@ -96,5 +96,18 @@ describe('loja: save', () => {
     expect(save.equippedSkin).toBe('gold');
     expect(save.ownedSkins).toEqual(['classic', 'gold']);
     expect(save.equippedTrail).toBe('stars');
+  });
+});
+
+describe('skins dos chefes secretos', () => {
+  it('Orelha e Rei do Vácuo não são vendidas e apontam para um portal pronto', async () => {
+    const { SECRET_BOSSES, secretBossReady } = await import('../src/story/secretBosses');
+    for (const id of ['orelha', 'voidking']) {
+      const skin = SKINS.find((s) => s.id === id)!;
+      expect(skin.exclusive).toBe(true);
+      const slot = SECRET_BOSSES.find((s) => s.id === skin.boss)!;
+      expect(slot.skin).toBe(id);
+      expect(secretBossReady(slot)).toBe(true);
+    }
   });
 });

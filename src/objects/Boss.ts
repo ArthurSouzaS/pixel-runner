@@ -8,11 +8,13 @@ export const BOSS_MAX_HP = 8;
 type BossState = 'sleep' | 'intro' | 'walk' | 'windup' | 'leap' | 'shoot' | 'charge' | 'stunned' | 'dying';
 
 export interface BossHooks {
-  fireBullet: (x: number, y: number, vx: number, vy: number, texture?: string) => void;
+  fireBullet: (x: number, y: number, vx: number, vy: number, texture?: string) => Phaser.Physics.Arcade.Image;
   shake: (duration: number, intensity: number) => void;
   dust: (x: number, y: number, amount: number) => void;
   onHealthChange: (hp: number, max: number) => void;
   onDefeated: (x: number, y: number) => void;
+  /** Cena de diálogo no fim da luta (Capitão Vulto): congela os jogadores e chama `done` no fim. */
+  talk?: (lines: import('../story/story').DialogueLine[], done: () => void) => void;
 }
 
 /** O que a cena da fase precisa de qualquer chefe. */

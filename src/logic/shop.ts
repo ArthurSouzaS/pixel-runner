@@ -13,6 +13,8 @@ export interface SkinItem {
   colors: Record<string, string>;
   /** Exclusiva: não é vendida, só ganha como recompensa de missão. */
   exclusive?: boolean;
+  /** Exclusiva de chefe secreto: ganha ao derrotar o chefe deste portal do planeta secreto. */
+  boss?: string;
 }
 
 export interface TrailItem {
@@ -39,6 +41,9 @@ export const SKINS: readonly SkinItem[] = [
   { id: 'sailor', name: 'Marujo', price: 0, exclusive: true, colors: { l: 'w', t: 'w', T: 'g', o: 'b' } },
   { id: 'astronaut', name: 'Astronauta', price: 0, exclusive: true, colors: { l: 'w', t: 'g', T: 'G', o: 'o' } },
   { id: 'stellar', name: 'Estelar', price: 0, exclusive: true, colors: { l: 'y', t: 'p', T: 'k', o: 'y' } },
+  // Formato próprio (ver SKIN_TOPS): só derrotando os chefes secretos.
+  { id: 'orelha', name: 'Orelha', price: 0, exclusive: true, boss: 'orelha', colors: { l: 'd', t: 'd', T: 'u', o: 'r', G: 'u' } },
+  { id: 'voidking', name: 'Rei do Vácuo', price: 0, exclusive: true, boss: 'vulto', colors: { l: 'T', t: 'T', T: 'd', o: 'p', G: 'd' } },
 ];
 
 export const TRAILS: readonly TrailItem[] = [

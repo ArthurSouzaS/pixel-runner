@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { createSheet } from './pixelArt';
-import { PIX_FRAMES } from './sprites';
+import { PIX_FRAMES, SKIN_TOPS } from './sprites';
 
 /**
  * Troca de cores do Pix: cada skin mapeia letras da paleta para outras.
@@ -12,7 +12,9 @@ export type ColorMap = Record<string, string>;
 export function ensurePixSkin(scene: Phaser.Scene, id: string, colors: ColorMap): string {
   const key = id === 'classic' ? 'pix' : `pix-${id}`;
   if (!scene.textures.exists(key)) {
-    const frames = PIX_FRAMES.map((art) => art.map((row) => row.replace(/[ltTo]/g, (ch) => colors[ch] ?? ch)));
+    // Skins de formato próprio (Orelha, Rei do Vácuo) trocam também o topo da cabeça.
+    const top = SKIN_TOPS[id];
+    const frames = PIX_FRAMES.map((art) => art.map((row, i) => (top && i < top.length ? top[i] : row.replace(/[ltToG]/g, (ch) => colors[ch] ?? ch))));
     createSheet(scene, key, frames);
   }
   const anims = scene.anims;

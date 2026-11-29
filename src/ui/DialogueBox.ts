@@ -5,7 +5,7 @@ import { ensurePixSkin } from '../gfx/skins';
 import { GAME_WIDTH } from '../gfx/textures';
 import { t } from '../i18n';
 import { findSkin } from '../logic/shop';
-import { type DialogueLine, type NpcId, NPCS } from '../story/story';
+import { type DialogueLine, type NpcId, NPCS, VULTO_PORTRAIT_COLORS } from '../story/story';
 import { saveManager } from '../systems/saveManager';
 import { pixelText } from './text';
 
@@ -77,10 +77,12 @@ export class DialogueBox {
     if (isPix) {
       const skin = findSkin(saveManager.get().equippedSkin);
       this.portrait.setTexture(ensurePixSkin(this.scene, skin.id, skin.colors), 0);
+    } else if (line.speaker === 'vulto') {
+      this.portrait.setTexture(ensurePixSkin(this.scene, 'vulto', VULTO_PORTRAIT_COLORS), 0);
     } else {
       this.portrait.setTexture(NPCS[line.speaker as NpcId].texture, 0);
     }
-    this.nameText.setText(t(isPix ? 'npc.pix' : NPCS[line.speaker as NpcId].nameKey));
+    this.nameText.setText(t(isPix ? 'npc.pix' : line.speaker === 'vulto' ? 'npc.vulto' : NPCS[line.speaker as NpcId].nameKey));
     this.full = t(line.key, line.params);
     this.shown = 0;
     this.body.setText('');

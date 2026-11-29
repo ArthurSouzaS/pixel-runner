@@ -23,9 +23,12 @@ export type ThemeKey =
   | 'forge'
   | 'magma'
   | 'obsidian'
-  | 'caldera';
+  | 'caldera'
+  // Arenas dos chefes secretos (não aparecem no editor).
+  | 'yard'
+  | 'ship';
 
-export type BossKind = 'core' | 'storm' | 'eclipse';
+export type BossKind = 'core' | 'storm' | 'eclipse' | 'orelha' | 'vulto';
 
 export interface LevelTheme {
   key: ThemeKey;
@@ -137,6 +140,9 @@ export interface LevelData {
   winds?: WindZone[];
   /** Tipo de chefe, se a fase tiver um (`B` no mapa). */
   boss?: BossKind;
+  /** Nome e subtítulo traduzidos (fases fora da lista oficial, como as arenas secretas). */
+  nameKey?: string;
+  subtitleKey?: string;
   /** Orbes de energia na luta contra o chefe (lançados nele ao serem pegos). */
   bossAssist?: BossAssistConfig;
   /** Habilidade concedida pelo orbe `A` desta fase. */

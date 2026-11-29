@@ -25,6 +25,8 @@ export const THEME_NAMES: Record<ThemeKey, string> = {
   magma: 'Magma',
   obsidian: 'Obsidiana',
   caldera: 'Caldeira',
+  yard: 'Quintal',
+  ship: 'Nave',
 };
 
 /** Paleta completa de um tema, reaproveitando as cores das fases oficiais. */

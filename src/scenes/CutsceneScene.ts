@@ -43,6 +43,8 @@ export class CutsceneScene extends Phaser.Scene {
         const skin = findSkin(saveManager.get().equippedSkin);
         const key = ensurePixSkin(this, skin.id, skin.colors);
         sprite = this.add.sprite(x, groundY, key, 0).play(`${key}-idle`);
+      } else if (speaker === 'vulto') {
+        sprite = this.add.sprite(x, groundY, 'vulto', 0).setFlipX(true);
       } else {
         sprite = this.add.sprite(x, groundY, NPCS[speaker].texture, 0).play(`npc-${speaker}-idle`).setFlipX(true);
       }

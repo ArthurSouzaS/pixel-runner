@@ -45,6 +45,13 @@ import {
   VENT_ART,
   CONVEYOR_ART,
   GOAL_ICON_ART,
+  ORELHA_FRAMES,
+  VULTO_FRAMES,
+  BONE_ART,
+  BARK_ART,
+  KNIFE_ART,
+  SHIP_VENT_ART,
+  LOVE_ART,
   BOSS_ICON_CORE,
   BOSS_ICON_STORM,
   BOSS_ICON_ECLIPSE,
@@ -101,6 +108,13 @@ export function createSpriteTextures(scene: Phaser.Scene): void {
   createSheet(scene, 'vent', [VENT_ART]);
   createSheet(scene, 'conveyor', [CONVEYOR_ART]);
   createSheet(scene, 'goal-icon', [GOAL_ICON_ART]);
+  createSheet(scene, 'orelha', ORELHA_FRAMES, 2);
+  createSheet(scene, 'vulto', VULTO_FRAMES, 2);
+  createSheet(scene, 'bone', [BONE_ART]);
+  createSheet(scene, 'bark-wave', [BARK_ART]);
+  createSheet(scene, 'knife', [KNIFE_ART]);
+  createSheet(scene, 'ship-vent', [SHIP_VENT_ART]);
+  createSheet(scene, 'love', [LOVE_ART]);
   createSheet(scene, 'boss-icon-core', [BOSS_ICON_CORE]);
   createSheet(scene, 'boss-icon-storm', [BOSS_ICON_STORM]);
   createSheet(scene, 'boss-icon-eclipse', [BOSS_ICON_ECLIPSE]);
@@ -276,6 +290,18 @@ const TILE_COLORS: Record<ThemeKey, TileColors> = {
     fill: PALETTE.U, fillDark: PALETTE.k, fillLight: PALETTE.u,
     block: PALETTE.r, blockLight: PALETTE.o, blockDark: PALETTE.U,
   },
+  // Quintal do Orelha: grama ao entardecer e cerca de madeira.
+  yard: {
+    top: PALETTE.t, topLight: PALETTE.l, topDark: PALETTE.T,
+    fill: PALETTE.u, fillDark: PALETTE.U, fillLight: '#a8714a',
+    block: '#a8714a', blockLight: PALETTE.y, blockDark: PALETTE.U,
+  },
+  // Sala de máquinas da nave do Capitão Vulto.
+  ship: {
+    top: PALETTE.g, topLight: PALETTE.c, topDark: PALETTE.G,
+    fill: PALETTE.d, fillDark: PALETTE.k, fillLight: PALETTE.G,
+    block: PALETTE.n, blockLight: PALETTE.r, blockDark: PALETTE.k,
+  },
 };
 
 function px(ctx: CanvasRenderingContext2D, color: string, x: number, y: number, w = 1, h = 1): void {
@@ -445,6 +471,8 @@ const STYLE_BY_THEME: Record<ThemeKey, [SilhouetteStyle, SilhouetteStyle]> = {
   magma: ['peaks', 'stalactites'],
   obsidian: ['stalactites', 'peaks'],
   caldera: ['peaks', 'peaks'],
+  yard: ['blocks', 'round'],
+  ship: ['towers', 'blocks'],
 };
 
 function drawSilhouette(
