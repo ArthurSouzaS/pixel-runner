@@ -26,16 +26,16 @@ describe('músicas dos mundos e dos chefes', () => {
   });
 
   it('cada mundo tem a sua trilha e cada chefe a sua', () => {
-    for (const w of [1, 2, 3, 4, 5]) expect(WORLD_SONGS[worldSongKey(w)], `mundo ${w}`).toBeDefined();
-    for (const b of ['boss1', 'boss2', 'boss3', 'boss5', 'bossSecret', 'bossOrelha', 'bossVulto']) expect(WORLD_SONGS[b], b).toBeDefined();
-    // As 25 fases oficiais caem em 5 trilhas, 5 fases por mundo.
+    for (const w of [1, 2, 3, 4, 5, 6]) expect(WORLD_SONGS[worldSongKey(w)], `mundo ${w}`).toBeDefined();
+    for (const b of ['boss1', 'boss2', 'boss3', 'boss5', 'boss6', 'bossSecret', 'bossOrelha', 'bossVulto']) expect(WORLD_SONGS[b], b).toBeDefined();
+    // As 30 fases oficiais caem em 6 trilhas, 5 fases por mundo.
     const keys = LEVELS.map((l) => worldSongKey(l.world));
-    expect(new Set(keys).size).toBe(5);
+    expect(new Set(keys).size).toBe(6);
     for (const k of new Set(keys)) expect(keys.filter((x) => x === k)).toHaveLength(5);
     // Músicas diferentes de verdade: melodias e andamentos distintos.
-    const worlds = [1, 2, 3, 4, 5].map((w) => WORLD_SONGS[worldSongKey(w)]);
-    expect(new Set(worlds.map((s) => s.lead.join(' '))).size).toBe(5);
-    expect(new Set(worlds.map((s) => s.tempo)).size).toBe(5);
+    const worlds = [1, 2, 3, 4, 5, 6].map((w) => WORLD_SONGS[worldSongKey(w)]);
+    expect(new Set(worlds.map((s) => s.lead.join(' '))).size).toBe(6);
+    expect(new Set(worlds.map((s) => s.tempo)).size).toBe(6);
   });
 
   it('todas as faixas estão bem formadas', () => {

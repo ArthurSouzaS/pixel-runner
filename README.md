@@ -44,7 +44,7 @@ Funciona no computador e no celular, em **português e inglês**, e pode ser **i
 
 ## Sobre o jogo
 
-Você controla **Pix**, um pequeno robô corredor de capacete verde e cachecol laranja. Partindo da **Vila das Estrelas**, ele atravessa **5 mundos e 25 fases** — da terra firme ao espaço, ao coração de um vulcão e a um abismo de cristal — e enfrenta o **Núcleo Ancestral**, a **Tempestade Rubra**, o **Eclipse** e o **Colosso de Cristal**. E dizem que um planeta do mapa esconde chefes secretos...
+Você controla **Pix**, um pequeno robô corredor de capacete verde e cachecol laranja. Partindo da **Vila das Estrelas**, ele atravessa **6 mundos e 30 fases** — da terra firme ao espaço, ao coração de um vulcão, a um abismo de cristal e a uma floresta encantada — e enfrenta o **Núcleo Ancestral**, a **Tempestade Rubra**, o **Eclipse**, o **Colosso de Cristal** e a **Árvore Anciã**. E dizem que um planeta do mapa esconde chefes secretos...
 
 Todo o visual e o som são gerados por código, sem arquivos de imagem ou áudio externos:
 
@@ -52,6 +52,11 @@ Todo o visual e o som são gerados por código, sem arquivos de imagem ou áudio
 - **Tiles e cenários** com parallax gerados proceduralmente para cada um dos 20 temas.
 - **Efeitos sonoros e trilha sonora** sintetizados em tempo real com a **Web Audio API**: uma trilha própria para cada mundo (com baixo, melodia, arpejos, acordes e bateria), uma para cada chefe, além de vila, mapa e créditos. As músicas ficam em `src/audio/songs.ts`, numa notação simples de notas.
 - **Ícone do jogo** feito a partir da arte do Pix em `art/pix-icon-source.png`; os tamanhos (aba do navegador, PWA, Android e iPhone) são gerados por `scripts/generate-icons.py`.
+
+## Atualização: Floresta Encantada
+
+- 🌳 **Mundo 6 — Floresta Encantada**: 5 fases novas (26 a 30) com **flores-plataforma** que abrem e fecham, **cogumelos saltitantes**, **plantas papa-moscas** (pise nelas fechadas!), **sementes no vento** nas copas das árvores, uma **toca escura com vaga-lumes** e o chefe **Árvore Anciã**, que faz brotar raízes espinhosas, atira bolotas e solta um vendaval de folhas.
+- 🗺️ O mapa agora **rola arrastando** com o dedo ou o mouse.
 
 ## Atualização: Abismo de Cristal e chefes secretos
 
@@ -111,7 +116,7 @@ Todo o visual e o som são gerados por código, sem arquivos de imagem ou áudio
 ## Recursos
 
 - Correr, pular (altura variável, *coyote time* e *buffer* de pulo), **pulo duplo**, **dash** e as 3 habilidades
-- 25 fases: Campos Verdes, Caverna de Cristal, Fábrica Enferrujada, Picos Gelados, Fortaleza do Núcleo, Lago Congelado, Recife Submerso, Ruínas Desmoronando, Penhasco dos Ventos, Olho da Tempestade, Base Lunar, Estação Orbital, Nebulosa Invertida, Cinturão de Asteroides, Cidadela do Eclipse, Encosta de Cinzas, Forja Antiga, Rio de Magma, Cavernas de Obsidiana, Coração do Vulcão, Geodo Cintilante, Lago Subterrâneo, Mina Abandonada, Prisma Sombrio e Coração do Abismo
+- 30 fases: Campos Verdes, Caverna de Cristal, Fábrica Enferrujada, Picos Gelados, Fortaleza do Núcleo, Lago Congelado, Recife Submerso, Ruínas Desmoronando, Penhasco dos Ventos, Olho da Tempestade, Base Lunar, Estação Orbital, Nebulosa Invertida, Cinturão de Asteroides, Cidadela do Eclipse, Encosta de Cinzas, Forja Antiga, Rio de Magma, Cavernas de Obsidiana, Coração do Vulcão, Geodo Cintilante, Lago Subterrâneo, Mina Abandonada, Prisma Sombrio, Coração do Abismo, Bosque Encantado, Pântano Florido, Copas Gigantes, Toca Sombria e Coração da Floresta
 - 8 tipos de inimigo: gosma, saltador, morcego, torreta, peixe-espinho, gosma blindada, drone e brasa
 - 3 chefes com padrões de ataque diferentes, várias fases de ataque e música própria
 - **Orbes de energia** nas lutas das fases 10 e 15: aparecem de tempos em tempos numa plataforma da arena e, ao serem pegos, voam até o chefe causando o dano de um pisão
@@ -208,7 +213,7 @@ src/
 │                         # Pause, Tutorial, GameOver, Ending, Modes, Infinite, PowerUp, Daily, Speedrun,
 │                         # TwoPlayer, Editor, Shop, Achievements, Options, Accessibility, Remap, TouchLayout,
 │                         # SecretPlanet, Credits, Toast
-├── levels/               # As 25 fases em arquivos de dados + blocos do modo Infinito (chunks.ts)
+├── levels/               # As 30 fases em arquivos de dados + blocos do modo Infinito (chunks.ts)
 ├── logic/                # Lógica pura, sem Phaser (testada com Vitest)
 │   ├── score.ts          #   pontuação, vidas, combos, bônus e formatação de tempo
 │   ├── progress.ts       #   desbloqueio e sequência de fases

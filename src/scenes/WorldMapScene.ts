@@ -43,10 +43,16 @@ const NODES: { x: number; y: number }[] = [
   { x: 720, y: 184 },
   { x: 748, y: 146 },
   { x: 752, y: 94 },
+  // Mundo 6: Floresta Encantada (a última ilha, à direita)
+  { x: 830, y: 180 },
+  { x: 856, y: 146 },
+  { x: 884, y: 178 },
+  { x: 908, y: 142 },
+  { x: 900, y: 98 },
 ];
 
 /** Largura total do mapa (a câmera rola para mostrar o Mundo 4). */
-const MAP_W = 790;
+const MAP_W = 950;
 /** Planeta anelado: esconde a fase secreta (só abre clicando ou tocando nele). */
 const PLANET = { x: 372, y: 82 };
 
@@ -183,6 +189,7 @@ export class WorldMapScene extends Phaser.Scene {
       [404, 128, 70, 82, 3, 0x1a1c2c],
       [556, 136, 68, 78, 6, 0x1a1c2c],
       [712, 142, 66, 70, 4, 0x1a1c2c],
+      [868, 140, 64, 70, 5, 0x5e3a28],
     ];
     for (const [cx, cy, rx, ry, seed] of islands) {
       this.blob(g, cx, cy + 4, rx + 14, ry + 12, 0x73eff7, seed, 0.18);
@@ -290,6 +297,46 @@ export class WorldMapScene extends Phaser.Scene {
     for (let i = 0; i < 5; i++) {
       const puff = this.add.circle(590, 72, 4, 0x566c86, 0.7);
       this.tweens.add({ targets: puff, y: 32, x: 596 + i * 4, radius: 10, alpha: 0, duration: 2600, repeat: -1, delay: i * 520 });
+    }
+  }
+
+  /** Floresta Encantada: ilha verde cheia de árvores, lago, cogumelos e a Árvore Anciã no alto. */
+  private drawForestIsland(g: Phaser.GameObjects.Graphics): void {
+    this.blob(g, 868, 140, 64, 70, 0x1a1c2c, 5);
+    this.blob(g, 868, 140, 57, 63, 0x257179, 5);
+    this.blob(g, 864, 150, 44, 46, 0x38b764, 6);
+    this.blob(g, 872, 166, 22, 12, 0xa7f070, 8);
+    // Lago com vitórias-régias
+    g.fillStyle(0x1a1c2c).fillEllipse(842, 112, 26, 14);
+    g.fillStyle(0x41a6f6).fillEllipse(842, 112, 22, 10);
+    g.fillStyle(0x38b764).fillCircle(838, 111, 2).fillCircle(846, 113, 2);
+    g.fillStyle(0xd9a0ff).fillRect(845, 112, 1, 1);
+    // Árvores em volta (longe das fases)
+    const tree = (x: number, y: number, c: number, r = 6): void => {
+      g.fillStyle(0x5e3a28).fillRect(x - 1, y - 2, 2, 5);
+      g.fillStyle(0x1a1c2c).fillCircle(x, y - 5, r + 1);
+      g.fillStyle(c).fillCircle(x, y - 5, r);
+      g.fillStyle(0xa7f070, 0.6).fillCircle(x - 2, y - 7, 2);
+    };
+    for (const [x, y, c] of [[818, 132, 0x257179], [826, 150, 0x38b764], [872, 120, 0x257179], [890, 158, 0x38b764], [918, 168, 0x257179], [850, 196, 0x38b764], [904, 196, 0x257179], [830, 106, 0x38b764]] as const) tree(x, y, c);
+    // Cogumelos azuis
+    for (const [x, y] of [[862, 196], [922, 120]] as const) {
+      g.fillStyle(0xf4f4f4).fillRect(x - 1, y - 4, 2, 4);
+      g.fillStyle(0x1a1c2c).fillEllipse(x, y - 5, 10, 5);
+      g.fillStyle(0x3b5dc9).fillEllipse(x, y - 5, 8, 4);
+    }
+    // Árvore Anciã, gigante, perto da fase 30
+    g.fillStyle(0x1a1c2c).fillRect(892, 88, 16, 26);
+    g.fillStyle(0x8b5a3c).fillRect(894, 88, 12, 26);
+    g.fillStyle(0x5e3a28).fillRect(896, 96, 2, 14);
+    g.fillStyle(0x1a1c2c).fillCircle(900, 78, 18).fillCircle(886, 84, 11).fillCircle(914, 84, 11);
+    g.fillStyle(0x257179).fillCircle(900, 78, 17).fillCircle(886, 84, 10).fillCircle(914, 84, 10);
+    g.fillStyle(0x38b764).fillCircle(897, 75, 13);
+    g.fillStyle(0xa7f070).fillCircle(892, 70, 5);
+    // Vaga-lumes piscando
+    for (const [x, y] of [[836, 140], [878, 136], [912, 156], [856, 172], [884, 112]] as const) {
+      const fly = this.add.rectangle(x, y, 2, 2, 0xa7f070);
+      this.tweens.add({ targets: fly, alpha: 0.1, x: x + 4, y: y - 3, duration: 900 + x % 400, yoyo: true, repeat: -1 });
     }
   }
 
@@ -439,6 +486,8 @@ export class WorldMapScene extends Phaser.Scene {
     };
     for (const [x, y, h, c] of [[672, 120, 16, 0x73eff7], [700, 108, 22, 0xd9a0ff], [736, 124, 18, 0x73eff7], [764, 112, 24, 0xd9a0ff], [682, 170, 12, 0x41a6f6], [744, 180, 14, 0xd9a0ff], [722, 100, 12, 0x73eff7]] as const) crystal(x, y, h, c);
     pixelText(this, 712, 214, worldName(5, WORLDS[4].name), { size: 8, color: COLORS.white }).setOrigin(0.5);
+    this.drawForestIsland(g);
+    pixelText(this, 868, 214, worldName(6, WORLDS[5].name), { size: 8, color: COLORS.white }).setOrigin(0.5);
   }
 
   /**

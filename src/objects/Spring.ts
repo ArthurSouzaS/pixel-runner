@@ -6,8 +6,9 @@ export class Spring extends Phaser.Physics.Arcade.Sprite {
   /** ~12,6 blocos de altura com a gravidade normal (antes 560 ≈ 10, curto para algumas plataformas). */
   static readonly LAUNCH_VELOCITY = 620;
 
-  constructor(scene: Phaser.Scene, x: number, y: number) {
-    super(scene, x, y, 'spring', 0);
+  /** `texture`: 'spring' (mola) ou 'mushroom' (cogumelo saltitante da floresta). */
+  constructor(scene: Phaser.Scene, x: number, y: number, texture = 'spring') {
+    super(scene, x, y, texture, 0);
     scene.add.existing(this);
     scene.physics.add.existing(this);
     this.setDepth(4);

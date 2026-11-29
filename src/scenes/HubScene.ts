@@ -20,7 +20,7 @@ import { pixelText } from '../ui/text';
 import { TouchControls } from '../ui/TouchControls';
 
 /** Largura da vila em tiles (cresceu para caber o portal do Mundo 4). */
-const W = 100;
+const W = 112;
 
 /** Mapa da vila: chão com uma colina e algumas plataformas. */
 function villageMap(): string[] {
@@ -84,6 +84,11 @@ export class HubScene extends Phaser.Scene {
       this.scene.start('Cutscene', { id: 'abyss', next: { scene: 'Hub' } });
       return;
     }
+    // Depois do abismo, a floresta acorda furiosa: cena de abertura do Mundo 6 (uma vez).
+    if (progress.unlockedLevels > WORLDS[5].firstLevel && !progress.storySeen.includes('forest')) {
+      this.scene.start('Cutscene', { id: 'forest', next: { scene: 'Hub' } });
+      return;
+    }
     this.items = [];
     this.markers = new Map();
     this.nearby = null;
@@ -109,7 +114,7 @@ export class HubScene extends Phaser.Scene {
     const save = saveManager.get();
 
     // Portais dos mundos
-    const portalX = [6, 48, 66, 80, 94];
+    const portalX = [6, 48, 66, 80, 94, 108];
     WORLDS.forEach((world, i) => {
       const x = portalX[i] * TILE_SIZE + 8;
       const open = save.unlockedLevels > world.firstLevel;
@@ -260,7 +265,7 @@ export class HubScene extends Phaser.Scene {
     house(53 * TILE_SIZE, 64, 50, 0x94b0c2, 0x5d275d);
     pixelText(this, 27 * TILE_SIZE + 40, ground - 40, t('shop.title'), { size: 8, color: COLORS.ink, strokeThickness: 0 }).setOrigin(0.5).setDepth(-4);
     // Árvores: verdes e floridas (rosa), com contorno e copa em camadas.
-    [3, 44, 61, 69, 77, 89, 97].forEach((tx, i) => {
+    [3, 44, 61, 69, 77, 89, 97, 102].forEach((tx, i) => {
       const x = tx * TILE_SIZE;
       const blossom = i % 2 === 1;
       const [dark, mid, light] = blossom ? [0xb13e53, 0xef7d57, 0xffcd75] : [0x257179, 0x38b764, 0xa7f070];
@@ -329,6 +334,7 @@ export class HubScene extends Phaser.Scene {
     string(46, 63, ground - 38);
     string(63, 79, ground - 38);
     string(79, 92, ground - 38);
+    string(92, 106, ground - 38);
     // Borboletas
     for (const [tx, c] of [[23, 0xffcd75], [40, 0xf4f4f4], [52, 0xef7d57], [74, 0xd9a0ff], [86, 0x73eff7]] as const) {
       const b = this.add.container(tx * T, ground - 30).setDepth(6);
@@ -368,7 +374,7 @@ export class HubScene extends Phaser.Scene {
   private drawVillageDetails(g: Phaser.GameObjects.Graphics, ground: number): void {
     const T = TILE_SIZE;
     // Postes com luz que pisca devagar
-    for (const tx of [9, 26, 46, 63, 79, 92]) {
+    for (const tx of [9, 26, 46, 63, 79, 92, 106]) {
       const x = tx * T;
       g.fillStyle(0x333c57).fillRect(x - 1, ground - 34, 3, 34).fillRect(x - 4, ground - 36, 9, 3);
       const light = this.add.circle(x + 0.5, ground - 39, 3, 0xffcd75).setDepth(-4);
@@ -442,6 +448,19 @@ export class HubScene extends Phaser.Scene {
     crystal(P(94) - 18, 9, 0xd9a0ff);
     crystal(P(94) + 20, 16, 0xd9a0ff);
     crystal(P(94) + 27, 10, 0x73eff7);
+    // Mundo 6: cogumelos gigantes azuis e flores em volta do portal
+    const shroom = (x: number, h: number, r: number): void => {
+      g.fillStyle(0x1a1c2c).fillRect(x - 3, ground - h, 6, h);
+      g.fillStyle(0xf4f4f4).fillRect(x - 2, ground - h, 4, h);
+      g.fillStyle(0x1a1c2c).fillEllipse(x, ground - h, r * 2 + 2, r + 2);
+      g.fillStyle(0x3b5dc9).fillEllipse(x, ground - h, r * 2, r);
+      g.fillStyle(0x73eff7).fillRect(x - r / 2, ground - h - 2, 2, 2).fillRect(x + r / 3, ground - h - 1, 2, 2);
+    };
+    shroom(P(108) - 26, 14, 9);
+    shroom(P(108) - 16, 8, 5);
+    shroom(P(108) + 24, 18, 11);
+    flowers(105, 3);
+    flowers(110, 3);
   }
 
   private interact(): void {
@@ -504,7 +523,7 @@ export class HubScene extends Phaser.Scene {
       const prog = save.missions.missions[active.id];
       return [{ speaker: npc, key: 'mission.reminder', params: { title: t(`mission.${active.id}.title`), progress: `${prog.progress}/${objectiveTarget(active.objective)}` } }];
     }
-    return hubChatter(npc, save.unlockedLevels, save.stats.bossEclipse > 0, save.storySeen.includes('world4'), save.storySeen.includes('world5'));
+    return hubChatter(npc, save.unlockedLevels, save.stats.bossEclipse > 0, save.storySeen.includes('world4'), save.storySeen.includes('world5'), save.storySeen.includes('world6'));
   }
 
   private refreshMarkers(): void {

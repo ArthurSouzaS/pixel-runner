@@ -2,7 +2,7 @@ import { LEVELS } from './index';
 import type { LevelTheme, ThemeKey } from './types';
 
 /** Temas disponíveis (na ordem em que aparecem no jogo) e seus nomes. */
-export const THEME_KEYS: readonly ThemeKey[] = ['grass', 'cave', 'factory', 'ice', 'castle', 'frost', 'reef', 'ruins', 'sky', 'storm', 'moon', 'station', 'nebula', 'belt', 'citadel', 'ash', 'forge', 'magma', 'obsidian', 'caldera', 'geode', 'lake', 'mine', 'prism', 'abyss'];
+export const THEME_KEYS: readonly ThemeKey[] = ['grass', 'cave', 'factory', 'ice', 'castle', 'frost', 'reef', 'ruins', 'sky', 'storm', 'moon', 'station', 'nebula', 'belt', 'citadel', 'ash', 'forge', 'magma', 'obsidian', 'caldera', 'geode', 'lake', 'mine', 'prism', 'abyss', 'forest', 'swamp', 'canopy', 'hollow', 'grove'];
 
 export const THEME_NAMES: Record<ThemeKey, string> = {
   grass: 'Campos',
@@ -32,6 +32,11 @@ export const THEME_NAMES: Record<ThemeKey, string> = {
   mine: 'Mina',
   prism: 'Prisma',
   abyss: 'Abismo',
+  forest: 'Bosque',
+  swamp: 'Pântano',
+  canopy: 'Copas',
+  hollow: 'Toca',
+  grove: 'Clareira',
 };
 
 /** Paleta completa de um tema, reaproveitando as cores das fases oficiais. */

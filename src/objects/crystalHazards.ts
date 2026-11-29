@@ -18,9 +18,10 @@ export class CrystalPlatform {
     scene: Phaser.Scene,
     private readonly data: CrystalData,
     index: number,
+    texture = 'crystal-platform',
   ) {
     const w = data.width * TILE_SIZE;
-    this.sprite = scene.add.tileSprite(data.x * TILE_SIZE, data.y * TILE_SIZE, w, 8, 'crystal-platform').setOrigin(0).setDepth(61);
+    this.sprite = scene.add.tileSprite(data.x * TILE_SIZE, data.y * TILE_SIZE, w, 8, texture).setOrigin(0).setDepth(61);
     // Meia-volta de atraso = segunda cor.
     const alt = Math.round((data.offset / data.period) * 2) % 2;
     this.sprite.setTint(CRYSTAL_TINTS[alt] ?? CRYSTAL_TINTS[index % 2]);

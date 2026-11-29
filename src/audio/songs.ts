@@ -272,6 +272,30 @@ const boss5 = compose({
   bassWave: 'sawtooth',
 });
 
+/** Mundo 6 — Floresta Encantada: alegre e folclórica, em ré maior, com arpejo saltitante. */
+const world6 = compose({
+  tempo: 136,
+  chords: ['D', 'G', 'D', 'A', 'Bm', 'G', 'Em', 'A', 'G', 'D', 'Em', 'A', 'D', 'G', 'A', 'D'],
+  melody: `
+    A5 . F#5 A5 D6 . A5 . | B5 . G5 . D5 . G5 B5 | A5 . F#5 . D5 . F#5 A5 | E5 - - C#5 - - E5 .
+    F#5 . D5 . B4 . D5 F#5 | G5 . B5 . D6 - B5 G5 | E5 . G5 . B5 . A5 G5 | A5 - - - C#6 - E6 .
+    D6 . B5 . G5 . B5 D6 | A5 . F#5 . D5 . F#5 A5 | G5 . E5 . B4 . E5 G5 | C#6 - A5 - E5 - C#5 .
+    D5 . F#5 . A5 . D6 . | B5 . D6 . G5 - B5 . | A5 . C#6 . E6 - C#6 A5 | D6 - - - . . . .`,
+  style: { bass: 'R . 5 . O . 5 .', bassOctave: 2, arp: '0 1 2 1 0 1 2 1', arpOctave: 4, kick: 'x . . x . . x .', snare: '. . . . x . . .', hat: 'x . x . x . x .' },
+  leadWave: 'triangle',
+});
+
+/** Árvore Anciã (fase 30): grave e dramática, em lá menor. */
+const boss6 = compose({
+  tempo: 164,
+  chords: ['Am', 'F', 'G', 'E', 'Am', 'F', 'Dm', 'E'],
+  melody: `
+    A5 . C6 . E6 . C6 A5 | F5 . A5 . C6 . A5 F5 | G5 . B5 . D6 - B5 G5 | G#5 - B5 - E6 - D6 B5
+    A5 . E5 . A5 C6 E6 . | F6 . C6 . A5 . F5 . | D6 . A5 . F5 . A5 D6 | E6 - B5 - G#5 - E5 -`,
+  style: { ...BOSS_STYLE, arp: '0 2 1 2 0 2 1 2', arpOctave: 4 },
+  bassWave: 'sawtooth',
+});
+
 /** Orelha, o Guardião: animada e saltitante, em sol maior. */
 const bossOrelha = compose({
   tempo: 176,
@@ -308,6 +332,13 @@ export const WORLD_SONGS: Record<string, Song> = {
   bossVulto,
   world5,
   boss5,
+  world6,
+  boss6,
+  forest: world6,
+  swamp: world6,
+  canopy: world6,
+  hollow: world6,
+  grove: world6,
   // Temas do Mundo 5 no editor de fases.
   geode: world5,
   lake: world5,
@@ -321,5 +352,5 @@ export const WORLD_SONGS: Record<string, Song> = {
 
 /** Música de uma fase oficial (uma por mundo). */
 export function worldSongKey(world: number): string {
-  return `world${Math.min(5, Math.max(1, world))}`;
+  return `world${Math.min(6, Math.max(1, world))}`;
 }

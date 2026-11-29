@@ -32,9 +32,15 @@ export type ThemeKey =
   | 'lake'
   | 'mine'
   | 'prism'
-  | 'abyss';
+  | 'abyss'
+  // Mundo 6: Floresta Encantada
+  | 'forest'
+  | 'swamp'
+  | 'canopy'
+  | 'hollow'
+  | 'grove';
 
-export type BossKind = 'core' | 'storm' | 'eclipse' | 'colossus' | 'orelha' | 'vulto';
+export type BossKind = 'core' | 'storm' | 'eclipse' | 'colossus' | 'tree' | 'orelha' | 'vulto';
 
 export interface LevelTheme {
   key: ThemeKey;
@@ -134,7 +140,7 @@ export interface LevelData {
    *  `Q` bloco rachado (quebra com a investida)  `a` inimigo blindado  `A` orbe de habilidade
    *  `V` inversor de gravidade  `d` drone
    *  `L` lava (mata ao encostar)  `e` brasa (salta da lava; não pode ser pisada)
-   *  `Y` estalactite de cristal (cai quando alguém passa embaixo)
+   *  `Y` estalactite de cristal (cai quando alguém passa embaixo)  `c` planta papa-moscas
    *  `|` portão da arena do chefe (fecha quando o jogador entra)
    *  `.` vazio
    */
@@ -171,6 +177,8 @@ export interface LevelData {
   crystals?: CrystalData[];
   /** Escuridão: só um círculo de luz em volta do Pix (raio em px) (Mundo 5). */
   darkness?: number;
+  /** Flores-plataforma que abrem e fecham (Mundo 6; mesmo ciclo dos cristais). */
+  blooms?: CrystalData[];
 }
 
 /**

@@ -38,10 +38,10 @@ describe('parseLevel', () => {
 });
 
 describe('fases do jogo', () => {
-  it('possui 25 fases (5 mundos) com ids sequenciais', () => {
-    expect(TOTAL_LEVELS).toBe(25);
-    expect(LEVELS.map((l) => l.id)).toEqual(Array.from({ length: 25 }, (_, i) => i + 1));
-    expect(LEVELS.map((l) => l.world)).toEqual(Array.from({ length: 25 }, (_, i) => Math.floor(i / 5) + 1));
+  it('possui 30 fases (6 mundos) com ids sequenciais', () => {
+    expect(TOTAL_LEVELS).toBe(30);
+    expect(LEVELS.map((l) => l.id)).toEqual(Array.from({ length: 30 }, (_, i) => i + 1));
+    expect(LEVELS.map((l) => l.world)).toEqual(Array.from({ length: 30 }, (_, i) => Math.floor(i / 5) + 1));
   });
 
   it.each(LEVELS.map((l) => [l.name, l] as const))('%s é válida', (_name, data) => {
@@ -69,11 +69,24 @@ describe('fases do jogo', () => {
     expect(avgPar(2)).toBeGreaterThan(avgPar(1));
   });
 
-  it('nos mundos 1, 2, 3 e 5, só a última fase tem chefe e portão (o Mundo 4 termina com a fuga da lava)', () => {
+  it('nos mundos 1, 2, 3, 5 e 6, só a última fase tem chefe e portão (o Mundo 4 termina com a fuga da lava)', () => {
     const bosses = LEVELS.map((l) => parseLevel(l.map).boss !== null);
     expect(bosses).toEqual(LEVELS.map((_, i) => i % 5 === 4 && i !== 19));
-    expect(LEVELS.filter((l) => l.boss).map((l) => l.boss)).toEqual(['core', 'storm', 'eclipse', 'colossus']);
-    for (const i of [4, 9, 14, 24]) expect(parseLevel(LEVELS[i].map).gate.length).toBeGreaterThan(0);
+    expect(LEVELS.filter((l) => l.boss).map((l) => l.boss)).toEqual(['core', 'storm', 'eclipse', 'colossus', 'tree']);
+    for (const i of [4, 9, 14, 24, 29]) expect(parseLevel(LEVELS[i].map).gate.length).toBeGreaterThan(0);
+  });
+
+  it('o Mundo 6 apresenta as mecânicas da floresta', () => {
+    const w6 = LEVELS.filter((l) => l.world === 6);
+    expect(w6.map((l) => l.theme.key)).toEqual(['forest', 'swamp', 'canopy', 'hollow', 'grove']);
+    // Flores e cogumelos já na primeira, plantas na segunda, vento na terceira, escuridão na quarta.
+    expect(w6[0].blooms?.length).toBeGreaterThan(5);
+    expect(parseLevel(w6[0].map).springs.length).toBeGreaterThan(2);
+    expect(parseLevel(w6[1].map).enemies.filter((e) => e.kind === 'plant').length).toBeGreaterThan(5);
+    expect(w6[2].winds?.length).toBeGreaterThan(2);
+    expect(w6[3].darkness).toBeGreaterThan(60);
+    expect(w6[4].bossAssist?.spots.length).toBe(3);
+    for (const l of w6) for (const b of l.blooms ?? []) expect(b.x + b.width).toBeLessThanOrEqual(parseLevel(l.map).width);
   });
 
   it('o Mundo 5 apresenta as mecânicas de cristal', () => {
@@ -99,7 +112,7 @@ describe('fases do jogo', () => {
 
   it('usa vários tipos de inimigo ao longo do jogo', () => {
     const kinds = new Set(LEVELS.flatMap((l) => parseLevel(l.map).enemies.map((e) => e.kind)));
-    expect([...kinds].sort()).toEqual(['armored', 'bat', 'drone', 'ember', 'fish', 'hopper', 'turret', 'walker']);
+    expect([...kinds].sort()).toEqual(['armored', 'bat', 'drone', 'ember', 'fish', 'hopper', 'plant', 'turret', 'walker']);
   });
 
   it('o Mundo 4 apresenta as mecânicas vulcânicas', () => {

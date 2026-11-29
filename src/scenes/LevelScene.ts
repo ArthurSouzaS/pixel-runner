@@ -51,6 +51,7 @@ import { worldSongKey } from '../audio/songs';
 import { Conveyor, Geyser } from '../objects/volcanoHazards';
 import { CrystalPlatform, Stalactite } from '../objects/crystalHazards';
 import { ColossusBoss } from '../objects/ColossusBoss';
+import { AncientTreeBoss } from '../objects/AncientTreeBoss';
 import { generateDaily, generateRoom } from '../logic/procgen';
 import { type PowerUpId, powerUpEffects } from '../logic/powerups';
 import { todayString } from '../logic/daily';
@@ -594,7 +595,8 @@ export class LevelScene extends Phaser.Scene {
     // Molas e plataformas que caem
     for (const sp of p.springs) {
       const c = tileCenter(sp);
-      this.springs.push(new Spring(this, c.x, c.y));
+      // Na floresta a mola vira um cogumelo saltitante.
+      this.springs.push(new Spring(this, c.x, c.y, this.level.world === 6 ? 'mushroom' : 'spring'));
     }
     for (const f of p.fallers) {
       const c = tileCenter(f);
@@ -627,6 +629,8 @@ export class LevelScene extends Phaser.Scene {
           gravity: () => this.player.gravityDir,
         };
         this.boss = new EclipseBoss(this, c.x, c.y, { minX: (gateX + 1) * TILE_SIZE, maxX: (p.width - 1) * TILE_SIZE, groundY: (p.height - 2) * TILE_SIZE, ceilY: TILE_SIZE }, eclipseHooks);
+      } else if (this.level.boss === 'tree') {
+        this.boss = new AncientTreeBoss(this, c.x, c.y, arena, hooks);
       } else if (this.level.boss === 'colossus') {
         this.boss = new ColossusBoss(this, c.x, c.y, { ...arena, ceilY: TILE_SIZE }, hooks);
       } else if (this.level.boss === 'orelha') {
@@ -741,6 +745,25 @@ export class LevelScene extends Phaser.Scene {
 
   private createCrystalWorld(): void {
     (this.level.crystals ?? []).forEach((c, i) => this.crystals.push(new CrystalPlatform(this, c, i)));
+    (this.level.blooms ?? []).forEach((c, i) => this.crystals.push(new CrystalPlatform(this, c, i, 'bloom-platform')));
+    if (this.level.darkness && this.level.world === 6) {
+      // Vaga-lumes: pontinhos de luz que brilham acima da escuridão.
+      const worldW = this.parsed.width * TILE_SIZE;
+      this.add
+        .particles(0, 0, 'px', {
+          x: { min: 0, max: worldW },
+          y: { min: 20, max: (this.parsed.height - 2) * TILE_SIZE },
+          lifespan: 2600,
+          speedX: { min: -10, max: 10 },
+          speedY: { min: -8, max: 8 },
+          alpha: { start: 1, end: 0 },
+          scale: { min: 1.5, max: 2.5 },
+          tint: [0xa7f070, 0xffcd75],
+          frequency: 12,
+          blendMode: Phaser.BlendModes.ADD,
+        })
+        .setDepth(62);
+    }
     const solidAt = (x: number, y: number): boolean => !!this.layer.getTileAtWorldXY(x, y)?.collides;
     const shatter = (x: number, y: number): void => {
       this.fx.sparkle.explode(14, x, y);
@@ -1255,7 +1278,7 @@ export class LevelScene extends Phaser.Scene {
 
   private touchEnemy(player: Player, enemy: Enemy): void {
     if (enemy.dead || enemy.hidden || player.dead || this.finished) return;
-    if (enemy.fiery) {
+    if (enemy.fiery || enemy.biting) {
       // Brasa: só a investida apaga; pisar ou encostar queima.
       if (player.isRushing) {
         enemy.kill();
@@ -2037,6 +2060,7 @@ export class LevelScene extends Phaser.Scene {
   /** Música da luta: cada chefe tem a sua; os chefes do planeta secreto usam a dos guardiões. */
   private get bossMusic(): string {
     if (this.level.boss === 'colossus') return 'boss5';
+    if (this.level.boss === 'tree') return 'boss6';
     if (this.level.boss === 'orelha') return 'bossOrelha';
     if (this.level.boss === 'vulto') return 'bossVulto';
     if (this.secret) return 'bossSecret';

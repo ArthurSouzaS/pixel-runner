@@ -46,6 +46,14 @@ import {
   CONVEYOR_ART,
   GOAL_ICON_ART,
   ORELHA_FRAMES,
+  MUSHROOM_FRAMES,
+  PLANT_FRAMES,
+  BLOOM_PLATFORM_ART,
+  THORN_ART,
+  ACORN_ART,
+  LEAF_ART,
+  TREE_FRAMES,
+  BOSS_ICON_TREE,
   GAMEPAD_ICON_ART,
   CRYSTAL_PLATFORM_ART,
   STALACTITE_ART,
@@ -114,6 +122,14 @@ export function createSpriteTextures(scene: Phaser.Scene): void {
   createSheet(scene, 'conveyor', [CONVEYOR_ART]);
   createSheet(scene, 'goal-icon', [GOAL_ICON_ART]);
   createSheet(scene, 'orelha', ORELHA_FRAMES, 2);
+  createSheet(scene, 'mushroom', MUSHROOM_FRAMES);
+  createSheet(scene, 'plant', PLANT_FRAMES);
+  createSheet(scene, 'bloom-platform', [BLOOM_PLATFORM_ART]);
+  createSheet(scene, 'thorn', [THORN_ART]);
+  createSheet(scene, 'acorn', [ACORN_ART]);
+  createSheet(scene, 'leaf', [LEAF_ART]);
+  createSheet(scene, 'tree', TREE_FRAMES, 2);
+  createSheet(scene, 'boss-icon-tree', [BOSS_ICON_TREE]);
   createSheet(scene, 'gamepad-icon', [GAMEPAD_ICON_ART]);
   createSheet(scene, 'crystal-platform', [CRYSTAL_PLATFORM_ART]);
   createSheet(scene, 'stalactite', [STALACTITE_ART]);
@@ -338,6 +354,32 @@ const TILE_COLORS: Record<ThemeKey, TileColors> = {
     fill: PALETTE.k, fillDark: PALETTE.k, fillLight: PALETTE.n,
     block: PALETTE.n, blockLight: PALETTE.p, blockDark: PALETTE.k,
   },
+  // Mundo 6: Floresta Encantada
+  forest: {
+    top: PALETTE.l, topLight: '#ffffff', topDark: PALETTE.t,
+    fill: PALETTE.U, fillDark: PALETTE.k, fillLight: PALETTE.u,
+    block: PALETTE.u, blockLight: PALETTE.y, blockDark: PALETTE.U,
+  },
+  swamp: {
+    top: PALETTE.T, topLight: PALETTE.l, topDark: PALETTE.n,
+    fill: PALETTE.d, fillDark: PALETTE.k, fillLight: PALETTE.T,
+    block: PALETTE.U, blockLight: PALETTE.u, blockDark: PALETTE.k,
+  },
+  canopy: {
+    top: PALETTE.t, topLight: PALETTE.l, topDark: PALETTE.T,
+    fill: PALETTE.u, fillDark: PALETTE.U, fillLight: '#a8714a',
+    block: PALETTE.T, blockLight: PALETTE.t, blockDark: PALETTE.n,
+  },
+  hollow: {
+    top: PALETTE.T, topLight: PALETTE.l, topDark: PALETTE.k,
+    fill: PALETTE.U, fillDark: PALETTE.k, fillLight: PALETTE.d,
+    block: PALETTE.d, blockLight: PALETTE.T, blockDark: PALETTE.k,
+  },
+  grove: {
+    top: PALETTE.l, topLight: PALETTE.y, topDark: PALETTE.t,
+    fill: PALETTE.U, fillDark: PALETTE.k, fillLight: PALETTE.u,
+    block: PALETTE.t, blockLight: PALETTE.l, blockDark: PALETTE.T,
+  },
 };
 
 function px(ctx: CanvasRenderingContext2D, color: string, x: number, y: number, w = 1, h = 1): void {
@@ -514,6 +556,11 @@ const STYLE_BY_THEME: Record<ThemeKey, [SilhouetteStyle, SilhouetteStyle]> = {
   mine: ['blocks', 'stalactites'],
   prism: ['peaks', 'stalactites'],
   abyss: ['stalactites', 'stalactites'],
+  forest: ['round', 'towers'],
+  swamp: ['round', 'round'],
+  canopy: ['towers', 'round'],
+  hollow: ['stalactites', 'towers'],
+  grove: ['round', 'peaks'],
 };
 
 function drawSilhouette(

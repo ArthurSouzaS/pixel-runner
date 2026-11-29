@@ -22,6 +22,10 @@ export abstract class Enemy extends Phaser.Physics.Arcade.Sprite {
   readonly armored: boolean = false;
   /** Em chamas (brasa): não pode ser pisado; encostar machuca. Só a investida apaga. */
   readonly fiery: boolean = false;
+  /** Mordendo (planta aberta): como a brasa, não dá para pisar e encostar machuca. */
+  get biting(): boolean {
+    return false;
+  }
   /** Escondido (ex.: brasa dentro da lava): não encosta em ninguém. */
   get hidden(): boolean {
     return !this.visible;
@@ -325,6 +329,54 @@ export class Ember extends Enemy {
   }
 }
 
+/**
+ * Planta papa-moscas: fica fechada (dá para pisar e derrotar) e, de tempos em tempos,
+ * treme e abre a boca para morder por um instante (aí encostar machuca).
+ */
+export class Plant extends Enemy {
+  readonly kind = 'plant';
+  override readonly solid = false;
+  private timer: number;
+  private open = false;
+  private readonly baseX: number;
+
+  constructor(scene: Phaser.Scene, x: number, y: number) {
+    super(scene, x, y, 'plant');
+    this.baseX = x;
+    this.body.setAllowGravity(false).setImmovable(true);
+    this.body.setSize(10, 8).setOffset(3, 8);
+    // Plantas vizinhas não mordem juntas.
+    this.timer = 900 + ((x * 13 + y * 7) % 11) * 140;
+  }
+
+  override get biting(): boolean {
+    return this.open;
+  }
+
+  think(ctx: EnemyContext, delta: number): void {
+    if (this.dead) return;
+    this.timer -= delta;
+    const near = Math.abs(ctx.player.x - this.x) < 120;
+    if (!this.open) {
+      // Treme um pouco antes de abrir (aviso).
+      this.x = this.baseX + (this.timer < 350 && near ? (Math.floor(this.timer / 50) % 2 ? 1 : -1) : 0);
+      if (this.timer <= 0) {
+        this.open = true;
+        this.timer = 900;
+        this.x = this.baseX;
+        this.setFrame(1);
+        this.body.setSize(12, 16).setOffset(2, 0);
+        if (near) sfx.play('stomp');
+      }
+    } else if (this.timer <= 0) {
+      this.open = false;
+      this.timer = 1500 + Math.random() * 600;
+      this.setFrame(0);
+      this.body.setSize(10, 8).setOffset(3, 8);
+    }
+  }
+}
+
 export function createEnemy(scene: Phaser.Scene, kind: EnemyKind, x: number, y: number): Enemy {
   switch (kind) {
     case 'walker':
@@ -343,5 +395,7 @@ export function createEnemy(scene: Phaser.Scene, kind: EnemyKind, x: number, y: 
       return new Drone(scene, x, y);
     case 'ember':
       return new Ember(scene, x, y);
+    case 'plant':
+      return new Plant(scene, x, y);
   }
 }

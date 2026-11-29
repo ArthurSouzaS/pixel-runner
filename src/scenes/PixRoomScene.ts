@@ -12,7 +12,7 @@ import { pixelText } from '../ui/text';
 const SLOT_W = 34;
 const SHELF_X = CENTER_X + 138;
 const SHELF_Y = [86, 136];
-const PER_SHELF = 6;
+const PER_SHELF = 7;
 
 /**
  * Quarto do Pix (na casa dele, na vila): cama, escrivaninha, janela e uma prateleira de
