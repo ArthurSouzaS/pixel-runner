@@ -38,10 +38,10 @@ describe('parseLevel', () => {
 });
 
 describe('fases do jogo', () => {
-  it('possui 30 fases (6 mundos) com ids sequenciais', () => {
-    expect(TOTAL_LEVELS).toBe(30);
-    expect(LEVELS.map((l) => l.id)).toEqual(Array.from({ length: 30 }, (_, i) => i + 1));
-    expect(LEVELS.map((l) => l.world)).toEqual(Array.from({ length: 30 }, (_, i) => Math.floor(i / 5) + 1));
+  it('possui 35 fases (7 mundos) com ids sequenciais', () => {
+    expect(TOTAL_LEVELS).toBe(35);
+    expect(LEVELS.map((l) => l.id)).toEqual(Array.from({ length: 35 }, (_, i) => i + 1));
+    expect(LEVELS.map((l) => l.world)).toEqual(Array.from({ length: 35 }, (_, i) => Math.floor(i / 5) + 1));
   });
 
   it.each(LEVELS.map((l) => [l.name, l] as const))('%s é válida', (_name, data) => {
@@ -69,11 +69,31 @@ describe('fases do jogo', () => {
     expect(avgPar(2)).toBeGreaterThan(avgPar(1));
   });
 
-  it('nos mundos 1, 2, 3, 5 e 6, só a última fase tem chefe e portão (o Mundo 4 termina com a fuga da lava)', () => {
+  it('nos mundos 1, 2, 3, 5, 6 e 7, só a última fase tem chefe e portão (o Mundo 4 termina com a fuga da lava)', () => {
     const bosses = LEVELS.map((l) => parseLevel(l.map).boss !== null);
     expect(bosses).toEqual(LEVELS.map((_, i) => i % 5 === 4 && i !== 19));
-    expect(LEVELS.filter((l) => l.boss).map((l) => l.boss)).toEqual(['core', 'storm', 'eclipse', 'colossus', 'tree']);
-    for (const i of [4, 9, 14, 24, 29]) expect(parseLevel(LEVELS[i].map).gate.length).toBeGreaterThan(0);
+    expect(LEVELS.filter((l) => l.boss).map((l) => l.boss)).toEqual(['core', 'storm', 'eclipse', 'colossus', 'tree', 'titan']);
+    for (const i of [4, 9, 14, 24, 29, 34]) expect(parseLevel(LEVELS[i].map).gate.length).toBeGreaterThan(0);
+  });
+
+  it('o Mundo 7 apresenta as mecânicas da fortaleza', () => {
+    const w7 = LEVELS.filter((l) => l.world === 7);
+    expect(w7.map((l) => l.theme.key)).toEqual(['gearworks', 'pipeline', 'assembly', 'circuit', 'bastion']);
+    // Serras e esteiras na primeira, prensas na segunda, tudo junto na terceira, piso elétrico na quarta.
+    expect(w7[0].asteroids?.every((a) => a.saw)).toBe(true);
+    expect(w7[0].conveyors?.length).toBeGreaterThan(2);
+    expect(w7[1].crushers?.length).toBeGreaterThan(8);
+    expect(w7[2].crushers?.length).toBeGreaterThan(3);
+    expect(w7[3].lasers?.length).toBeGreaterThan(5);
+    expect(w7[4].bossAssist?.spots.length).toBe(3);
+    for (const l of w7) {
+      const parsed = parseLevel(l.map);
+      // Prensas ficam embaixo de um teto e não descem além do chão.
+      for (const c of l.crushers ?? []) {
+        expect(l.map[c.y - 1]?.[c.x]).toBe('X');
+        expect(c.y + c.drop).toBeLessThanOrEqual(parsed.height - 2);
+      }
+    }
   });
 
   it('o Mundo 6 apresenta as mecânicas da floresta', () => {

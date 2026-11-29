@@ -225,6 +225,7 @@ function trophyStyle(id: string): CupColors & { emblem: Emblem } {
     case 'eclipse':
     case 'colossus':
     case 'tree':
+    case 'titan':
       return { ...SILVER, emblem: { texture: `boss-icon-${id}` } };
     case 'orelha':
       return { ...CRYSTAL, emblem: { texture: 'bone' } };

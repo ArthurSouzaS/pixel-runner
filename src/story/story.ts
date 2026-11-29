@@ -32,7 +32,7 @@ export const NPCS: Record<NpcId, NpcInfo> = {
   astro: { id: 'astro', nameKey: 'npc.astro', texture: 'npc-astro' },
 };
 
-export type CutsceneId = 'intro' | 'world1' | 'world2' | 'world3' | 'world4' | 'abyss' | 'world5' | 'forest' | 'world6';
+export type CutsceneId = 'intro' | 'world1' | 'world2' | 'world3' | 'world4' | 'abyss' | 'world5' | 'forest' | 'world6' | 'fortress' | 'world7';
 
 export interface Cutscene {
   id: CutsceneId;
@@ -159,6 +159,32 @@ export const CUTSCENES: Record<CutsceneId, Cutscene> = {
       line('astro', 'story.world6.5'),
     ],
   },
+  // Depois do Mundo 6: a peça de metal leva até a fortaleza do Capitão Vulto.
+  fortress: {
+    id: 'fortress',
+    backdrop: 30,
+    cast: ['pix', 'captain', 'astro', 'elder'],
+    lines: [
+      line('captain', 'story.fortress.1'),
+      line('astro', 'story.fortress.2'),
+      line('elder', 'story.fortress.3'),
+      line('pix', 'story.fortress.4'),
+      line('captain', 'story.fortress.5'),
+    ],
+  },
+  // Fim do Mundo 7: o Titã cai e o Vulto foge outra vez.
+  world7: {
+    id: 'world7',
+    backdrop: 34,
+    cast: ['pix', 'astro', 'captain', 'elder'],
+    lines: [
+      line('captain', 'story.world7.1'),
+      line('astro', 'story.world7.2'),
+      line('pix', 'story.world7.3'),
+      line('elder', 'story.world7.4'),
+      line('astro', 'story.world7.5'),
+    ],
+  },
 };
 
 // (mais cenas abaixo: abertura e final do Mundo 5)
@@ -170,6 +196,7 @@ export function cutsceneAfterLevel(levelIndex: number): CutsceneId | null {
   if (levelIndex === 19) return 'world4';
   if (levelIndex === 24) return 'world5';
   if (levelIndex === 29) return 'world6';
+  if (levelIndex === 34) return 'world7';
   return null;
 }
 
@@ -177,9 +204,9 @@ export function cutsceneAfterLevel(levelIndex: number): CutsceneId | null {
  * Fala de um NPC na vila conforme o progresso (fases liberadas).
  * Cada NPC tem falas por etapa: antes do Mundo 2, antes do Mundo 3 e depois.
  */
-export function hubChatter(npc: NpcId, unlockedLevels: number, finished: boolean, volcanoDone = false, abyssDone = false, forestDone = false): DialogueLine[] {
+export function hubChatter(npc: NpcId, unlockedLevels: number, finished: boolean, volcanoDone = false, abyssDone = false, forestDone = false, fortressDone = false): DialogueLine[] {
   // Estágio 4: depois do Mundo 4 os NPCs dão pistas do planeta secreto. Estágio 5: depois do Mundo 5.
-  const stage = forestDone ? 6 : abyssDone ? 5 : volcanoDone ? 4 : finished ? 3 : unlockedLevels > 10 ? 2 : unlockedLevels > 5 ? 1 : 0;
+  const stage = fortressDone ? 7 : forestDone ? 6 : abyssDone ? 5 : volcanoDone ? 4 : finished ? 3 : unlockedLevels > 10 ? 2 : unlockedLevels > 5 ? 1 : 0;
   return [line(npc, `story.hub.${npc}.${stage}`)];
 }
 
@@ -189,7 +216,7 @@ export function allStoryKeys(): string[] {
   for (const c of Object.values(CUTSCENES)) c.lines.forEach((l) => keys.add(l.key));
   for (const npc of Object.keys(NPCS) as NpcId[]) {
     keys.add(NPCS[npc].nameKey);
-    for (let stage = 0; stage <= 6; stage++) keys.add(`story.hub.${npc}.${stage}`);
+    for (let stage = 0; stage <= 7; stage++) keys.add(`story.hub.${npc}.${stage}`);
   }
   return [...keys];
 }

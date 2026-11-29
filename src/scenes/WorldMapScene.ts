@@ -49,13 +49,19 @@ const NODES: { x: number; y: number }[] = [
   { x: 884, y: 178 },
   { x: 908, y: 142 },
   { x: 900, y: 98 },
+  // Mundo 7: Fortaleza Mecânica (ilha de metal)
+  { x: 988, y: 180 },
+  { x: 1012, y: 146 },
+  { x: 1042, y: 178 },
+  { x: 1066, y: 142 },
+  { x: 1060, y: 96 },
 ];
 
 /** Largura total do mapa (a câmera rola para mostrar o Mundo 4). */
 /** Ilha misteriosa "em breve" depois do último mundo (espaço para as próximas atualizações). */
-const MYSTERY = { x: 1024, y: 140 };
+const MYSTERY = { x: 1184, y: 140 };
 
-const MAP_W = 1100;
+const MAP_W = 1260;
 /** Planeta anelado: esconde a fase secreta (só abre clicando ou tocando nele). */
 const PLANET = { x: 372, y: 82 };
 
@@ -182,6 +188,7 @@ export class WorldMapScene extends Phaser.Scene {
       [556, 136, 68, 78, 6, 0x1a1c2c],
       [712, 142, 66, 70, 4, 0x1a1c2c],
       [868, 140, 64, 70, 5, 0x5e3a28],
+      [1028, 140, 64, 70, 3, 0x1a1c2c],
     ];
     for (const [cx, cy, rx, ry, seed] of islands) {
       this.blob(g, cx, cy + 4, rx + 14, ry + 12, 0x73eff7, seed, 0.18);
@@ -290,6 +297,50 @@ export class WorldMapScene extends Phaser.Scene {
       const puff = this.add.circle(590, 72, 4, 0x566c86, 0.7);
       this.tweens.add({ targets: puff, y: 32, x: 596 + i * 4, radius: 10, alpha: 0, duration: 2600, repeat: -1, delay: i * 520 });
     }
+  }
+
+  /** Fortaleza Mecânica: ilha de metal com chaminés, engrenagens girando e a torre do Titã. */
+  private drawFortressIsland(g: Phaser.GameObjects.Graphics): void {
+    this.blob(g, 1028, 140, 64, 70, 0x1a1c2c, 3);
+    this.blob(g, 1028, 140, 57, 63, 0x333c57, 3);
+    this.blob(g, 1024, 150, 44, 46, 0x566c86, 4);
+    // Placas de metal com rebites
+    for (const [x, y] of [[1000, 128], [1046, 160], [1018, 196], [990, 160]] as const) {
+      g.fillStyle(0x1a1c2c).fillRect(x - 9, y - 6, 18, 12);
+      g.fillStyle(0x94b0c2).fillRect(x - 8, y - 5, 16, 10);
+      g.fillStyle(0x566c86).fillRect(x - 7, y - 4, 1, 1).fillRect(x + 6, y - 4, 1, 1).fillRect(x - 7, y + 3, 1, 1).fillRect(x + 6, y + 3, 1, 1);
+    }
+    // Chaminés soltando fumaça
+    for (const [x, y] of [[1002, 104], [1088, 156]] as const) {
+      g.fillStyle(0x1a1c2c).fillRect(x - 4, y - 16, 9, 18);
+      g.fillStyle(0xb13e53).fillRect(x - 3, y - 15, 7, 16);
+      g.fillStyle(0xf4f4f4, 0.6).fillRect(x - 3, y - 11, 7, 2);
+      for (let i = 0; i < 3; i++) {
+        const puff = this.add.circle(x, y - 18, 3, 0x94b0c2, 0.7);
+        this.tweens.add({ targets: puff, y: y - 44, x: x + 6, radius: 7, alpha: 0, duration: 2200, repeat: -1, delay: i * 730 });
+      }
+    }
+    // Engrenagens girando
+    for (const [x, y, r] of [[1040, 118, 8], [1080, 120, 6], [998, 182, 7]] as const) {
+      const gear = this.add.container(x, y);
+      const gg = this.add.graphics();
+      gg.fillStyle(0x1a1c2c).fillCircle(0, 0, r + 1);
+      gg.fillStyle(0xffcd75).fillCircle(0, 0, r);
+      for (let k = 0; k < 6; k++) {
+        const a = (k / 6) * Math.PI * 2;
+        gg.fillStyle(0xef7d57).fillRect(Math.cos(a) * r - 2, Math.sin(a) * r - 2, 4, 4);
+      }
+      gg.fillStyle(0x333c57).fillCircle(0, 0, 2);
+      gear.add(gg);
+      this.tweens.add({ targets: gear, angle: x % 2 ? 360 : -360, duration: 4000, repeat: -1 });
+    }
+    // Torre do Titã perto da fase 35
+    g.fillStyle(0x1a1c2c).fillRect(1050, 66, 22, 40);
+    g.fillStyle(0x566c86).fillRect(1052, 68, 18, 38);
+    g.fillStyle(0x333c57).fillRect(1060, 68, 10, 38);
+    g.fillStyle(0xb13e53).fillRect(1056, 74, 10, 4);
+    const lamp = this.add.circle(1061, 62, 3, 0xb13e53);
+    this.tweens.add({ targets: lamp, alpha: 0.2, duration: 500, yoyo: true, repeat: -1 });
   }
 
   /** Ilha ainda desconhecida, coberta de névoa, com "?" e "Em breve": o próximo mundo chega numa atualização. */
@@ -495,6 +546,8 @@ export class WorldMapScene extends Phaser.Scene {
     pixelText(this, 712, 214, worldName(5, WORLDS[4].name), { size: 8, color: COLORS.white }).setOrigin(0.5);
     this.drawForestIsland(g);
     pixelText(this, 868, 214, worldName(6, WORLDS[5].name), { size: 8, color: COLORS.white }).setOrigin(0.5);
+    this.drawFortressIsland(g);
+    pixelText(this, 1028, 214, worldName(7, WORLDS[6].name), { size: 8, color: COLORS.white }).setOrigin(0.5);
     this.drawMysteryIsland(MYSTERY.x, MYSTERY.y);
   }
 

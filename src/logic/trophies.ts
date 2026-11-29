@@ -36,14 +36,14 @@ export const TROPHIES: readonly Trophy[] = [
   { id: 'world4', icon: { cup: 0xef7d57 }, check: (c) => c.storySeen.includes('world4') },
   { id: 'world5', icon: { cup: 0xd9a0ff }, check: (c) => c.storySeen.includes('world5') },
   { id: 'world6', icon: { cup: 0xa7f070 }, check: (c) => c.storySeen.includes('world6') },
-  soon('world7'),
+  { id: 'world7', icon: { cup: 0x94b0c2 }, check: (c) => c.storySeen.includes('world7') },
   // Prateleira 2: chefes
   { id: 'core', icon: { texture: 'boss-icon-core' }, check: (c) => c.stats.bossCore > 0 },
   { id: 'storm', icon: { texture: 'boss-icon-storm' }, check: (c) => c.stats.bossStorm > 0 },
   { id: 'eclipse', icon: { texture: 'boss-icon-eclipse' }, check: (c) => c.stats.bossEclipse > 0 },
   { id: 'colossus', icon: { texture: 'boss-icon-colossus' }, check: (c) => c.storySeen.includes('world5') },
   { id: 'tree', icon: { texture: 'boss-icon-tree' }, check: (c) => c.storySeen.includes('world6') },
-  soon('boss7'),
+  { id: 'titan', icon: { texture: 'boss-icon-titan' }, check: (c) => c.storySeen.includes('world7') },
   soon('boss8'),
   // Prateleira 3: chefes secretos e feitos especiais
   { id: 'orelha', icon: { texture: 'bone', scale: 2 }, check: (c) => c.storySeen.includes('secret-cleared:orelha') },

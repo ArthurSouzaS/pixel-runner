@@ -296,6 +296,31 @@ const boss6 = compose({
   bassWave: 'sawtooth',
 });
 
+/** Mundo 7 — Fortaleza Mecânica: metálica e marcada, em mi menor, com baixo martelado. */
+const world7 = compose({
+  tempo: 142,
+  chords: ['Em', 'Em', 'C', 'D', 'Em', 'Em', 'Am', 'B', 'C', 'D', 'Bm', 'Em', 'C', 'D', 'B', 'B'],
+  melody: `
+    E5 . E5 . G5 . E5 . | B5 . A5 . G5 . F#5 . | E5 . G5 . C6 . B5 G5 | F#5 - - - D5 - - .
+    E5 . B4 . E5 . G5 . | B5 . . . E6 - D6 B5 | A5 . C6 . E6 . C6 A5 | B5 - - - D#5 - F#5 .
+    G5 . E5 . C5 . E5 G5 | A5 . F#5 . D5 . F#5 A5 | B5 . F#5 . D5 . F#5 B5 | E6 - - - . . . .
+    C6 . B5 . A5 . G5 . | D6 . C6 . B5 . A5 . | B5 . D#6 . F#6 - D#6 B5 | B5 - - - . . . .`,
+  style: { bass: 'R R . R O . R 5', bassOctave: 2, arp: '0 2 0 2 1 2 1 2', arpOctave: 4, kick: 'x . x . x . x .', snare: '. . x . . . x x', hat: 'x x x x x x x x' },
+  bassWave: 'square',
+  leadWave: 'square',
+});
+
+/** Titã de Aço (fase 35): o Capitão Vulto pilotando, em dó menor e bem rápida. */
+const boss7 = compose({
+  tempo: 182,
+  chords: ['Cm', 'Ab', 'Bb', 'G', 'Cm', 'Ab', 'Fm', 'G'],
+  melody: `
+    C5 Eb5 G5 C6 . G5 Eb5 C5 | Ab4 C5 Eb5 Ab5 . Eb5 C5 Ab4 | Bb4 D5 F5 Bb5 . F5 D5 Bb4 | B4 D5 G5 B5 - - D6 B5
+    C6 . G5 . Eb5 . G5 C6 | Ab5 . Eb5 . C5 . Eb5 Ab5 | F5 . Ab5 . C6 . Ab5 F5 | G5 - B5 - D6 - G6 -`,
+  style: { ...BOSS_STYLE, arp: '0 1 2 3 2 1 2 1', arpOctave: 4, pad: true, padOctave: 3 },
+  bassWave: 'sawtooth',
+});
+
 /** Orelha, o Guardião: animada e saltitante, em sol maior. */
 const bossOrelha = compose({
   tempo: 176,
@@ -334,6 +359,13 @@ export const WORLD_SONGS: Record<string, Song> = {
   boss5,
   world6,
   boss6,
+  world7,
+  boss7,
+  gearworks: world7,
+  pipeline: world7,
+  assembly: world7,
+  circuit: world7,
+  bastion: world7,
   forest: world6,
   swamp: world6,
   canopy: world6,
@@ -352,5 +384,5 @@ export const WORLD_SONGS: Record<string, Song> = {
 
 /** Música de uma fase oficial (uma por mundo). */
 export function worldSongKey(world: number): string {
-  return `world${Math.min(6, Math.max(1, world))}`;
+  return `world${Math.min(7, Math.max(1, world))}`;
 }

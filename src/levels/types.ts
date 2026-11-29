@@ -38,9 +38,15 @@ export type ThemeKey =
   | 'swamp'
   | 'canopy'
   | 'hollow'
-  | 'grove';
+  | 'grove'
+  // Mundo 7: Fortaleza Mecânica
+  | 'gearworks'
+  | 'pipeline'
+  | 'assembly'
+  | 'circuit'
+  | 'bastion';
 
-export type BossKind = 'core' | 'storm' | 'eclipse' | 'colossus' | 'tree' | 'orelha' | 'vulto';
+export type BossKind = 'core' | 'storm' | 'eclipse' | 'colossus' | 'tree' | 'titan' | 'orelha' | 'vulto';
 
 export interface LevelTheme {
   key: ThemeKey;
@@ -98,6 +104,8 @@ export interface AsteroidData {
   period: number;
   /** 1 = pequeno, 2 = grande. */
   size: number;
+  /** Desenha como serra circular (Mundo 7) em vez de asteroide. */
+  saw?: boolean;
 }
 
 /** Laser temporizado: liga por `on` ms e desliga por `off` ms (com aviso antes de ligar). */
@@ -179,6 +187,21 @@ export interface LevelData {
   darkness?: number;
   /** Flores-plataforma que abrem e fecham (Mundo 6; mesmo ciclo dos cristais). */
   blooms?: CrystalData[];
+  /** Prensas que descem do teto (Mundo 7). */
+  crushers?: CrusherData[];
+}
+
+/**
+ * Prensa de `width` tiles pendurada com o topo na linha `y`; desce `drop` tiles.
+ * Ciclo de `period` ms: espera em cima, treme (aviso), desce rápido, fica embaixo e sobe devagar.
+ */
+export interface CrusherData {
+  x: number;
+  y: number;
+  width: number;
+  drop: number;
+  period: number;
+  offset: number;
 }
 
 /**

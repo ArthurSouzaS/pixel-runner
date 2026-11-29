@@ -16,7 +16,7 @@ export class Asteroid extends Phaser.Physics.Arcade.Image {
   constructor(scene: Phaser.Scene, data: AsteroidData) {
     const x = data.x * TILE_SIZE + 8;
     const y = data.y * TILE_SIZE + 8;
-    super(scene, x, y, 'asteroid');
+    super(scene, x, y, data.saw ? 'saw' : 'asteroid');
     scene.add.existing(this);
     scene.physics.add.existing(this);
     this.sx = x;

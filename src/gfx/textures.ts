@@ -46,6 +46,11 @@ import {
   CONVEYOR_ART,
   GOAL_ICON_ART,
   ORELHA_FRAMES,
+  SAW_ART,
+  CRUSHER_ART,
+  MISSILE_ART,
+  TITAN_FRAMES,
+  BOSS_ICON_TITAN,
   MUSHROOM_FRAMES,
   PLANT_FRAMES,
   BLOOM_PLATFORM_ART,
@@ -122,6 +127,11 @@ export function createSpriteTextures(scene: Phaser.Scene): void {
   createSheet(scene, 'conveyor', [CONVEYOR_ART]);
   createSheet(scene, 'goal-icon', [GOAL_ICON_ART]);
   createSheet(scene, 'orelha', ORELHA_FRAMES, 2);
+  createSheet(scene, 'saw', [SAW_ART]);
+  createSheet(scene, 'crusher', [CRUSHER_ART]);
+  createSheet(scene, 'missile', [MISSILE_ART]);
+  createSheet(scene, 'titan', TITAN_FRAMES, 2);
+  createSheet(scene, 'boss-icon-titan', [BOSS_ICON_TITAN]);
   createSheet(scene, 'mushroom', MUSHROOM_FRAMES);
   createSheet(scene, 'plant', PLANT_FRAMES);
   createSheet(scene, 'bloom-platform', [BLOOM_PLATFORM_ART]);
@@ -380,6 +390,32 @@ const TILE_COLORS: Record<ThemeKey, TileColors> = {
     fill: PALETTE.U, fillDark: PALETTE.k, fillLight: PALETTE.u,
     block: PALETTE.t, blockLight: PALETTE.l, blockDark: PALETTE.T,
   },
+  // Mundo 7: Fortaleza Mecânica
+  gearworks: {
+    top: PALETTE.y, topLight: PALETTE.w, topDark: PALETTE.o,
+    fill: PALETTE.G, fillDark: PALETTE.d, fillLight: PALETTE.g,
+    block: PALETTE.d, blockLight: PALETTE.G, blockDark: PALETTE.k,
+  },
+  pipeline: {
+    top: PALETTE.T, topLight: PALETTE.c, topDark: PALETTE.n,
+    fill: PALETTE.d, fillDark: PALETTE.k, fillLight: PALETTE.G,
+    block: PALETTE.T, blockLight: PALETTE.t, blockDark: PALETTE.k,
+  },
+  assembly: {
+    top: PALETTE.o, topLight: PALETTE.y, topDark: PALETTE.r,
+    fill: PALETTE.G, fillDark: PALETTE.d, fillLight: PALETTE.g,
+    block: PALETTE.r, blockLight: PALETTE.o, blockDark: PALETTE.p,
+  },
+  circuit: {
+    top: PALETTE.l, topLight: PALETTE.w, topDark: PALETTE.t,
+    fill: PALETTE.n, fillDark: PALETTE.k, fillLight: PALETTE.b,
+    block: PALETTE.b, blockLight: PALETTE.c, blockDark: PALETTE.n,
+  },
+  bastion: {
+    top: PALETTE.g, topLight: PALETTE.w, topDark: PALETTE.G,
+    fill: PALETTE.d, fillDark: PALETTE.k, fillLight: PALETTE.G,
+    block: PALETTE.p, blockLight: PALETTE.r, blockDark: PALETTE.k,
+  },
 };
 
 function px(ctx: CanvasRenderingContext2D, color: string, x: number, y: number, w = 1, h = 1): void {
@@ -561,6 +597,11 @@ const STYLE_BY_THEME: Record<ThemeKey, [SilhouetteStyle, SilhouetteStyle]> = {
   canopy: ['towers', 'round'],
   hollow: ['stalactites', 'towers'],
   grove: ['round', 'peaks'],
+  gearworks: ['blocks', 'towers'],
+  pipeline: ['towers', 'blocks'],
+  assembly: ['blocks', 'blocks'],
+  circuit: ['towers', 'towers'],
+  bastion: ['towers', 'blocks'],
 };
 
 function drawSilhouette(

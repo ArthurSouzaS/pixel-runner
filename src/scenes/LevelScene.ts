@@ -52,6 +52,8 @@ import { Conveyor, Geyser } from '../objects/volcanoHazards';
 import { CrystalPlatform, Stalactite } from '../objects/crystalHazards';
 import { ColossusBoss } from '../objects/ColossusBoss';
 import { AncientTreeBoss } from '../objects/AncientTreeBoss';
+import { TitanBoss } from '../objects/TitanBoss';
+import { Crusher } from '../objects/fortressHazards';
 import { generateDaily, generateRoom } from '../logic/procgen';
 import { type PowerUpId, powerUpEffects } from '../logic/powerups';
 import { todayString } from '../logic/daily';
@@ -194,6 +196,8 @@ export class LevelScene extends Phaser.Scene {
   private crystals: CrystalPlatform[] = [];
   private stalactites: Stalactite[] = [];
   private darkness: Phaser.GameObjects.Image | null = null;
+  // Mundo 7: Fortaleza Mecânica
+  private crushers: Crusher[] = [];
   /** Varreduras de laser do chefe final. */
   private beams: { rect: Phaser.Geom.Rectangle; gfx: Phaser.GameObjects.Rectangle; warnUntil: number; until: number }[] = [];
   /** Relógio da fase em ms (para lasers), que para na pausa. */
@@ -321,6 +325,7 @@ export class LevelScene extends Phaser.Scene {
     this.crystals = [];
     this.stalactites = [];
     this.darkness = null;
+    this.crushers = [];
     this.beams = [];
     this.clockMs = 0;
   }
@@ -629,6 +634,8 @@ export class LevelScene extends Phaser.Scene {
           gravity: () => this.player.gravityDir,
         };
         this.boss = new EclipseBoss(this, c.x, c.y, { minX: (gateX + 1) * TILE_SIZE, maxX: (p.width - 1) * TILE_SIZE, groundY: (p.height - 2) * TILE_SIZE, ceilY: TILE_SIZE }, eclipseHooks);
+      } else if (this.level.boss === 'titan') {
+        this.boss = new TitanBoss(this, c.x, c.y, arena, { ...hooks, beam: (y: number, warnMs: number, onMs: number) => this.bossBeam(y, warnMs, onMs, arena.minX, arena.maxX) });
       } else if (this.level.boss === 'tree') {
         this.boss = new AncientTreeBoss(this, c.x, c.y, arena, hooks);
       } else if (this.level.boss === 'colossus') {
@@ -746,6 +753,18 @@ export class LevelScene extends Phaser.Scene {
   private createCrystalWorld(): void {
     (this.level.crystals ?? []).forEach((c, i) => this.crystals.push(new CrystalPlatform(this, c, i)));
     (this.level.blooms ?? []).forEach((c, i) => this.crystals.push(new CrystalPlatform(this, c, i, 'bloom-platform')));
+    for (const cd of this.level.crushers ?? []) {
+      this.crushers.push(
+        new Crusher(this, cd, (x, y) => {
+          // Só treme a tela se a prensa estiver por perto.
+          if (Math.abs(x - this.player.x) < GAME_WIDTH) {
+            this.cameras.main.shake(120, 0.006);
+            this.fx.dust.explode(8, x, y);
+            sfx.play('bossLand');
+          }
+        }),
+      );
+    }
     if (this.level.darkness && this.level.world === 6) {
       // Vaga-lumes: pontinhos de luz que brilham acima da escuridão.
       const worldW = this.parsed.width * TILE_SIZE;
@@ -795,6 +814,15 @@ export class LevelScene extends Phaser.Scene {
 
   private updateCrystalWorld(dt: number): void {
     for (const c of this.crystals) c.update(this.clockMs);
+    for (const cr of this.crushers) {
+      cr.update(this.clockMs);
+      if (!cr.dangerous) continue;
+      for (const p of this.players) {
+        if (p.dead || p.isInvulnerable) continue;
+        const b = p.body;
+        if (Phaser.Geom.Rectangle.Overlaps(cr.rect, new Phaser.Geom.Rectangle(b.x + 1, b.y + 1, b.width - 2, b.height - 2))) this.killPlayer(p);
+      }
+    }
     for (const s of this.stalactites) {
       s.update(dt, this.players);
       if (!s.dangerous) continue;
@@ -2061,6 +2089,7 @@ export class LevelScene extends Phaser.Scene {
   private get bossMusic(): string {
     if (this.level.boss === 'colossus') return 'boss5';
     if (this.level.boss === 'tree') return 'boss6';
+    if (this.level.boss === 'titan') return 'boss7';
     if (this.level.boss === 'orelha') return 'bossOrelha';
     if (this.level.boss === 'vulto') return 'bossVulto';
     if (this.secret) return 'bossSecret';

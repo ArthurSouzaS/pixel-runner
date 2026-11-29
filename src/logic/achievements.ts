@@ -42,6 +42,8 @@ export const ACHIEVEMENTS: readonly Achievement[] = [
   { id: 'boss-colossus', name: 'Quebra-cristais', description: 'Derrote o Colosso de Cristal.', check: (c) => !!c.storySeen?.includes('world5') },
   { id: 'world-6', name: 'Trilha na floresta', description: 'Chegue à última fase do Mundo 6.', check: (c) => c.unlockedLevels >= 30 },
   { id: 'boss-tree', name: 'Amigo da natureza', description: 'Acalme a Árvore Anciã.', check: (c) => !!c.storySeen?.includes('world6') },
+  { id: 'world-7', name: 'Engrenagem da sorte', description: 'Chegue à última fase do Mundo 7.', check: (c) => c.unlockedLevels >= 35 },
+  { id: 'boss-titan', name: 'Desmontador', description: 'Derrote o Titã de Aço.', check: (c) => !!c.storySeen?.includes('world7') },
   { id: 'secret-planet', name: 'Sinal misterioso', description: 'Encontre o planeta secreto.', check: (c) => !!c.storySeen?.includes('secret-planet') },
   { id: 'boss-orelha', name: 'Melhor amigo', description: 'Derrote Orelha, o Guardião.', check: (c) => !!c.storySeen?.includes('secret-cleared:orelha') },
   { id: 'boss-vulto', name: 'Segredo de família', description: 'Derrote o Capitão Vulto.', check: (c) => !!c.storySeen?.includes('secret-cleared:vulto') },
