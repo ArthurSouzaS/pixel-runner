@@ -168,11 +168,21 @@ export class GamepadScene extends Phaser.Scene {
     }
     if (st === 'connected' || st === 'nonstandard') this.listPads(list, st);
     else this.detail.setText(t(`padscreen.detail.${st}`)).setColor(hex(COLORS.white));
+    this.fitDetail();
+  }
+
+  /** O texto nunca passa da borda do painel: aperta o espaço entre linhas se precisar. */
+  private fitDetail(): void {
+    for (const gap of [4, 2, 0]) {
+      this.detail.setLineSpacing(gap);
+      if (this.detail.getBounds().bottom <= 180) return;
+    }
   }
 
   private listPads(list: Gamepad[], st: PadStatus): void {
     const names = list.slice(0, 2).map((gp, i) => `${t('padscreen.player', { n: i + 1 })}: ${shortName(gp.id)}`);
     this.detail.setText([...names, '', t(st === 'nonstandard' ? 'padscreen.detail.nonstandard' : 'padscreen.detail.connected')].join('\n')).setColor(hex(COLORS.white));
+    this.fitDetail();
   }
 
   /** Selo do estado: check verde, reticências amarelas, "!" laranja ou X vermelho. */

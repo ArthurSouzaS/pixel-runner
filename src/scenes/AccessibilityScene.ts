@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { screenPoint } from '../gfx/renderScale';
 import { sfx } from '../audio/Sfx';
 import { COLORS, hex } from '../gfx/palette';
 import { GAME_HEIGHT, GAME_WIDTH } from '../gfx/textures';
@@ -57,7 +58,7 @@ export class AccessibilityScene extends Phaser.Scene {
       const txt = pixelText(this, GAME_WIDTH / 2, 40 + i * 16, '', { size: 10 }).setOrigin(0.5).setInteractive({ useHandCursor: true });
       txt.on('pointerdown', (p: Phaser.Input.Pointer) => {
         this.index = i;
-        row.change(p.x < txt.x ? -1 : 1);
+        row.change(screenPoint(p).x < txt.x ? -1 : 1);
         this.refresh();
       });
       return txt;

@@ -1,5 +1,8 @@
 import '@fontsource/press-start-2p/latin.css';
 import Phaser from 'phaser';
+import { RENDER_SCALE, installRenderScale } from './gfx/renderScale';
+
+installRenderScale();
 import { sfx } from './audio/Sfx';
 import { BASE_GRAVITY, GAME_HEIGHT, GAME_WIDTH } from './gfx/textures';
 import { AchievementsScene } from './scenes/AchievementsScene';
@@ -47,8 +50,9 @@ enlargeTextHitAreas();
 const config: Phaser.Types.Core.GameConfig = {
   type: Phaser.AUTO,
   parent: 'game',
-  width: GAME_WIDTH,
-  height: GAME_HEIGHT,
+  // Canvas com o dobro de pixels (textos nítidos); o jogo continua em 480x270 lógicos.
+  width: GAME_WIDTH * RENDER_SCALE,
+  height: GAME_HEIGHT * RENDER_SCALE,
   backgroundColor: '#1a1c2c',
   pixelArt: true,
   roundPixels: true,

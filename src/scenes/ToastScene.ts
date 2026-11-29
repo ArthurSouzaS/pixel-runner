@@ -20,7 +20,8 @@ export class ToastScene extends Phaser.Scene {
   create(): void {
     const off = saveManager.onAchievement((a) => this.notify(t('toast.achievement'), achievementName(a.id, a.name), 'star'));
     const offMission = saveManager.onMissionComplete((m) =>
-      this.notify(t('mission.complete'), t(`mission.${m.id}.title`), 'item-gear'),
+      // Ícone do item da missão (engrenagem, concha, fragmento); as outras missões usam a estrela.
+      this.notify(t('mission.complete'), t(`mission.${m.id}.title`), m.objective.kind === 'collect' ? `item-${m.objective.item}` : 'star'),
     );
     gamepads.onConnect = (_name, connected) => this.notify(t('toast.pad'), connected ? t('toast.padOn') : t('toast.padOff'), 'heart');
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {

@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { RENDER_SCALE, screenPoint } from '../gfx/renderScale';
 import { t, tk } from '../i18n';
 import { sfx } from '../audio/Sfx';
 import { COLORS } from '../gfx/palette';
@@ -115,8 +116,8 @@ export class EditorScene extends Phaser.Scene {
 
     // Câmera principal = mapa (com zoom); câmera de UI fixa por cima.
     const cam = this.cameras.main;
-    cam.setViewport(0, TOP, GAME_WIDTH, GAME_HEIGHT - TOP - PALETTE_H).setZoom(MAP_ZOOM).setBackgroundColor(0x1a1c2c);
-    this.uiCam = this.cameras.add(0, 0, GAME_WIDTH, GAME_HEIGHT, false, 'ui');
+    cam.setViewport(0, TOP * RENDER_SCALE, GAME_WIDTH * RENDER_SCALE, (GAME_HEIGHT - TOP - PALETTE_H) * RENDER_SCALE).setZoom(MAP_ZOOM * RENDER_SCALE).setBackgroundColor(0x1a1c2c);
+    this.uiCam = this.cameras.add(0, 0, GAME_WIDTH * RENDER_SCALE, GAME_HEIGHT * RENDER_SCALE, false, 'ui');
     this.uiLayer = this.add.layer().setDepth(100);
     cam.ignore(this.uiLayer);
 
@@ -362,7 +363,8 @@ export class EditorScene extends Phaser.Scene {
   }
 
   private inMapArea(pointer: Phaser.Input.Pointer): boolean {
-    return pointer.y > TOP && pointer.y < GAME_HEIGHT - PALETTE_H && pointer.x > 24 && pointer.x < GAME_WIDTH - 24;
+    const p = screenPoint(pointer);
+    return p.y > TOP && p.y < GAME_HEIGHT - PALETTE_H && p.x > 24 && p.x < GAME_WIDTH - 24;
   }
 
   update(_t: number, delta: number): void {

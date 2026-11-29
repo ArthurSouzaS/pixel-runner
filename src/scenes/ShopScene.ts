@@ -27,6 +27,8 @@ export class ShopScene extends Phaser.Scene {
   private trail: TrailFx | null = null;
   private lastPreview = { x: 0, y: 0 };
   private infoText!: Phaser.GameObjects.Text;
+  /** Botão de ação da vitrine: comprar, equipar ou o estado do item. */
+  private actionBtn!: PixelButton;
 
   constructor() {
     super('Shop');
@@ -57,6 +59,8 @@ export class ShopScene extends Phaser.Scene {
     this.preview = this.add.sprite(CENTER_X + 340, PREVIEW_Y, 'pix', 0).setScale(3).setDepth(5);
     this.tweens.add({ targets: this.preview, y: PREVIEW_Y - 22, duration: 260, ease: 'Quad.easeOut', yoyo: true, repeat: -1, repeatDelay: 700 });
     this.tweens.add({ targets: this.preview, x: { from: CENTER_X + 290, to: CENTER_X + 390 }, duration: 1600, yoyo: true, repeat: -1, ease: 'Sine.easeInOut', onYoyo: () => this.preview.setFlipX(true), onRepeat: () => this.preview.setFlipX(false) });
+    // Comprar/equipar com um toque só (antes era preciso tocar duas vezes no item).
+    this.actionBtn = new PixelButton(this, CENTER_X + 340, 194, '', () => this.activate(), { variant: 'primary', minWidth: 120, padY: 3 }).setDepth(6);
     this.infoText = pixelText(this, CENTER_X + 340, 212, '', { size: 8, align: 'center', color: COLORS.cyan, wrap: 196 }).setOrigin(0.5, 0);
 
     pixelText(this, GAME_WIDTH / 2, GAME_HEIGHT - 12, tk('shop.hint'), { size: 8, color: COLORS.gray }).setOrigin(0.5);
@@ -155,15 +159,18 @@ export class ShopScene extends Phaser.Scene {
     const owned = isOwned(save, this.category, selected.id);
     this.infoText
       .setText(
-        owned
-          ? isEquipped(save, this.category, selected.id)
-            ? t('shop.isEquipped')
-            : tk('shop.equip')
-          : (selected as { exclusive?: boolean }).exclusive
-            ? this.exclusiveText(selected as { boss?: string; id?: string })
-            : t('shop.cost', { n: selected.price }),
+        // O botão já diz comprar/equipar; aqui fica só como ganhar os itens que não são vendidos.
+        !owned && (selected as { exclusive?: boolean }).exclusive ? this.exclusiveText(selected as { boss?: string; id?: string }) : '',
       )
       .setColor(hex(owned || save.wallet >= selected.price ? COLORS.cyan : COLORS.red));
+
+    const equipped = isEquipped(save, this.category, selected.id);
+    const exclusive = (selected as { exclusive?: boolean }).exclusive;
+    if (equipped) this.actionBtn.setLabel(t('shop.btn.equipped')).setVariant('secondary').setEnabled(false);
+    else if (owned) this.actionBtn.setLabel(t('shop.btn.equip')).setVariant('primary').setEnabled(true);
+    else if (exclusive) this.actionBtn.setLabel(t('shop.btn.locked')).setVariant('secondary').setEnabled(false);
+    else if (save.wallet < selected.price) this.actionBtn.setLabel(t('shop.btn.short', { n: selected.price - save.wallet })).setVariant('danger').setEnabled(false);
+    else this.actionBtn.setLabel(t('shop.btn.buy', { n: selected.price })).setVariant('accent').setEnabled(true);
   }
 
   /** Como ganhar um item que não é vendido: missão ou chefe secreto. */

@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { screenPoint } from '../gfx/renderScale';
 import { t } from '../i18n';
 import { sfx } from '../audio/Sfx';
 import { COLORS, hex } from '../gfx/palette';
@@ -639,14 +640,15 @@ export class WorldMapScene extends Phaser.Scene {
   /** Arrastar para os lados (fora das barras de cima e de baixo) rola o mapa. */
   private setupDrag(): void {
     const cam = this.cameras.main;
-    this.input.on('pointerdown', (p: Phaser.Input.Pointer) => {
+    this.input.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
+      const p = screenPoint(pointer);
       this.dragged = false;
       if (p.y < 20 || p.y > GAME_HEIGHT - 48) return;
       this.drag = { x: p.x, scroll: cam.scrollX };
     });
-    this.input.on('pointermove', (p: Phaser.Input.Pointer) => {
-      if (!this.drag || !p.isDown) return;
-      const dx = p.x - this.drag.x;
+    this.input.on('pointermove', (pointer: Phaser.Input.Pointer) => {
+      if (!this.drag || !pointer.isDown) return;
+      const dx = screenPoint(pointer).x - this.drag.x;
       // Um pequeno tremor do dedo não conta como arraste (senão tocar na fase falharia).
       if (!this.dragged && Math.abs(dx) < 6) return;
       if (!this.dragged) this.tweens.killTweensOf(cam);

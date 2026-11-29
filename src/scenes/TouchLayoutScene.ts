@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { screenPoint } from '../gfx/renderScale';
 import { sfx } from '../audio/Sfx';
 import { COLORS, hex } from '../gfx/palette';
 import { GAME_WIDTH } from '../gfx/textures';
@@ -78,7 +79,8 @@ export class TouchLayoutScene extends Phaser.Scene {
     this.refresh();
 
     // Arrastar com o dedo ou o mouse.
-    this.input.on('pointerdown', (p: Phaser.Input.Pointer) => {
+    this.input.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
+      const p = screenPoint(pointer);
       const hit = [...this.ids].reverse().find((id) => Phaser.Math.Distance.Between(p.x, p.y, this.sx(id), this.layout[id].y) <= touchRadius(id, this.layout) * 1.2);
       if (!hit) return;
       this.selected = hit;
@@ -86,8 +88,9 @@ export class TouchLayoutScene extends Phaser.Scene {
       sfx.play('select');
       this.refresh();
     });
-    this.input.on('pointermove', (p: Phaser.Input.Pointer) => {
-      if (!this.drag || !p.isDown) return;
+    this.input.on('pointermove', (pointer: Phaser.Input.Pointer) => {
+      if (!this.drag || !pointer.isDown) return;
+      const p = screenPoint(pointer);
       this.move(this.drag.id, p.x + this.drag.dx, p.y + this.drag.dy);
     });
     this.input.on('pointerup', () => (this.drag = null));

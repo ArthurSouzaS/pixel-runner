@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { RENDER_SCALE } from '../gfx/renderScale';
 import { type Intensity, bossIntensity, bossTempo } from '../audio/arranger';
 import { sfx } from '../audio/Sfx';
 import { SHIELD_DROP_LIFETIME_MS, ShieldDropSchedule, shieldDropsEnabled } from '../logic/bossShieldDrop';
@@ -921,7 +922,7 @@ export class LevelScene extends Phaser.Scene {
       const cx = ref.reduce((a, p) => a + p.x, 0) / ref.length;
       const cy = ref.reduce((a, p) => a + p.y, 0) / ref.length;
       const cam = this.cameras.main;
-      this.darkness.setPosition((cx - cam.worldView.x) * cam.zoom, (cy - cam.worldView.y) * cam.zoom);
+      this.darkness.setPosition(cx - cam.worldView.x, cy - cam.worldView.y);
       this.darkness.setScale(this.mode === 'single' ? 1 : 1.5);
     }
   }
@@ -1281,7 +1282,7 @@ export class LevelScene extends Phaser.Scene {
   private updateCamera(): void {
     const cam = this.cameras.main;
     if (this.mode === 'single' || this.finished) {
-      if (this.finished && cam.zoom !== 1) cam.setZoom(Phaser.Math.Linear(cam.zoom, 1, 0.1));
+      if (this.finished && cam.zoom !== RENDER_SCALE) cam.setZoom(Phaser.Math.Linear(cam.zoom / RENDER_SCALE, 1, 0.1) * RENDER_SCALE);
       return;
     }
     const alive = this.alivePlayers().filter((p) => p.visible);
@@ -1294,11 +1295,12 @@ export class LevelScene extends Phaser.Scene {
     const maxY = Math.max(...ys);
     this.focus.setPosition((minX + maxX) / 2, (minY + maxY) / 2);
     const target = Phaser.Math.Clamp(Math.min(GAME_WIDTH / (maxX - minX + 140), GAME_HEIGHT / (maxY - minY + 110)), MIN_ZOOM, 1);
-    cam.setZoom(Phaser.Math.Linear(cam.zoom, target, 0.08));
+    // O zoom do código é "lógico" (1 = tela normal); a câmera tem a resolução de desenho a mais.
+    cam.setZoom(Phaser.Math.Linear(cam.zoom / RENDER_SCALE, target, 0.08) * RENDER_SCALE);
     // Com zoom, a fase (baixa) fica alinhada à base da tela e o céu ocupa o espaço de cima.
     const worldW = this.parsed.width * TILE_SIZE;
     const worldH = this.parsed.height * TILE_SIZE;
-    const viewH = GAME_HEIGHT / cam.zoom;
+    const viewH = (GAME_HEIGHT * RENDER_SCALE) / cam.zoom;
     cam.setBounds(0, Math.min(0, worldH - viewH), worldW, Math.max(worldH, viewH));
 
     // Se um jogador ficar para trás além do zoom mínimo, ele é puxado para perto do outro.
@@ -1314,11 +1316,8 @@ export class LevelScene extends Phaser.Scene {
 
   private updateBackground(dt: number): void {
     const cam = this.cameras.main;
-    const z = cam.zoom;
-    // Mantém o fundo cobrindo a tela mesmo com zoom diferente de 1.
-    const cx = GAME_WIDTH / 2;
-    const cy = GAME_HEIGHT / 2;
-    this.bg.root.setScale(1 / z).setPosition(cx - cx / z, cy - cy / z);
+    // Mantém o fundo cobrindo a tela mesmo com zoom diferente de 1 (câmera com origem no canto).
+    this.bg.root.setScale(RENDER_SCALE / cam.zoom).setPosition(0, 0);
     this.bg.far.tilePositionX = cam.scrollX * 0.15;
     this.bg.near.tilePositionX = cam.scrollX * 0.35;
     for (const [i, cloud] of this.bg.clouds.entries()) {
@@ -2157,8 +2156,8 @@ export class LevelScene extends Phaser.Scene {
   private showPerfectBanner(kind: PerfectKind, lifeGained: boolean): void {
     const cam = this.cameras.main;
     // Embaixo do painel de resultado (em cima ficam os avisos de conquista).
-    const y = cam.height - 40;
-    const c = this.add.container(cam.width / 2, y).setScrollFactor(0).setDepth(60);
+    const y = GAME_HEIGHT - 40;
+    const c = this.add.container(GAME_WIDTH / 2, y).setScrollFactor(0).setDepth(60);
     const title = pixelText(this, 0, 0, t('level.perfect'), { size: 12, color: COLORS.yellow }).setOrigin(0.5);
     const why = pixelText(this, 0, 15, `${t(`level.perfect.${kind}`)}${lifeGained ? `  ·  ${t('level.perfect.life')}` : ''}`, { size: 8, color: lifeGained ? COLORS.lightGreen : COLORS.white }).setOrigin(0.5);
     const w = Math.max(title.width, why.width) + 20;

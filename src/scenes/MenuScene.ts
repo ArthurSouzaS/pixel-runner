@@ -15,6 +15,9 @@ import { createMenuBackdrop } from './menuBackdrop';
 import { addPadNotice } from '../ui/padNotice';
 
 /** Menu inicial. */
+/** A abertura (descida do espaço até o menu) já passou nesta sessão? */
+let introPlayed = false;
+
 export class MenuScene extends Phaser.Scene {
   private tick: () => void = () => {};
 
@@ -25,7 +28,7 @@ export class MenuScene extends Phaser.Scene {
   create(data: { intro?: boolean } = {}): void {
     this.tick = createMenuBackdrop(this, 0);
     const firstUi = this.children.list.length;
-    if (!data.intro) this.cameras.main.fadeIn(300, 26, 28, 44);
+    if (!data.intro || introPlayed) this.cameras.main.fadeIn(300, 26, 28, 44);
     sfx.playMusic('menu');
 
     const cx = GAME_WIDTH / 2;
@@ -73,7 +76,12 @@ export class MenuScene extends Phaser.Scene {
     addPadNotice(this, undefined, () => this.scene.start('Gamepad', { back: 'Menu' }));
 
 
-    if (data.intro) this.playIntro(firstUi, pix, menu);
+    // A abertura só passa uma vez por sessão (o Phaser reaproveita os dados do último
+    // start ao voltar para o menu, então "intro" vinha de novo).
+    if (data.intro && !introPlayed) {
+      introPlayed = true;
+      this.playIntro(firstUi, pix, menu);
+    }
 
     // Desbloqueia o áudio no primeiro toque/tecla.
     this.input.once('pointerdown', () => sfx.unlock());

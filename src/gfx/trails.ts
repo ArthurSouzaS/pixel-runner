@@ -56,6 +56,8 @@ export class TrailFx {
   private wasOnFloor = true;
   private wasDashing = false;
   private readonly size: number;
+  /** Quantidade de efeito: 1 na vitrine da loja; menos na fase, para não poluir a tela. */
+  private readonly density: number;
 
   constructor(
     scene: Phaser.Scene,
@@ -66,10 +68,22 @@ export class TrailFx {
     size = 1,
   ) {
     this.size = size;
+    // Na fase (tamanho normal) o rastro fica mais leve: menos partículas, mais curtas e
+    // um pouco transparentes. O desenho de cada rastro é o mesmo da vitrine.
+    this.density = size > 1 ? 1 : 0.5;
+    const calm = this.density < 1;
     if (trail.tints.length === 0) return;
     createTrailTextures(scene);
     const add = (cfg: Phaser.Types.GameObjects.Particles.ParticleEmitterConfig): Emitter => {
-      const e = scene.add.particles(0, 0, (cfg.texture as string) ?? 'px4', { follow: target, ...sized(cfg, size) }).setDepth(depth);
+      const tuned: Cfg = calm
+        ? {
+            ...cfg,
+            frequency: (cfg.frequency as number) / this.density,
+            lifespan: Math.round((cfg.lifespan as number) * 0.7),
+            alpha: { start: 0.75, end: 0 },
+          }
+        : cfg;
+      const e = scene.add.particles(0, 0, (cfg.texture as string) ?? 'px4', { follow: target, ...sized(tuned, size) }).setDepth(depth);
       this.streams.push(e);
       return e;
     };
@@ -105,12 +119,12 @@ export class TrailFx {
     this.burstEmitter = scene.add
       .particles(0, 0, texture, sized({
         emitting: false,
-        lifespan: 650,
-        speed: { min: 40, max: 120 },
+        lifespan: calm ? 420 : 650,
+        speed: calm ? { min: 30, max: 80 } : { min: 40, max: 120 },
         gravityY: trail.id === 'bubbles' || trail.id === 'fire' ? -80 : 120,
         rotate: { min: 0, max: 360 },
-        scale: { start: 1.6, end: 0 },
-        alpha: { start: 1, end: 0 },
+        scale: { start: calm ? 1.2 : 1.6, end: 0 },
+        alpha: { start: calm ? 0.8 : 1, end: 0 },
         tint: trail.tints,
         blendMode: trail.id === 'sparkle' || trail.id === 'stars' ? glow : Phaser.BlendModes.NORMAL,
       }, size))
@@ -123,7 +137,7 @@ export class TrailFx {
 
   /** Explosão de partículas (pulo, pouso, dash). */
   burst(count: number, x = this.target.x, y = this.target.y + 6 * this.size): void {
-    this.burstEmitter?.explode(count, x, y);
+    this.burstEmitter?.explode(Math.max(3, Math.round(count * this.density)), x, y);
   }
 
   update(body: TrailBody): void {
