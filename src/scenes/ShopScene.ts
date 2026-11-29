@@ -9,8 +9,12 @@ import { saveManager } from '../systems/saveManager';
 import { pixelText } from '../ui/text';
 import { skinName, trailName } from '../i18n/data';
 import { createMenuBackdrop } from './menuBackdrop';
+import { TrailFx } from '../gfx/trails';
 
 /** Loja: troca as moedas por skins de cor e rastros de partícula. */
+/** Altura dos pés da vitrine. */
+const PREVIEW_Y = 156;
+
 export class ShopScene extends Phaser.Scene {
   private tick: () => void = () => {};
   private category: ShopCategory = 'skin';
@@ -19,7 +23,8 @@ export class ShopScene extends Phaser.Scene {
   private walletText!: Phaser.GameObjects.Text;
   private tabs: Phaser.GameObjects.Text[] = [];
   private preview!: Phaser.GameObjects.Sprite;
-  private trail: Phaser.GameObjects.Particles.ParticleEmitter | null = null;
+  private trail: TrailFx | null = null;
+  private lastPreview = { x: 0, y: 0 };
   private infoText!: Phaser.GameObjects.Text;
 
   constructor() {
@@ -48,7 +53,8 @@ export class ShopScene extends Phaser.Scene {
     // Vitrine
     this.add.rectangle(CENTER_X + 340, 130, 200, 150, COLORS.ink, 0.6).setStrokeStyle(2, COLORS.white, 0.3);
     this.add.rectangle(CENTER_X + 340, 180, 180, 4, COLORS.green);
-    this.preview = this.add.sprite(CENTER_X + 340, 156, 'pix', 0).setScale(3).setDepth(5);
+    this.preview = this.add.sprite(CENTER_X + 340, PREVIEW_Y, 'pix', 0).setScale(3).setDepth(5);
+    this.tweens.add({ targets: this.preview, y: PREVIEW_Y - 22, duration: 260, ease: 'Quad.easeOut', yoyo: true, repeat: -1, repeatDelay: 700 });
     this.tweens.add({ targets: this.preview, x: { from: CENTER_X + 290, to: CENTER_X + 390 }, duration: 1600, yoyo: true, repeat: -1, ease: 'Sine.easeInOut', onYoyo: () => this.preview.setFlipX(true), onRepeat: () => this.preview.setFlipX(false) });
     this.infoText = pixelText(this, CENTER_X + 340, 220, '', { size: 8, align: 'center', color: COLORS.cyan }).setOrigin(0.5);
 
@@ -160,31 +166,15 @@ export class ShopScene extends Phaser.Scene {
 
   private setTrail(trail: TrailItem): void {
     this.trail?.destroy();
-    this.trail = createTrailEmitter(this, trail, this.preview);
-    this.trail?.setScale(1).setDepth(4);
+    this.trail = new TrailFx(this, trail, this.preview, 4, 2.5);
   }
 
-  update(): void {
+  update(_time: number, delta: number): void {
     this.tick();
+    // A vitrine corre e pula: dá para ver o rastro e os efeitos de pulo e pouso.
+    const p = this.preview;
+    const k = 1000 / Math.max(1, delta);
+    this.trail?.update({ x: p.x, y: p.y, visible: true, onFloor: p.y >= PREVIEW_Y - 0.5, vx: (p.x - this.lastPreview.x) * k, vy: (p.y - this.lastPreview.y) * k, dashing: false });
+    this.lastPreview = { x: p.x, y: p.y };
   }
-}
-
-/** Cria o emissor de partículas de um rastro seguindo um alvo (ou null se for "nenhum"). */
-export function createTrailEmitter(
-  scene: Phaser.Scene,
-  trail: TrailItem,
-  target: Phaser.GameObjects.Components.Transform,
-): Phaser.GameObjects.Particles.ParticleEmitter | null {
-  if (trail.tints.length === 0) return null;
-  return scene.add.particles(0, 0, trail.texture, {
-    follow: target,
-    followOffset: { x: 0, y: 4 },
-    lifespan: 500,
-    frequency: 40,
-    speed: { min: 4, max: 22 },
-    gravityY: trail.gravity,
-    scale: { start: trail.texture === 'star' ? 0.8 : 1, end: 0 },
-    alpha: { start: 0.9, end: 0 },
-    tint: trail.tints,
-  });
 }

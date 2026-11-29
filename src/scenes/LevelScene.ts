@@ -3,7 +3,7 @@ import { sfx } from '../audio/Sfx';
 import { COLORS } from '../gfx/palette';
 import { ensurePixSkin, ensurePlayer2Skin } from '../gfx/skins';
 import { findSkin, findTrail } from '../logic/shop';
-import { createTrailEmitter } from './ShopScene';
+import { TrailFx } from '../gfx/trails';
 import { createBackgroundTextures, createMoverTexture, createTileset, GAME_HEIGHT, GAME_WIDTH } from '../gfx/textures';
 import { InputHub, type GameMode } from '../input/controls';
 import { GamepadSource, gamepads } from '../input/gamepad';
@@ -205,7 +205,7 @@ export class LevelScene extends Phaser.Scene {
   private playTime = 0;
   private envEmitters: { emitter: Phaser.GameObjects.Particles.ParticleEmitter; rect: Phaser.Geom.Rectangle }[] = [];
   private frame = 0;
-  private trail: Phaser.GameObjects.Particles.ParticleEmitter | null = null;
+  private trail: TrailFx | null = null;
   private bossHud = { hp: BOSS_MAX_HP, max: BOSS_MAX_HP, visible: false, name: '' };
 
   private bg!: {
@@ -466,8 +466,7 @@ export class LevelScene extends Phaser.Scene {
       saveManager.stat('rushes');
     };
     if (index === 0) {
-      this.trail = createTrailEmitter(this, findTrail(saveManager.get().equippedTrail), player);
-      this.trail?.setDepth(9);
+      this.trail = new TrailFx(this, findTrail(saveManager.get().equippedTrail), player, 9);
     }
     if (this.mode !== 'single') {
       const tag = pixelText(this, x, y - 16, `P${index + 1}`, { size: 8, color: index === 0 ? COLORS.lightGreen : COLORS.cyan }).setOrigin(0.5).setDepth(31);
@@ -986,7 +985,11 @@ export class LevelScene extends Phaser.Scene {
     }
     if (this.magnet) this.attractCoins(dt);
     if (this.ghost) this.updateGhost(dt);
-    if (this.trail) this.trail.emitting = !this.player.dead && this.player.visible && Math.abs(this.player.body.velocity.x) + Math.abs(this.player.body.velocity.y) > 60;
+    if (this.trail) {
+      const p = this.player;
+      const b = p.body;
+      this.trail.update({ x: p.x, y: p.y, visible: p.visible, dead: p.dead, onFloor: p.onGround, vx: b.velocity.x, vy: b.velocity.y * p.gravityDir, dashing: p.isDashing });
+    }
     for (const player of this.players) {
       this.updateEnvironment(player);
       if (player.isRushing) this.breakBlocksAhead(player);
