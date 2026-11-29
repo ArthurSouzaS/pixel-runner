@@ -49,6 +49,8 @@ export interface ParsedLevel {
   flippers: GridPoint[];
   /** Lava (`L`): mata ao encostar. */
   lava: GridPoint[];
+  /** Estalactites de cristal (`Y`). */
+  stalactites: GridPoint[];
   /** Posição do orbe de habilidade (`A`), se houver. */
   ability: GridPoint | null;
   enemies: EnemySpawn[];
@@ -87,6 +89,7 @@ export function parseLevel(map: readonly string[]): ParsedLevel {
     fallers: [],
     flippers: [],
     lava: [],
+    stalactites: [],
     ability: null,
     enemies: [],
   };
@@ -123,6 +126,9 @@ export function parseLevel(map: readonly string[]): ParsedLevel {
           break;
         case 'V':
           result.flippers.push({ x, y });
+          break;
+        case 'Y':
+          result.stalactites.push({ x, y });
           break;
         case 'L':
           result.lava.push({ x, y });

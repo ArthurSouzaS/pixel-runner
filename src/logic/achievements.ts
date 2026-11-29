@@ -38,6 +38,8 @@ export const ACHIEVEMENTS: readonly Achievement[] = [
   { id: 'world-3', name: 'Explorador estelar', description: 'Chegue à última fase do Mundo 3.', check: (c) => c.unlockedLevels >= 15 },
   { id: 'world-4', name: 'Pés de fogo', description: 'Chegue à última fase do Mundo 4.', check: (c) => c.unlockedLevels >= 20 },
   { id: 'volcano', name: 'Fuga do vulcão', description: 'Escape do Coração do Vulcão.', check: (c) => !!c.storySeen?.includes('world4') },
+  { id: 'world-5', name: 'Mergulho no abismo', description: 'Chegue à última fase do Mundo 5.', check: (c) => c.unlockedLevels >= 25 },
+  { id: 'boss-colossus', name: 'Quebra-cristais', description: 'Derrote o Colosso de Cristal.', check: (c) => !!c.storySeen?.includes('world5') },
   { id: 'secret-planet', name: 'Sinal misterioso', description: 'Encontre o planeta secreto.', check: (c) => !!c.storySeen?.includes('secret-planet') },
   { id: 'boss-orelha', name: 'Melhor amigo', description: 'Derrote Orelha, o Guardião.', check: (c) => !!c.storySeen?.includes('secret-cleared:orelha') },
   { id: 'boss-vulto', name: 'Segredo de família', description: 'Derrote o Capitão Vulto.', check: (c) => !!c.storySeen?.includes('secret-cleared:vulto') },

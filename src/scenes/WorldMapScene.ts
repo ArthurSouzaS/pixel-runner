@@ -37,10 +37,16 @@ const NODES: { x: number; y: number }[] = [
   { x: 562, y: 180 },
   { x: 590, y: 142 },
   { x: 604, y: 96 },
+  // Mundo 5: Abismo de Cristal (a ilha de cristais, ainda mais à direita)
+  { x: 662, y: 190 },
+  { x: 690, y: 150 },
+  { x: 720, y: 184 },
+  { x: 748, y: 146 },
+  { x: 752, y: 94 },
 ];
 
 /** Largura total do mapa (a câmera rola para mostrar o Mundo 4). */
-const MAP_W = 640;
+const MAP_W = 790;
 /** Planeta anelado: esconde a fase secreta (só abre clicando ou tocando nele). */
 const PLANET = { x: 372, y: 82 };
 
@@ -199,6 +205,17 @@ export class WorldMapScene extends Phaser.Scene {
     pixelText(this, 250, 176, worldName(2, WORLDS[1].name), { size: 8, color: COLORS.white }).setOrigin(0.5);
     pixelText(this, 404, 212, worldName(3, WORLDS[2].name), { size: 8, color: COLORS.white }).setOrigin(0.5);
     pixelText(this, 556, 214, worldName(4, WORLDS[3].name), { size: 8, color: COLORS.white }).setOrigin(0.5);
+    // Mundo 5: ilha escura cheia de cristais
+    this.blob(g, 712, 142, 66, 70, 0x1a1c2c, 4);
+    this.blob(g, 712, 142, 58, 62, 0x5d275d, 4);
+    this.blob(g, 706, 160, 30, 22, 0x29366f, 7);
+    const crystal = (x: number, y: number, h: number, c: number): void => {
+      g.fillStyle(0x1a1c2c).fillTriangle(x - 6, y, x, y - h - 2, x + 6, y);
+      g.fillStyle(c).fillTriangle(x - 4, y, x, y - h, x + 4, y);
+      g.fillStyle(0xf4f4f4, 0.7).fillRect(x - 1, y - h + 4, 1, h / 3);
+    };
+    for (const [x, y, h, c] of [[672, 120, 16, 0x73eff7], [700, 108, 22, 0xd9a0ff], [736, 124, 18, 0x73eff7], [764, 112, 24, 0xd9a0ff], [682, 170, 12, 0x41a6f6], [744, 180, 14, 0xd9a0ff], [722, 100, 12, 0x73eff7]] as const) crystal(x, y, h, c);
+    pixelText(this, 712, 214, worldName(5, WORLDS[4].name), { size: 8, color: COLORS.white }).setOrigin(0.5);
   }
 
   /**

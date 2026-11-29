@@ -49,6 +49,8 @@ import { type BossAssistSpot, BossAssistSchedule } from '../logic/bossAssist';
 import { chaseWallX, tideSurfaceY } from '../logic/volcano';
 import { worldSongKey } from '../audio/songs';
 import { Conveyor, Geyser } from '../objects/volcanoHazards';
+import { CrystalPlatform, Stalactite } from '../objects/crystalHazards';
+import { ColossusBoss } from '../objects/ColossusBoss';
 import { generateDaily, generateRoom } from '../logic/procgen';
 import { type PowerUpId, powerUpEffects } from '../logic/powerups';
 import { todayString } from '../logic/daily';
@@ -187,6 +189,10 @@ export class LevelScene extends Phaser.Scene {
   private tide: Phaser.GameObjects.TileSprite | null = null;
   private tideY = Number.POSITIVE_INFINITY;
   private chase: { wall: Phaser.GameObjects.Container; startX: number; since: number; x: number } | null = null;
+  // Mundo 5: Abismo de Cristal
+  private crystals: CrystalPlatform[] = [];
+  private stalactites: Stalactite[] = [];
+  private darkness: Phaser.GameObjects.Image | null = null;
   /** Varreduras de laser do chefe final. */
   private beams: { rect: Phaser.Geom.Rectangle; gfx: Phaser.GameObjects.Rectangle; warnUntil: number; until: number }[] = [];
   /** Relógio da fase em ms (para lasers), que para na pausa. */
@@ -311,6 +317,9 @@ export class LevelScene extends Phaser.Scene {
     this.tide = null;
     this.tideY = Number.POSITIVE_INFINITY;
     this.chase = null;
+    this.crystals = [];
+    this.stalactites = [];
+    this.darkness = null;
     this.beams = [];
     this.clockMs = 0;
   }
@@ -618,6 +627,8 @@ export class LevelScene extends Phaser.Scene {
           gravity: () => this.player.gravityDir,
         };
         this.boss = new EclipseBoss(this, c.x, c.y, { minX: (gateX + 1) * TILE_SIZE, maxX: (p.width - 1) * TILE_SIZE, groundY: (p.height - 2) * TILE_SIZE, ceilY: TILE_SIZE }, eclipseHooks);
+      } else if (this.level.boss === 'colossus') {
+        this.boss = new ColossusBoss(this, c.x, c.y, { ...arena, ceilY: TILE_SIZE }, hooks);
       } else if (this.level.boss === 'orelha') {
         this.boss = new OrelhaBoss(this, c.x, c.y, arena, hooks);
       } else if (this.level.boss === 'vulto') {
@@ -653,6 +664,7 @@ export class LevelScene extends Phaser.Scene {
     for (const ad of this.level.asteroids ?? []) this.asteroids.push(new Asteroid(this, ad));
     for (const ld of this.level.lasers ?? []) this.lasers.push(new Laser(this, ld));
     this.createVolcano();
+    this.createCrystalWorld();
   }
 
   // ---------------------------------------------------------------------------
@@ -719,6 +731,63 @@ export class LevelScene extends Phaser.Scene {
         continue;
       }
       if (!player.isInvulnerable && this.geysers.some((g) => g.hits(b))) this.killPlayer(player);
+    }
+    this.updateCrystalWorld(dt);
+  }
+
+  // ---------------------------------------------------------------------------
+  // Mundo 5: plataformas de cristal, estalactites e escuridão
+  // ---------------------------------------------------------------------------
+
+  private createCrystalWorld(): void {
+    (this.level.crystals ?? []).forEach((c, i) => this.crystals.push(new CrystalPlatform(this, c, i)));
+    const solidAt = (x: number, y: number): boolean => !!this.layer.getTileAtWorldXY(x, y)?.collides;
+    const shatter = (x: number, y: number): void => {
+      this.fx.sparkle.explode(14, x, y);
+      sfx.play('clank');
+    };
+    for (const s of this.parsed.stalactites) this.stalactites.push(new Stalactite(this, s.x, s.y, solidAt, shatter));
+    if (this.level.darkness) {
+      // Escuridão: uma textura preta com um furo de luz suave, que acompanha o Pix na tela.
+      const r = this.level.darkness;
+      const w = GAME_WIDTH * 2 + r * 2;
+      const h = GAME_HEIGHT * 2 + r * 2;
+      const key = `darkness-${r}-${w}`;
+      if (!this.textures.exists(key)) {
+        const tex = this.textures.createCanvas(key, w, h)!;
+        const ctx = tex.getContext();
+        ctx.fillStyle = 'rgba(10, 8, 20, 0.94)';
+        ctx.fillRect(0, 0, w, h);
+        ctx.globalCompositeOperation = 'destination-out';
+        const grad = ctx.createRadialGradient(w / 2, h / 2, r * 0.45, w / 2, h / 2, r);
+        grad.addColorStop(0, 'rgba(0,0,0,1)');
+        grad.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, w, h);
+        tex.refresh();
+      }
+      this.darkness = this.add.image(0, 0, key).setScrollFactor(0).setDepth(60);
+    }
+  }
+
+  private updateCrystalWorld(dt: number): void {
+    for (const c of this.crystals) c.update(this.clockMs);
+    for (const s of this.stalactites) {
+      s.update(dt, this.players);
+      if (!s.dangerous) continue;
+      for (const p of this.players) {
+        if (!p.dead && !p.isInvulnerable && Phaser.Geom.Intersects.RectangleToRectangle(p.body.getBounds(new Phaser.Geom.Rectangle()) as Phaser.Geom.Rectangle, (s.sprite.body as Phaser.Physics.Arcade.Body).getBounds(new Phaser.Geom.Rectangle()) as Phaser.Geom.Rectangle)) this.killPlayer(p);
+      }
+    }
+    if (this.darkness) {
+      // No cooperativo a luz fica entre os dois e cresce.
+      const alive = this.alivePlayers();
+      const ref = alive.length > 0 ? alive : this.players;
+      const cx = ref.reduce((a, p) => a + p.x, 0) / ref.length;
+      const cy = ref.reduce((a, p) => a + p.y, 0) / ref.length;
+      const cam = this.cameras.main;
+      this.darkness.setPosition((cx - cam.worldView.x) * cam.zoom, (cy - cam.worldView.y) * cam.zoom);
+      this.darkness.setScale(this.mode === 'single' ? 1 : 1.5);
     }
   }
 
@@ -922,6 +991,7 @@ export class LevelScene extends Phaser.Scene {
     for (const player of this.players) {
       this.physics.add.collider(player, this.layer);
       for (const c of this.conveyors) this.physics.add.collider(player, c.sprite);
+      for (const c of this.crystals) this.physics.add.collider(player, c.sprite);
       this.physics.add.collider(player, this.movers);
       this.physics.add.collider(player, this.fallers, (_p, f) => {
         const faller = f as FallingPlatform;
@@ -1965,6 +2035,7 @@ export class LevelScene extends Phaser.Scene {
 
   /** Música da luta: cada chefe tem a sua; os chefes do planeta secreto usam a dos guardiões. */
   private get bossMusic(): string {
+    if (this.level.boss === 'colossus') return 'boss5';
     if (this.level.boss === 'orelha') return 'bossOrelha';
     if (this.level.boss === 'vulto') return 'bossVulto';
     if (this.secret) return 'bossSecret';

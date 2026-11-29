@@ -26,9 +26,15 @@ export type ThemeKey =
   | 'caldera'
   // Arenas dos chefes secretos (não aparecem no editor).
   | 'yard'
-  | 'ship';
+  | 'ship'
+  // Mundo 5: Abismo de Cristal
+  | 'geode'
+  | 'lake'
+  | 'mine'
+  | 'prism'
+  | 'abyss';
 
-export type BossKind = 'core' | 'storm' | 'eclipse' | 'orelha' | 'vulto';
+export type BossKind = 'core' | 'storm' | 'eclipse' | 'colossus' | 'orelha' | 'vulto';
 
 export interface LevelTheme {
   key: ThemeKey;
@@ -128,6 +134,7 @@ export interface LevelData {
    *  `Q` bloco rachado (quebra com a investida)  `a` inimigo blindado  `A` orbe de habilidade
    *  `V` inversor de gravidade  `d` drone
    *  `L` lava (mata ao encostar)  `e` brasa (salta da lava; não pode ser pisada)
+   *  `Y` estalactite de cristal (cai quando alguém passa embaixo)
    *  `|` portão da arena do chefe (fecha quando o jogador entra)
    *  `.` vazio
    */
@@ -160,6 +167,23 @@ export interface LevelData {
   lavaTide?: LavaTideData;
   /** Parede de lava que avança da esquerda para a direita (fuga da fase final do Mundo 4). */
   lavaChase?: LavaChaseData;
+  /** Plataformas de cristal que acendem e apagam (Mundo 5). */
+  crystals?: CrystalData[];
+  /** Escuridão: só um círculo de luz em volta do Pix (raio em px) (Mundo 5). */
+  darkness?: number;
+}
+
+/**
+ * Plataforma de cristal de `width` tiles na linha `y`. Fica sólida na primeira metade do
+ * ciclo (`period` ms) e some na segunda, piscando antes de sumir. `offset` desloca o ciclo
+ * (use metade do período para alternar duas fileiras).
+ */
+export interface CrystalData {
+  x: number;
+  y: number;
+  width: number;
+  period: number;
+  offset: number;
 }
 
 /** Gêiser: jato de fogo que sobe a partir de `y` (linha do bico) por `height` tiles. */

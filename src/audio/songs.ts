@@ -248,6 +248,30 @@ const bossSecret = compose({
   bassWave: 'sawtooth',
 });
 
+/** Mundo 5 — Abismo de Cristal: misterioso e cintilante, em si menor, com arpejo de "sininho". */
+const world5 = compose({
+  tempo: 118,
+  chords: ['Bm', 'G', 'D', 'A', 'Bm', 'G', 'Em', 'F#', 'G', 'A', 'F#m', 'Bm', 'G', 'D', 'Em', 'F#'],
+  melody: `
+    F#5 . . B5 . A5 F#5 . | D5 . . G5 - - . . | F#5 . A5 . D6 . C#6 A5 | E5 - - - . . . .
+    B5 . . D6 . C#6 B5 . | G5 . . B5 - - D5 . | E5 . G5 . B5 . A5 G5 | F#5 - - A#5 - - C#6 .
+    D6 . B5 . G5 . B5 D6 | C#6 . A5 . E5 . A5 C#6 | A5 . F#5 . C#5 . F#5 A5 | B5 - - - F#5 - - .
+    G5 . B5 . D6 - B5 G5 | F#5 . A5 . D6 - A5 F#5 | E5 . G5 . B5 . G5 E5 | F#5 - - - . . . .`,
+  style: { bass: 'R . . R 5 . R .', bassOctave: 2, arp: '0 1 2 3 2 1 2 3', arpOctave: 5, pad: true, padOctave: 3, kick: 'x . . . x . . .', snare: '. . . . x . . .', hat: '. . x . . . x .' },
+  leadWave: 'triangle',
+});
+
+/** Colosso de Cristal (fase 25): pesado, em mi menor com acordes de fundo. */
+const boss5 = compose({
+  tempo: 170,
+  chords: ['Em', 'Em', 'C', 'B', 'Em', 'G', 'Am', 'B'],
+  melody: `
+    E5 . E5 G5 . B5 . E6 | D6 . B5 . G5 . A5 B5 | C6 . G5 . E5 . G5 C6 | B5 - D#6 - F#6 - B5 .
+    E6 . B5 . G5 . E5 . | D6 . B5 . G5 . D5 . | C6 . A5 . E5 . A5 C6 | D#6 - B5 - F#5 - D#5 -`,
+  style: { ...BOSS_STYLE, arp: '0 2 1 2 0 2 1 3', arpOctave: 4, pad: true, padOctave: 3 },
+  bassWave: 'sawtooth',
+});
+
 /** Orelha, o Guardião: animada e saltitante, em sol maior. */
 const bossOrelha = compose({
   tempo: 176,
@@ -282,6 +306,14 @@ export const WORLD_SONGS: Record<string, Song> = {
   bossSecret,
   bossOrelha,
   bossVulto,
+  world5,
+  boss5,
+  // Temas do Mundo 5 no editor de fases.
+  geode: world5,
+  lake: world5,
+  mine: world5,
+  prism: world5,
+  abyss: world5,
   // Entrada das arenas secretas, antes da luta começar.
   yard: world1,
   ship: world3,
@@ -289,5 +321,5 @@ export const WORLD_SONGS: Record<string, Song> = {
 
 /** Música de uma fase oficial (uma por mundo). */
 export function worldSongKey(world: number): string {
-  return `world${Math.min(4, Math.max(1, world))}`;
+  return `world${Math.min(5, Math.max(1, world))}`;
 }

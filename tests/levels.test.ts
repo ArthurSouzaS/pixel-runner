@@ -38,10 +38,10 @@ describe('parseLevel', () => {
 });
 
 describe('fases do jogo', () => {
-  it('possui 20 fases (4 mundos) com ids sequenciais', () => {
-    expect(TOTAL_LEVELS).toBe(20);
-    expect(LEVELS.map((l) => l.id)).toEqual(Array.from({ length: 20 }, (_, i) => i + 1));
-    expect(LEVELS.map((l) => l.world)).toEqual([1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3, 4, 4, 4, 4, 4]);
+  it('possui 25 fases (5 mundos) com ids sequenciais', () => {
+    expect(TOTAL_LEVELS).toBe(25);
+    expect(LEVELS.map((l) => l.id)).toEqual(Array.from({ length: 25 }, (_, i) => i + 1));
+    expect(LEVELS.map((l) => l.world)).toEqual(Array.from({ length: 25 }, (_, i) => Math.floor(i / 5) + 1));
   });
 
   it.each(LEVELS.map((l) => [l.name, l] as const))('%s é válida', (_name, data) => {
@@ -69,11 +69,32 @@ describe('fases do jogo', () => {
     expect(avgPar(2)).toBeGreaterThan(avgPar(1));
   });
 
-  it('nos mundos 1 a 3, só a última fase tem chefe e portão (o Mundo 4 termina com a fuga da lava)', () => {
+  it('nos mundos 1, 2, 3 e 5, só a última fase tem chefe e portão (o Mundo 4 termina com a fuga da lava)', () => {
     const bosses = LEVELS.map((l) => parseLevel(l.map).boss !== null);
-    expect(bosses).toEqual(LEVELS.map((_, i) => i % 5 === 4 && i < 15));
-    expect(LEVELS.filter((l) => l.boss).map((l) => l.boss)).toEqual(['core', 'storm', 'eclipse']);
-    for (const i of [4, 9, 14]) expect(parseLevel(LEVELS[i].map).gate.length).toBeGreaterThan(0);
+    expect(bosses).toEqual(LEVELS.map((_, i) => i % 5 === 4 && i !== 19));
+    expect(LEVELS.filter((l) => l.boss).map((l) => l.boss)).toEqual(['core', 'storm', 'eclipse', 'colossus']);
+    for (const i of [4, 9, 14, 24]) expect(parseLevel(LEVELS[i].map).gate.length).toBeGreaterThan(0);
+  });
+
+  it('o Mundo 5 apresenta as mecânicas de cristal', () => {
+    const w5 = LEVELS.filter((l) => l.world === 5);
+    expect(w5.map((l) => l.theme.key)).toEqual(['geode', 'lake', 'mine', 'prism', 'abyss']);
+    // Cristais que piscam já na primeira fase, correnteza na segunda, estalactites na terceira, escuridão na quarta.
+    expect(w5[0].crystals?.length).toBeGreaterThan(5);
+    expect(w5[1].water?.length).toBeGreaterThan(0);
+    expect(w5[1].winds?.length).toBeGreaterThan(0);
+    expect(parseLevel(w5[2].map).stalactites.length).toBeGreaterThan(10);
+    expect(w5[3].darkness).toBeGreaterThan(60);
+    expect(w5[4].bossAssist?.spots.length).toBe(3);
+    for (const l of w5) {
+      const parsed = parseLevel(l.map);
+      for (const c of l.crystals ?? []) {
+        expect(c.x + c.width).toBeLessThanOrEqual(parsed.width);
+        expect(c.period).toBeGreaterThan(1500);
+      }
+      // Estalactites ficam presas embaixo de um teto.
+      for (const s of parsed.stalactites) expect(l.map[s.y - 1]?.[s.x]).toBe('X');
+    }
   });
 
   it('usa vários tipos de inimigo ao longo do jogo', () => {

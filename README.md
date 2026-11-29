@@ -1,4 +1,4 @@
-# Pixel Runner 4
+# Pixel Runner 5
 
 Jogo de plataforma 2D em pixel art feito para o navegador com **Phaser 3**, **TypeScript** e **Vite**.
 Projeto de portfólio de **Arthur Souza Soares**.
@@ -44,7 +44,7 @@ Funciona no computador e no celular, em **português e inglês**, e pode ser **i
 
 ## Sobre o jogo
 
-Você controla **Pix**, um pequeno robô corredor de capacete verde e cachecol laranja. Partindo da **Vila das Estrelas**, ele atravessa **4 mundos e 20 fases** — da terra firme ao espaço e ao coração de um vulcão — e enfrenta o **Núcleo Ancestral**, a **Tempestade Rubra** e o **Eclipse**. E dizem que um planeta do mapa esconde um segredo...
+Você controla **Pix**, um pequeno robô corredor de capacete verde e cachecol laranja. Partindo da **Vila das Estrelas**, ele atravessa **5 mundos e 25 fases** — da terra firme ao espaço, ao coração de um vulcão e a um abismo de cristal — e enfrenta o **Núcleo Ancestral**, a **Tempestade Rubra**, o **Eclipse** e o **Colosso de Cristal**. E dizem que um planeta do mapa esconde chefes secretos...
 
 Todo o visual e o som são gerados por código, sem arquivos de imagem ou áudio externos:
 
@@ -52,6 +52,13 @@ Todo o visual e o som são gerados por código, sem arquivos de imagem ou áudio
 - **Tiles e cenários** com parallax gerados proceduralmente para cada um dos 20 temas.
 - **Efeitos sonoros e trilha sonora** sintetizados em tempo real com a **Web Audio API**: uma trilha própria para cada mundo (com baixo, melodia, arpejos, acordes e bateria), uma para cada chefe, além de vila, mapa e créditos. As músicas ficam em `src/audio/songs.ts`, numa notação simples de notas.
 - **Ícone do jogo** feito a partir da arte do Pix em `art/pix-icon-source.png`; os tamanhos (aba do navegador, PWA, Android e iPhone) são gerados por `scripts/generate-icons.py`.
+
+## Novidades do Pixel Runner 5
+
+- 💎 **Mundo 5 — Abismo de Cristal**: 5 fases novas (21 a 25) com **plataformas de cristal** que acendem e apagam, **correnteza** no lago subterrâneo, **estalactites** que caem quando você passa embaixo, uma fase **no escuro** (só um círculo de luz em volta do Pix) e o chefe **Colosso de Cristal**, que soca o chão, faz chover cristais e rola pela arena.
+- 🐕 **Chefes secretos** no planeta anelado: **Orelha, o Guardião** e o **Capitão Vulto** (que guarda um segredo sobre o Pix), cada um com arena e música próprias e uma **skin exclusiva** (Orelha e Rei do Vácuo).
+- ✨ **Rastros da loja refeitos**, muito mais visíveis, com efeitos ao pular, pousar e dar dash.
+- 📱 **Tela cheia no celular**, sem faixas pretas nas laterais.
 
 ## Novidades do Pixel Runner 4
 
@@ -104,7 +111,7 @@ Todo o visual e o som são gerados por código, sem arquivos de imagem ou áudio
 ## Recursos
 
 - Correr, pular (altura variável, *coyote time* e *buffer* de pulo), **pulo duplo**, **dash** e as 3 habilidades
-- 20 fases: Campos Verdes, Caverna de Cristal, Fábrica Enferrujada, Picos Gelados, Fortaleza do Núcleo, Lago Congelado, Recife Submerso, Ruínas Desmoronando, Penhasco dos Ventos, Olho da Tempestade, Base Lunar, Estação Orbital, Nebulosa Invertida, Cinturão de Asteroides, Cidadela do Eclipse, Encosta de Cinzas, Forja Antiga, Rio de Magma, Cavernas de Obsidiana e Coração do Vulcão
+- 25 fases: Campos Verdes, Caverna de Cristal, Fábrica Enferrujada, Picos Gelados, Fortaleza do Núcleo, Lago Congelado, Recife Submerso, Ruínas Desmoronando, Penhasco dos Ventos, Olho da Tempestade, Base Lunar, Estação Orbital, Nebulosa Invertida, Cinturão de Asteroides, Cidadela do Eclipse, Encosta de Cinzas, Forja Antiga, Rio de Magma, Cavernas de Obsidiana, Coração do Vulcão, Geodo Cintilante, Lago Subterrâneo, Mina Abandonada, Prisma Sombrio e Coração do Abismo
 - 8 tipos de inimigo: gosma, saltador, morcego, torreta, peixe-espinho, gosma blindada, drone e brasa
 - 3 chefes com padrões de ataque diferentes, várias fases de ataque e música própria
 - **Orbes de energia** nas lutas das fases 10 e 15: aparecem de tempos em tempos numa plataforma da arena e, ao serem pegos, voam até o chefe causando o dano de um pisão
@@ -201,7 +208,7 @@ src/
 │                         # Pause, Tutorial, GameOver, Ending, Modes, Infinite, PowerUp, Daily, Speedrun,
 │                         # TwoPlayer, Editor, Shop, Achievements, Options, Accessibility, Remap, TouchLayout,
 │                         # SecretPlanet, Credits, Toast
-├── levels/               # As 20 fases em arquivos de dados + blocos do modo Infinito (chunks.ts)
+├── levels/               # As 25 fases em arquivos de dados + blocos do modo Infinito (chunks.ts)
 ├── logic/                # Lógica pura, sem Phaser (testada com Vitest)
 │   ├── score.ts          #   pontuação, vidas, combos, bônus e formatação de tempo
 │   ├── progress.ts       #   desbloqueio e sequência de fases
@@ -216,6 +223,7 @@ src/
 │   ├── accessibility.ts  #   filtros de daltonismo, controles remapeados e opções
 │   ├── laser.ts          #   ciclo dos lasers temporizados
 │   ├── volcano.ts        #   gêiseres, maré e parede de lava (Mundo 4)
+│   ├── crystal.ts        #   cristais que piscam e estalactites (Mundo 5)
 │   ├── bossAssist.ts     #   orbes de energia das lutas de chefe
 │   ├── touchLayout.ts    #   botões de toque, joystick e layout de 2 jogadores
 │   ├── abilities.ts, editor.ts, shop.ts, stats.ts, achievements.ts, audioSettings.ts

@@ -46,6 +46,10 @@ import {
   CONVEYOR_ART,
   GOAL_ICON_ART,
   ORELHA_FRAMES,
+  CRYSTAL_PLATFORM_ART,
+  STALACTITE_ART,
+  COLOSSUS_FRAMES,
+  BOSS_ICON_COLOSSUS,
   VULTO_FRAMES,
   BONE_ART,
   BARK_ART,
@@ -109,6 +113,10 @@ export function createSpriteTextures(scene: Phaser.Scene): void {
   createSheet(scene, 'conveyor', [CONVEYOR_ART]);
   createSheet(scene, 'goal-icon', [GOAL_ICON_ART]);
   createSheet(scene, 'orelha', ORELHA_FRAMES, 2);
+  createSheet(scene, 'crystal-platform', [CRYSTAL_PLATFORM_ART]);
+  createSheet(scene, 'stalactite', [STALACTITE_ART]);
+  createSheet(scene, 'colossus', COLOSSUS_FRAMES, 2);
+  createSheet(scene, 'boss-icon-colossus', [BOSS_ICON_COLOSSUS]);
   createSheet(scene, 'vulto', VULTO_FRAMES, 2);
   createSheet(scene, 'bone', [BONE_ART]);
   createSheet(scene, 'bark-wave', [BARK_ART]);
@@ -302,6 +310,32 @@ const TILE_COLORS: Record<ThemeKey, TileColors> = {
     fill: PALETTE.d, fillDark: PALETTE.k, fillLight: PALETTE.G,
     block: PALETTE.n, blockLight: PALETTE.r, blockDark: PALETTE.k,
   },
+  // Mundo 5: Abismo de Cristal
+  geode: {
+    top: PALETTE.c, topLight: PALETTE.w, topDark: PALETTE.B,
+    fill: PALETTE.p, fillDark: PALETTE.k, fillLight: '#7b3f7b',
+    block: PALETTE.b, blockLight: PALETTE.c, blockDark: PALETTE.n,
+  },
+  lake: {
+    top: PALETTE.B, topLight: PALETTE.c, topDark: PALETTE.b,
+    fill: PALETTE.n, fillDark: PALETTE.k, fillLight: PALETTE.b,
+    block: PALETTE.T, blockLight: PALETTE.c, blockDark: PALETTE.n,
+  },
+  mine: {
+    top: PALETTE.u, topLight: PALETTE.y, topDark: PALETTE.U,
+    fill: PALETTE.d, fillDark: PALETTE.k, fillLight: PALETTE.G,
+    block: PALETTE.U, blockLight: PALETTE.u, blockDark: PALETTE.k,
+  },
+  prism: {
+    top: PALETTE.w, topLight: '#ffffff', topDark: PALETTE.c,
+    fill: PALETTE.b, fillDark: PALETTE.n, fillLight: PALETTE.B,
+    block: PALETTE.p, blockLight: PALETTE.r, blockDark: PALETTE.k,
+  },
+  abyss: {
+    top: PALETTE.p, topLight: PALETTE.c, topDark: PALETTE.k,
+    fill: PALETTE.k, fillDark: PALETTE.k, fillLight: PALETTE.n,
+    block: PALETTE.n, blockLight: PALETTE.p, blockDark: PALETTE.k,
+  },
 };
 
 function px(ctx: CanvasRenderingContext2D, color: string, x: number, y: number, w = 1, h = 1): void {
@@ -473,6 +507,11 @@ const STYLE_BY_THEME: Record<ThemeKey, [SilhouetteStyle, SilhouetteStyle]> = {
   caldera: ['peaks', 'peaks'],
   yard: ['blocks', 'round'],
   ship: ['towers', 'blocks'],
+  geode: ['stalactites', 'peaks'],
+  lake: ['stalactites', 'round'],
+  mine: ['blocks', 'stalactites'],
+  prism: ['peaks', 'stalactites'],
+  abyss: ['stalactites', 'stalactites'],
 };
 
 function drawSilhouette(

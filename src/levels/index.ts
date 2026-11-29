@@ -18,13 +18,19 @@ import { level17 } from './level17';
 import { level18 } from './level18';
 import { level19 } from './level19';
 import { level20 } from './level20';
+import { level21 } from './level21';
+import { level22 } from './level22';
+import { level23 } from './level23';
+import { level24 } from './level24';
+import { level25 } from './level25';
 import type { LevelData } from './types';
 
 /**
  * Todas as fases, em ordem. Cada mundo tem 5 fases. Nos mundos 1 a 3 a última tem chefe
- * (a 15 é o chefe final da história); no Mundo 4 a última é a fuga da lava.
+ * (a 15 é o chefe final da história); no Mundo 4 a última é a fuga da lava e no Mundo 5
+ * o Colosso de Cristal.
  */
-export const LEVELS: readonly LevelData[] = [level1, level2, level3, level4, level5, level6, level7, level8, level9, level10, level11, level12, level13, level14, level15, level16, level17, level18, level19, level20];
+export const LEVELS: readonly LevelData[] = [level1, level2, level3, level4, level5, level6, level7, level8, level9, level10, level11, level12, level13, level14, level15, level16, level17, level18, level19, level20, level21, level22, level23, level24, level25];
 
 export const TOTAL_LEVELS = LEVELS.length;
 export const LEVELS_PER_WORLD = 5;
@@ -41,6 +47,7 @@ export const WORLDS: readonly WorldInfo[] = [
   { id: 2, name: 'Arquipélago Celeste', firstLevel: 5 },
   { id: 3, name: 'Fronteira Estelar', firstLevel: 10 },
   { id: 4, name: 'Vale Vulcânico', firstLevel: 15 },
+  { id: 5, name: 'Abismo de Cristal', firstLevel: 20 },
 ];
 
 export function worldOfLevel(levelIndex: number): WorldInfo {
