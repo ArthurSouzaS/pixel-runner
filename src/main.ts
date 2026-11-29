@@ -34,9 +34,12 @@ import { gamepads } from './input/gamepad';
 import { installTouchModeDetection, touchState } from './input/touchState';
 import { saveManager } from './systems/saveManager';
 import { installAccessibility } from './systems/accessibility';
-import { textSettings } from './ui/text';
+import { enlargeTextHitAreas, textSettings } from './ui/text';
 import { setLang } from './i18n';
 import { type BeforeInstallPromptEvent, installPrompt } from './systems/install';
+
+// Textos clicáveis com área de toque maior que as letras (alvos pequenos no celular).
+enlargeTextHitAreas();
 
 const config: Phaser.Types.Core.GameConfig = {
   type: Phaser.AUTO,

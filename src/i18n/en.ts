@@ -127,6 +127,7 @@ export const en: Dictionary = {
   "access.desc.rumble": "The gamepad vibrates when you take damage, stomp enemies and more.",
   "pad.hint": "You can play with a gamepad!",
   "pad.connected": "Gamepad connected",
+  "mission.log.claimedTag": "(done)",
   "secret.title": "SECRET PLANET",
   "secret.backKey": "Esc: map",
   "secret.backTouch": "Map",

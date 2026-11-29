@@ -99,6 +99,7 @@ export const pt: Dictionary = {
   "access.desc.rumble": "O controle (gamepad) vibra ao levar dano, pisar em inimigos e outras ações.",
   "pad.hint": "Dá para jogar com controle!",
   "pad.connected": "Controle conectado",
+  "mission.log.claimedTag": "(concluída)",
   "secret.title": "PLANETA SECRETO",
   "secret.backKey": "Esc: mapa",
   "secret.backTouch": "Mapa",

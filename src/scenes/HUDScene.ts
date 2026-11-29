@@ -79,7 +79,8 @@ export class HUDScene extends Phaser.Scene {
     pause.add(this.add.rectangle(0, 0, 16, 14, COLORS.white, 0.15).setStrokeStyle(1, COLORS.white, 0.6));
     pause.add(this.add.rectangle(-3, 0, 3, 8, COLORS.white));
     pause.add(this.add.rectangle(3, 0, 3, 8, COLORS.white));
-    pause.setSize(22, 20).setInteractive({ useHandCursor: true });
+    // Área de toque maior que o desenho (canto da tela, fácil de errar no celular).
+    pause.setSize(30, 24).setInteractive({ useHandCursor: true });
     pause.on('pointerdown', () => {
       touchState.pauseQueued = true;
     });

@@ -8,9 +8,15 @@ import { NPCS } from '../story/story';
 import { saveManager } from '../systems/saveManager';
 import { pixelText } from '../ui/text';
 
-const ROW_H = 13;
+/** Altura da linha (encolhe se um dia houver missões demais para caber acima da caixa). */
+const ROW_H = Math.min(13, Math.floor((186 - 6 - 40) / Math.max(1, MISSIONS.length)));
 const LIST_Y = 40;
 const BOX_Y = 186;
+
+/** Cor da linha: concluídas em verde-escuro, prontas para entregar em roxo, o resto em preto. */
+function rowColor(status: string): number {
+  return status === 'claimed' ? 0x257179 : status === 'done' ? COLORS.purple : COLORS.ink;
+}
 
 /**
  * Quadro de missões: uma linha por missão (título e recompensa) e, embaixo, os detalhes
@@ -37,7 +43,12 @@ export class MissionLogScene extends Phaser.Scene {
     this.add.rectangle(8, 8, GAME_WIDTH - 16, GAME_HEIGHT - 16, 0xffcd75).setOrigin(0).setStrokeStyle(3, COLORS.ink);
     pixelText(this, GAME_WIDTH / 2, 22, t('mission.log.title'), { size: 14, color: COLORS.ink, strokeThickness: 0 }).setOrigin(0.5);
 
-    this.missions = MISSIONS.filter((m) => missionStatus(save.missions, m, save.unlockedLevels) !== 'locked');
+    // Ordem: pronta para entregar, em andamento, disponível e, por último, as já concluídas.
+    const order: Record<string, number> = { done: 0, active: 1, available: 2, claimed: 3 };
+    this.missions = MISSIONS.filter((m) => missionStatus(save.missions, m, save.unlockedLevels) !== 'locked')
+      .map((m, i) => ({ m, i, rank: order[missionStatus(save.missions, m, save.unlockedLevels)] ?? 2 }))
+      .sort((a, b) => a.rank - b.rank || a.i - b.i)
+      .map((e) => e.m);
     if (this.missions.length === 0) {
       pixelText(this, GAME_WIDTH / 2, GAME_HEIGHT / 2, t('mission.log.empty'), { size: 8, color: COLORS.ink, strokeThickness: 0, wrap: 400, align: 'center' }).setOrigin(0.5);
     }
@@ -46,11 +57,14 @@ export class MissionLogScene extends Phaser.Scene {
       const y = LIST_Y + i * ROW_H;
       const status = missionStatus(save.missions, m, save.unlockedLevels);
       const mark = status === 'claimed' ? '+' : status === 'done' ? '!' : m.type === 'main' ? '*' : '-';
-      const row = pixelText(this, 28, y, `${mark} ${t(`mission.${m.id}.title`)}`, { size: 8, color: COLORS.ink, strokeThickness: 0 }).setInteractive({ useHandCursor: true });
+      // Concluídas ficam no fim da lista, em verde, com "(concluída)".
+      const title = status === 'claimed' ? `${t(`mission.${m.id}.title`)} ${t('mission.log.claimedTag')}` : t(`mission.${m.id}.title`);
+      const row = pixelText(this, 28, y, `${mark} ${title}`, { size: 8, color: rowColor(status), strokeThickness: 0 }).setInteractive({ useHandCursor: true });
+      row.setData('status', status);
       row.on('pointerdown', () => this.select(i));
       this.rows.push(row);
       const reward = t('mission.rewardShort', { coins: m.reward.coins }) + (m.reward.skin ? ' + skin' : '');
-      pixelText(this, GAME_WIDTH - 20, y, reward, { size: 8, color: status === 'claimed' ? COLORS.gray : COLORS.ink, strokeThickness: 0 }).setOrigin(1, 0);
+      pixelText(this, GAME_WIDTH - 20, y, reward, { size: 8, color: rowColor(status), strokeThickness: 0 }).setOrigin(1, 0);
     });
 
     // Caixa de detalhes da missão escolhida.
@@ -88,7 +102,7 @@ export class MissionLogScene extends Phaser.Scene {
     const save = saveManager.get();
     const status = missionStatus(save.missions, m, save.unlockedLevels);
     const npc = t(NPCS[m.giver].nameKey);
-    this.rows.forEach((r, i) => r.setColor(hex(i === this.index ? COLORS.red : COLORS.ink)));
+    this.rows.forEach((r, i) => r.setColor(hex(i === this.index ? COLORS.red : rowColor(r.getData('status') as string))));
     this.cursor.setY(LIST_Y + this.index * ROW_H);
     const kind = m.type === 'main' ? t('mission.log.main') : t('mission.log.side');
     let line = t(`mission.status.${status}`, { npc });

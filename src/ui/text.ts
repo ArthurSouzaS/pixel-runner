@@ -32,3 +32,43 @@ export function pixelText(scene: Phaser.Scene, x: number, y: number, text: strin
   });
   return t;
 }
+
+/** Folga (px do jogo) em volta de textos clicáveis: letras de 8 px eram alvos pequenos demais no celular. */
+export const HIT_PAD_X = 8;
+export const HIT_PAD_Y = 3;
+
+/**
+ * Faz todo texto clicável aceitar toques um pouco fora das letras. Troca a área de clique
+ * padrão por um retângulo com folga, que acompanha o tamanho do texto quando ele muda.
+ * Chamado uma vez, antes do jogo começar.
+ */
+export function enlargeTextHitAreas(): void {
+  const proto = Phaser.GameObjects.Text.prototype as unknown as {
+    setInteractive: (shape?: unknown, callback?: unknown, dropZone?: boolean) => Phaser.GameObjects.Text;
+    updateText: () => Phaser.GameObjects.Text;
+    __padded?: boolean;
+  };
+  if (proto.__padded) return;
+  proto.__padded = true;
+  const fit = (txt: Phaser.GameObjects.Text): void => {
+    const area = txt.input?.hitArea as Phaser.Geom.Rectangle | undefined;
+    if (!area || !txt.getData('hitPad')) return;
+    area.setTo(-HIT_PAD_X, -HIT_PAD_Y, txt.width + HIT_PAD_X * 2, txt.height + HIT_PAD_Y * 2);
+  };
+  const setInteractive = proto.setInteractive;
+  proto.setInteractive = function (this: Phaser.GameObjects.Text, shape?: unknown, callback?: unknown, dropZone?: boolean) {
+    const isConfig = shape === undefined || (typeof shape === 'object' && shape !== null && !('contains' in (shape as object)) && !('hitArea' in (shape as object)) && !(shape instanceof Phaser.Geom.Rectangle));
+    if (!isConfig) return setInteractive.call(this, shape, callback, dropZone);
+    const cfg = (shape ?? {}) as Phaser.Types.Input.InputConfiguration;
+    this.setData('hitPad', true);
+    setInteractive.call(this, { ...cfg, hitArea: new Phaser.Geom.Rectangle(0, 0, 1, 1), hitAreaCallback: Phaser.Geom.Rectangle.Contains });
+    fit(this);
+    return this;
+  };
+  const updateText = proto.updateText;
+  proto.updateText = function (this: Phaser.GameObjects.Text) {
+    const out = updateText.call(this);
+    fit(this);
+    return out;
+  };
+}

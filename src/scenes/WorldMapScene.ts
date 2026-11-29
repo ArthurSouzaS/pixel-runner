@@ -288,7 +288,7 @@ export class WorldMapScene extends Phaser.Scene {
     if (cleared) c.add(this.add.image(r - 2, -r + 2, 'star'));
     // Rosto do chefe desenhado no tamanho certo (encolher o sprite grande deixava ele borrado).
     if (boss && unlocked) c.add(this.add.image(0, -r - 8, `boss-icon-${LEVELS[i].boss}`));
-    c.setSize(r * 2 + 6, r * 2 + 6).setInteractive({ useHandCursor: true });
+    c.setSize(r * 2 + 10, r * 2 + 10).setInteractive({ useHandCursor: true });
     c.on('pointerdown', () => {
       if (this.index === i) this.play();
       else this.select(i);
