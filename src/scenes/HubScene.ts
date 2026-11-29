@@ -91,7 +91,7 @@ export class HubScene extends Phaser.Scene {
     sfx.playMusic('menu');
     const theme = LEVELS[0].theme;
     const keys = createBackgroundTextures(this, theme);
-    this.add.image(0, 0, keys.sky).setOrigin(0).setDisplaySize(GAME_WIDTH, GAME_HEIGHT).setScrollFactor(0).setDepth(-30);
+    this.drawSky();
     this.far = this.add.tileSprite(0, 0, GAME_WIDTH, GAME_HEIGHT, keys.far).setOrigin(0).setScrollFactor(0).setDepth(-20);
     this.near = this.add.tileSprite(0, 0, GAME_WIDTH, GAME_HEIGHT, keys.near).setOrigin(0).setScrollFactor(0).setDepth(-10);
 
@@ -203,12 +203,49 @@ export class HubScene extends Phaser.Scene {
   private drawVillage(): void {
     const g = this.add.graphics().setDepth(-5);
     const ground = 15 * TILE_SIZE;
+    // Casa caprichada: contorno, sombra, telhas, chaminé com fumaça, janelas com luz e floreiras.
     const house = (x: number, w: number, h: number, wall: number, roof: number) => {
-      g.fillStyle(wall).fillRect(x, ground - h, w, h);
-      g.fillStyle(0x1a1c2c).fillRect(x, ground - h, w, 2);
-      g.fillStyle(roof).fillTriangle(x - 6, ground - h, x + w / 2, ground - h - 24, x + w + 6, ground - h);
-      g.fillStyle(0x5e3a28).fillRect(x + w / 2 - 6, ground - 20, 12, 20);
-      g.fillStyle(0xffcd75).fillRect(x + 6, ground - h + 10, 10, 8).fillRect(x + w - 16, ground - h + 10, 10, 8);
+      const top = ground - h;
+      g.fillStyle(0x1a1c2c).fillRect(x - 1, top - 1, w + 2, h + 1);
+      g.fillStyle(wall).fillRect(x, top, w, h);
+      g.fillStyle(0x000000, 0.12).fillRect(x + w - 8, top, 8, h);
+      g.fillStyle(0xffffff, 0.18).fillRect(x, top, 3, h);
+      // Chaminé (atrás do telhado) e fumaça
+      const cx = x + w - 18;
+      g.fillStyle(0x1a1c2c).fillRect(cx - 1, top - 23, 10, 16);
+      g.fillStyle(0xb13e53).fillRect(cx, top - 22, 8, 15);
+      g.fillStyle(0x94b0c2).fillRect(cx - 1, top - 24, 10, 3);
+      for (let i = 0; i < 3; i++) {
+        const puff = this.add.circle(cx + 4, top - 26, 3, 0xf4f4f4, 0.6).setDepth(-6);
+        this.tweens.add({ targets: puff, y: top - 52, x: cx + 10, radius: 7, alpha: 0, duration: 2600, repeat: -1, delay: i * 870 });
+      }
+      // Telhado com contorno, faixa escura e linhas de telhas
+      g.fillStyle(0x1a1c2c).fillTriangle(x - 8, top + 1, x + w / 2, top - 26, x + w + 8, top + 1);
+      g.fillStyle(roof).fillTriangle(x - 6, top, x + w / 2, top - 24, x + w + 6, top);
+      g.fillStyle(0x000000, 0.18).fillRect(x - 6, top - 3, w + 12, 3);
+      g.fillStyle(0xffffff, 0.15);
+      for (let k = 1; k < 4; k++) {
+        const y = top - k * 6;
+        const half = ((top - y) / 24) * (w / 2 + 6);
+        g.fillRect(x + w / 2 - (w / 2 + 6 - half), y, (w / 2 + 6 - half) * 2, 1);
+      }
+      // Porta com batente, maçaneta e degrau
+      g.fillStyle(0x1a1c2c).fillRect(x + w / 2 - 7, ground - 22, 14, 22);
+      g.fillStyle(0x8b5a3c).fillRect(x + w / 2 - 6, ground - 21, 12, 21);
+      g.fillStyle(0x5e3a28).fillRect(x + w / 2 - 4, ground - 18, 8, 6).fillRect(x + w / 2 - 4, ground - 10, 8, 6);
+      g.fillStyle(0xffcd75).fillRect(x + w / 2 + 3, ground - 11, 2, 2);
+      g.fillStyle(0x94b0c2).fillRect(x + w / 2 - 9, ground - 2, 18, 2);
+      // Janelas com luz quente, cortinas e floreira
+      for (const wx of [x + 6, x + w - 18]) {
+        const wy = top + 10;
+        g.fillStyle(0x1a1c2c).fillRect(wx - 1, wy - 1, 14, 12);
+        g.fillStyle(0xffcd75).fillRect(wx, wy, 12, 10);
+        g.fillStyle(0xf4f4f4, 0.6).fillRect(wx + 1, wy + 1, 3, 3);
+        g.fillStyle(0xb13e53, 0.8).fillRect(wx, wy, 3, 10).fillRect(wx + 9, wy, 3, 10);
+        g.fillStyle(0x1a1c2c).fillRect(wx + 5, wy, 1, 10).fillRect(wx, wy + 4, 12, 1);
+        g.fillStyle(0x5e3a28).fillRect(wx - 2, wy + 11, 16, 3);
+        for (let f = 0; f < 4; f++) g.fillStyle([0xb13e53, 0xffcd75, 0xf4f4f4, 0xef7d57][f]).fillRect(wx + f * 4, wy + 9, 2, 2);
+      }
     };
     house(11 * TILE_SIZE, 64, 48, 0xc4cfdb, 0xb13e53);
     // Casa do Pix: verde como o capacete dele, telhado laranja como o cachecol.
@@ -222,17 +259,109 @@ export class HubScene extends Phaser.Scene {
     house(27 * TILE_SIZE, 80, 54, 0xffcd75, 0x3b5dc9);
     house(53 * TILE_SIZE, 64, 50, 0x94b0c2, 0x5d275d);
     pixelText(this, 27 * TILE_SIZE + 40, ground - 40, t('shop.title'), { size: 8, color: COLORS.ink, strokeThickness: 0 }).setOrigin(0.5).setDepth(-4);
-    for (const tx of [3, 44, 61, 69, 77, 89, 97]) {
+    // Árvores: verdes e floridas (rosa), com contorno e copa em camadas.
+    [3, 44, 61, 69, 77, 89, 97].forEach((tx, i) => {
       const x = tx * TILE_SIZE;
+      const blossom = i % 2 === 1;
+      const [dark, mid, light] = blossom ? [0xb13e53, 0xef7d57, 0xffcd75] : [0x257179, 0x38b764, 0xa7f070];
+      g.fillStyle(0x1a1c2c).fillRect(x - 4, ground - 27, 8, 27);
       g.fillStyle(0x5e3a28).fillRect(x - 3, ground - 26, 6, 26);
-      g.fillStyle(0x257179).fillCircle(x + 2, ground - 32, 14);
-      g.fillStyle(0x38b764).fillCircle(x, ground - 34, 14);
-      g.fillStyle(0xa7f070).fillCircle(x - 4, ground - 38, 6);
-    }
+      g.fillStyle(0x1a1c2c).fillCircle(x, ground - 36, 17).fillCircle(x - 11, ground - 30, 11).fillCircle(x + 11, ground - 30, 11);
+      g.fillStyle(dark).fillCircle(x, ground - 36, 16).fillCircle(x - 11, ground - 30, 10).fillCircle(x + 11, ground - 30, 10);
+      g.fillStyle(mid).fillCircle(x - 2, ground - 38, 13).fillCircle(x - 11, ground - 32, 7).fillCircle(x + 9, ground - 32, 7);
+      g.fillStyle(light).fillCircle(x - 6, ground - 43, 5);
+      if (blossom) for (let p = 0; p < 8; p++) g.fillStyle(0xf4f4f4).fillRect(x - 14 + ((p * 7) % 28), ground - 46 + ((p * 11) % 22), 2, 2);
+    });
     this.drawVillageDetails(g, ground);
+    this.drawFestive(ground);
     // Telescópio da Dra. Órbita
     g.fillStyle(0x566c86).fillRect(60 * TILE_SIZE, ground - 30, 4, 30);
     g.fillStyle(0x94b0c2).fillRect(60 * TILE_SIZE - 10, ground - 38, 24, 8);
+  }
+
+  /** Céu de fim de tarde: degradê, sol baixo com brilho e nuvens passando devagar. */
+  private drawSky(): void {
+    const key = `hub-sky-${GAME_WIDTH}`;
+    if (!this.textures.exists(key)) {
+      const tex = this.textures.createCanvas(key, GAME_WIDTH, GAME_HEIGHT)!;
+      const ctx = tex.getContext();
+      const grad = ctx.createLinearGradient(0, 0, 0, GAME_HEIGHT);
+      grad.addColorStop(0, '#3b5dc9');
+      grad.addColorStop(0.45, '#41a6f6');
+      grad.addColorStop(0.75, '#ffcd75');
+      grad.addColorStop(1, '#ef7d57');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, GAME_WIDTH, GAME_HEIGHT);
+      tex.refresh();
+    }
+    this.add.image(0, 0, key).setOrigin(0).setScrollFactor(0).setDepth(-30);
+    const sx = GAME_WIDTH * 0.72;
+    this.add.circle(sx, 132, 34, 0xffcd75, 0.25).setScrollFactor(0.05).setDepth(-29);
+    this.add.circle(sx, 132, 22, 0xffcd75, 0.5).setScrollFactor(0.05).setDepth(-29);
+    this.add.circle(sx, 132, 15, 0xfff3c4).setScrollFactor(0.05).setDepth(-29);
+    for (let i = 0; i < 6; i++) {
+      const cloud = this.add.container(i * 120 + 30, 34 + (i % 3) * 18).setScrollFactor(0.1 + (i % 3) * 0.05).setDepth(-28);
+      for (const [dx, dy, r] of [[-10, 2, 7], [0, -2, 10], [11, 2, 7], [4, 4, 8]]) cloud.add(this.add.circle(dx, dy, r, 0xf4f4f4, 0.85));
+      this.tweens.add({ targets: cloud, x: cloud.x + 40, duration: 16000 + i * 2000, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+    }
+  }
+
+  /** Bandeirinhas de festa, borboletas e pétalas no ar: a vila com cara de lugar vivo. */
+  private drawFestive(ground: number): void {
+    const T = TILE_SIZE;
+    const colors = [0xb13e53, 0xffcd75, 0x41a6f6, 0x38b764, 0xef7d57, 0xf4f4f4];
+    const string = (tx0: number, tx1: number, y: number): void => {
+      const g = this.add.graphics().setDepth(-4);
+      const x0 = tx0 * T;
+      const x1 = tx1 * T;
+      g.lineStyle(1, 0x5e3a28);
+      const n = Math.floor((x1 - x0) / 8);
+      let prev: [number, number] = [x0, y];
+      for (let i = 1; i <= n; i++) {
+        const s = i / n;
+        const px = x0 + (x1 - x0) * s;
+        const py = y + Math.sin(s * Math.PI) * 10;
+        g.lineBetween(prev[0], prev[1], px, py);
+        if (i < n) g.fillStyle(colors[i % colors.length]).fillTriangle(px - 3, py, px + 3, py, px, py + 6);
+        prev = [px, py];
+      }
+    };
+    string(46, 63, ground - 38);
+    string(63, 79, ground - 38);
+    string(79, 92, ground - 38);
+    // Borboletas
+    for (const [tx, c] of [[23, 0xffcd75], [40, 0xf4f4f4], [52, 0xef7d57], [74, 0xd9a0ff], [86, 0x73eff7]] as const) {
+      const b = this.add.container(tx * T, ground - 30).setDepth(6);
+      const l = this.add.rectangle(-2, 0, 3, 3, c);
+      const r = this.add.rectangle(2, 0, 3, 3, c);
+      b.add([l, r, this.add.rectangle(0, 0, 1, 3, 0x1a1c2c)]);
+      this.tweens.add({ targets: [l, r], scaleX: 0.2, duration: 120, yoyo: true, repeat: -1 });
+      this.tweens.add({ targets: b, x: b.x + 40, duration: 3000 + tx * 20, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+      this.tweens.add({ targets: b, y: b.y - 14, duration: 900 + tx * 7, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+    }
+    // Pétalas caindo devagar pela tela
+    this.add
+      .particles(0, 0, 'px', {
+        x: { min: 0, max: GAME_WIDTH },
+        y: -4,
+        lifespan: 9000,
+        speedY: { min: 10, max: 22 },
+        speedX: { min: -12, max: 6 },
+        frequency: 700,
+        scale: { min: 1, max: 1.5 },
+        tint: [0xf4f4f4, 0xffcd75, 0xef7d57],
+        alpha: { start: 0.9, end: 0.3 },
+      })
+      .setScrollFactor(0)
+      .setDepth(7);
+    // Tufos de grama e florzinhas na beira do chão, por toda a vila
+    const g = this.add.graphics().setDepth(1);
+    for (let x = 6; x < W * T - 6; x += 11) {
+      const v = (x * 7) % 13;
+      g.fillStyle(0x257179).fillRect(x, ground - 3, 1, 3).fillRect(x + 2, ground - 4, 1, 4);
+      g.fillStyle(0x38b764).fillRect(x + 1, ground - 3, 1, 3);
+      if (v < 3) g.fillStyle([0xf4f4f4, 0xffcd75, 0xb13e53][v]).fillRect(x + 4, ground - 4, 2, 2);
+    }
   }
 
   /** Postes, cercas, flores, moinho, feira e enfeites temáticos perto de cada portal. */
