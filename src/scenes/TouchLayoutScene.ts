@@ -35,6 +35,8 @@ export class TouchLayoutScene extends Phaser.Scene {
   private drag: { id: TouchButtonId; dx: number; dy: number } | null = null;
   /** Botões do modo atual (com joystick, ele entra no lugar de esquerda/direita). */
   private ids: TouchButtonId[] = [];
+  private stickMode = false;
+  private modeButton!: Phaser.GameObjects.Text;
 
   constructor() {
     super('TouchLayout');
@@ -46,7 +48,8 @@ export class TouchLayoutScene extends Phaser.Scene {
     this.selected = 'jump';
     this.drag = null;
     this.gfx = new Map();
-    this.ids = visibleTouchIds(saveManager.get().access.touchStick);
+    this.stickMode = saveManager.get().access.touchStick;
+    this.ids = visibleTouchIds(this.stickMode);
 
     // Barra do HUD (os botões não podem ficar em cima dela).
     this.add.rectangle(0, 0, GAME_WIDTH, TOUCH_TOP_LIMIT, COLORS.ink, 0.7).setOrigin(0);
@@ -70,9 +73,16 @@ export class TouchLayoutScene extends Phaser.Scene {
     button(cx + 4, t('touch.reset'), () => this.reset());
     button(cx + 90, t('touch.cancel'), () => this.leave(false), COLORS.gray);
     button(cx + 170, t('touch.done'), () => this.leave(true), COLORS.lightGreen);
-    pixelText(this, GAME_WIDTH / 2, 60, t('touch.hint'), { size: 8, color: COLORS.cyan, align: 'center' }).setOrigin(0.5);
+    // Movimento: botões de esquerda/direita ou joystick (antes ficava na tela de remapear o teclado).
+    this.modeButton = pixelText(this, GAME_WIDTH / 2, 60, '', { size: 8, color: COLORS.yellow }).setOrigin(0.5).setInteractive({ useHandCursor: true });
+    this.modeButton.setPadding(6, 4, 6, 4).setBackgroundColor('#333c57');
+    this.modeButton.on('pointerdown', (_p: Phaser.Input.Pointer, _x: number, _y: number, e: Phaser.Types.Input.EventData) => {
+      e.stopPropagation();
+      this.toggleMode();
+    });
+    pixelText(this, GAME_WIDTH / 2, 80, t('touch.hint'), { size: 8, color: COLORS.cyan, align: 'center' }).setOrigin(0.5);
     // Atalhos de teclado: só aparecem para quem está no teclado.
-    if (!usingTouch()) pixelText(this, GAME_WIDTH / 2, 74, t('touch.keys'), { size: 8, color: COLORS.gray, align: 'center' }).setOrigin(0.5);
+    if (!usingTouch()) pixelText(this, GAME_WIDTH / 2, 94, t('touch.keys'), { size: 8, color: COLORS.gray, align: 'center' }).setOrigin(0.5);
 
     this.ring = this.add.circle(0, 0, 10).setStrokeStyle(2, COLORS.yellow).setDepth(5);
     this.tweens.add({ targets: this.ring, alpha: 0.4, duration: 400, yoyo: true, repeat: -1 });
@@ -109,6 +119,7 @@ export class TouchLayoutScene extends Phaser.Scene {
     kb?.on('keydown-Q', () => this.resize(-TOUCH_SCALE_STEP));
     kb?.on('keydown-E', () => this.resize(TOUCH_SCALE_STEP));
     kb?.on('keydown-R', () => this.reset());
+    kb?.on('keydown-M', () => this.toggleMode());
     kb?.on('keydown-ENTER', () => this.leave(true));
     kb?.on('keydown-ESC', () => this.leave(false));
   }
@@ -152,11 +163,24 @@ export class TouchLayoutScene extends Phaser.Scene {
     this.sizeText.setText(t('touch.size', { n: Math.round(b.scale * 100) }));
     for (const [id, c] of this.gfx) c.setAlpha(id === this.selected ? 1 : 0.7);
     this.sizeText.setColor(hex(COLORS.white));
+    this.modeButton.setText(t('touch.mode', { mode: this.stickMode ? t('remap.stick') : t('remap.buttons') }));
+  }
+
+  /** Troca entre botões de esquerda/direita e joystick, mantendo o que já foi ajustado. */
+  private toggleMode(): void {
+    this.stickMode = !this.stickMode;
+    for (const id of this.ids) this.gfx.get(id)?.destroy();
+    this.gfx.clear();
+    this.ids = visibleTouchIds(this.stickMode);
+    if (!this.ids.includes(this.selected)) this.selected = this.ids[0];
+    for (const id of this.ids) this.redraw(id);
+    sfx.play('select');
+    this.refresh();
   }
 
   private leave(save: boolean): void {
     if (save) {
-      saveManager.setAccess({ touch: this.layout });
+      saveManager.setAccess({ touch: this.layout, touchStick: this.stickMode });
       sfx.play('confirm');
     }
     this.scene.start('Accessibility');

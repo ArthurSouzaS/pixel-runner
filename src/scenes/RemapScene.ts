@@ -39,14 +39,6 @@ export class RemapScene extends Phaser.Scene {
         activate: () => this.wait({ kind: 'pad', action }),
       })),
       {
-        // Celular: joystick no lugar dos botões de esquerda/direita.
-        label: () => t('remap.touchMove', { mode: access().touchStick ? t('remap.stick') : t('remap.buttons') }),
-        activate: () => {
-          saveManager.setAccess({ touchStick: !access().touchStick });
-          sfx.play('select');
-        },
-      },
-      {
         label: () => t('remap.reset'),
         activate: () => {
           saveManager.setAccess({ keys: structuredClone(DEFAULT_KEYS), pad: structuredClone(DEFAULT_PAD) });
