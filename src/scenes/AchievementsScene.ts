@@ -7,6 +7,7 @@ import { ACHIEVEMENTS, achievementProgress } from '../logic/achievements';
 import { STAT_LABELS, formatStat } from '../logic/stats';
 import { saveManager } from '../systems/saveManager';
 import { pixelText } from '../ui/text';
+import { PixelButton, drawPanel } from '../ui/Button';
 import { achievementDesc, achievementName, statLabel } from '../i18n/data';
 import { createMenuBackdrop } from './menuBackdrop';
 
@@ -34,7 +35,7 @@ export class AchievementsScene extends Phaser.Scene {
   private index = 0;
   private content!: Phaser.GameObjects.Container;
   private tabs: Phaser.GameObjects.Text[] = [];
-  private cards: { box: Phaser.GameObjects.Rectangle; name: Phaser.GameObjects.Text; id: number }[] = [];
+  private cards: { g: Phaser.GameObjects.Graphics; x: number; y: number; name: Phaser.GameObjects.Text; id: number }[] = [];
   private pageText!: Phaser.GameObjects.Text;
   private descName!: Phaser.GameObjects.Text;
   private descText!: Phaser.GameObjects.Text;
@@ -57,27 +58,19 @@ export class AchievementsScene extends Phaser.Scene {
       tab.on('pointerdown', () => this.setTab(i === 0 ? 'achievements' : 'stats'));
       this.tabs.push(tab);
     });
-    pixelText(this, GAME_WIDTH - 10, 8, t('common.backTag'), { size: 8, color: COLORS.gray })
-      .setOrigin(1, 0)
-      .setInteractive({ useHandCursor: true })
-      .on('pointerdown', () => this.scene.start('Menu'));
+    new PixelButton(this, GAME_WIDTH - 8, 12, t('common.backButton'), () => this.scene.start('Menu'), { anchor: [1, 0.5], padY: 2 });
 
     // Troca de página (tocável)
     const navX = CENTER_X + 480 - 20;
-    const arrow = (x: number, label: string, dir: number) =>
-      pixelText(this, x, 36, label, { size: 10, color: COLORS.white })
-        .setOrigin(0.5)
-        .setPadding(4, 2, 4, 2)
-        .setBackgroundColor('#333c57')
-        .setInteractive({ useHandCursor: true })
-        .on('pointerdown', () => this.turn(dir));
+    const arrow = (x: number, label: string, dir: number) => new PixelButton(this, x, 37, label, () => this.turn(dir), { size: 10, padX: 6, padY: 1 });
     arrow(navX - 70, '<', -1);
     this.pageText = pixelText(this, navX - 35, 36, '', { size: 8, color: COLORS.white }).setOrigin(0.5);
     arrow(navX, '>', 1);
 
     this.content = this.add.container(0, 0);
     // Painel de baixo: nome em destaque e descrição
-    this.add.rectangle(0, GAME_HEIGHT - 50, GAME_WIDTH, 50, COLORS.ink, 0.92).setOrigin(0).setStrokeStyle(1, COLORS.darkGray);
+    this.add.rectangle(0, GAME_HEIGHT - 50, GAME_WIDTH, 50, COLORS.ink, 0.92).setOrigin(0);
+    this.add.rectangle(0, GAME_HEIGHT - 50, GAME_WIDTH, 1, 0x566c86).setOrigin(0);
     this.descName = pixelText(this, GAME_WIDTH / 2, GAME_HEIGHT - 42, '', { size: 10, color: COLORS.yellow }).setOrigin(0.5, 0);
     this.descText = pixelText(this, GAME_WIDTH / 2, GAME_HEIGHT - 26, '', { size: 8, color: COLORS.cyan, align: 'center', wrap: GAME_WIDTH - 40 }).setOrigin(0.5, 0);
 
@@ -152,12 +145,14 @@ export class AchievementsScene extends Phaser.Scene {
         const unlocked = save.achievements.includes(a.id);
         const x = LEFT + (k % COLS) * (CARD_W + GAP);
         const y = TOP + 6 + Math.floor(k / COLS) * 32;
-        const box = this.add.rectangle(x, y, CARD_W, 27, unlocked ? 0x257179 : COLORS.darkGray, unlocked ? 0.55 : 0.45).setOrigin(0).setStrokeStyle(1, unlocked ? COLORS.lightGreen : COLORS.gray, 0.6);
-        box.setInteractive({ useHandCursor: true }).on('pointerdown', () => this.pick(k));
+        // Moldura desenhada com retângulos cheios: com traço de 1 px alguns lados sumiam.
+        const g = this.add.graphics();
+        const hit = this.add.zone(x, y, CARD_W, 27).setOrigin(0).setInteractive({ useHandCursor: true });
+        hit.on('pointerdown', () => this.pick(k));
         const icon = this.add.image(x + 14, y + 13, unlocked ? 'star' : 'lock').setScale(2);
         const name = pixelText(this, x + 30, y + 9, unlocked ? achievementName(a.id, a.name) : '???', { size: 8, color: unlocked ? COLORS.white : COLORS.gray });
-        this.content.add([box, icon, name]);
-        this.cards.push({ box, name, id });
+        this.content.add([g, hit, icon, name]);
+        this.cards.push({ g, x, y, name, id });
       }
     } else {
       this.content.add(pixelText(this, LEFT, 31, t('ach.summary', { score: save.highScore, wallet: save.wallet }), { size: 8, color: COLORS.lightGreen }));
@@ -210,7 +205,8 @@ export class AchievementsScene extends Phaser.Scene {
     this.cards.forEach((c, k) => {
       const unlocked = save.achievements.includes(ACHIEVEMENTS[c.id].id);
       const selected = k === this.index;
-      c.box.setStrokeStyle(selected ? 2 : 1, selected ? COLORS.yellow : unlocked ? COLORS.lightGreen : COLORS.gray, selected ? 1 : 0.6);
+      c.g.clear();
+      drawPanel(c.g, c.x, c.y, CARD_W, 27, unlocked ? 0x257179 : 0x333c57, unlocked ? 0.6 : 0.55, selected ? COLORS.yellow : unlocked ? COLORS.lightGreen : 0x566c86, selected ? 2 : 1);
       c.name.setColor(hex(selected ? COLORS.yellow : unlocked ? COLORS.white : COLORS.gray));
     });
     const card = this.cards[this.index];

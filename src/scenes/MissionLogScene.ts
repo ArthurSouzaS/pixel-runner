@@ -7,6 +7,7 @@ import { MISSIONS, type Mission, missionStatus, objectiveTarget } from '../logic
 import { NPCS } from '../story/story';
 import { saveManager } from '../systems/saveManager';
 import { pixelText } from '../ui/text';
+import { PixelButton } from '../ui/Button';
 
 /** Altura da linha (encolhe se um dia houver missões demais para caber acima da caixa). */
 const ROW_H = Math.min(13, Math.floor((186 - 6 - 40) / Math.max(1, MISSIONS.length)));
@@ -72,13 +73,11 @@ export class MissionLogScene extends Phaser.Scene {
     this.status = pixelText(this, 22, BOX_Y + 5, '', { size: 8, color: COLORS.purple, strokeThickness: 0 });
     this.detail = pixelText(this, 22, BOX_Y + 19, '', { size: 8, color: COLORS.ink, strokeThickness: 0, wrap: GAME_WIDTH - 48 }).setLineSpacing(3);
 
-    const backBtn = pixelText(this, GAME_WIDTH / 2, GAME_HEIGHT - 14, tk('mission.back'), { size: 8, color: COLORS.ink, strokeThickness: 0 })
-      .setOrigin(0.5)
-      .setInteractive({ useHandCursor: true });
+    pixelText(this, GAME_WIDTH - 20, GAME_HEIGHT - 16, tk('mission.hint'), { size: 8, color: COLORS.ink, strokeThickness: 0 }).setOrigin(1, 0.5);
     const leave = (): void => {
       this.scene.start(back);
     };
-    backBtn.on('pointerdown', leave);
+    new PixelButton(this, 18, GAME_HEIGHT - 16, t('common.backButton'), leave, { anchor: [0, 0.5], padY: 2 });
     const kb = this.input.keyboard;
     kb?.on('keydown-ESC', leave);
     kb?.on('keydown-ENTER', leave);

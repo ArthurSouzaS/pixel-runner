@@ -3,11 +3,12 @@ import { sfx } from '../audio/Sfx';
 import { COLORS } from '../gfx/palette';
 import { ensurePixSkin } from '../gfx/skins';
 import { CENTER_X, GAME_HEIGHT, GAME_WIDTH } from '../gfx/textures';
-import { t, tk } from '../i18n';
+import { t } from '../i18n';
 import { findSkin } from '../logic/shop';
 import { TROPHIES, type Trophy, earnedTrophies } from '../logic/trophies';
 import { saveManager } from '../systems/saveManager';
 import { pixelText } from '../ui/text';
+import { PixelButton } from '../ui/Button';
 
 const SLOT_W = 34;
 const SHELF_X = CENTER_X + 138;
@@ -52,8 +53,7 @@ export class PixRoomScene extends Phaser.Scene {
     this.add.rectangle(0, GAME_HEIGHT - 40, GAME_WIDTH, 40, COLORS.ink, 0.85).setOrigin(0).setDepth(10);
     this.infoName = pixelText(this, GAME_WIDTH / 2, GAME_HEIGHT - 33, '', { size: 8, color: COLORS.yellow }).setOrigin(0.5, 0).setDepth(11);
     this.info = pixelText(this, GAME_WIDTH / 2, GAME_HEIGHT - 20, '', { size: 8, color: COLORS.white, align: 'center', wrap: GAME_WIDTH - 140 }).setOrigin(0.5, 0).setDepth(11);
-    const back = pixelText(this, 8, GAME_HEIGHT - 26, tk('room.back'), { size: 8, color: COLORS.gray }).setDepth(11).setInteractive({ useHandCursor: true });
-    back.on('pointerdown', () => this.leave());
+    new PixelButton(this, 8, GAME_HEIGHT - 20, t('room.backButton'), () => this.leave(), { anchor: [0, 0.5], padY: 3 }).setDepth(12);
     if (this.earned.size === 0) pixelText(this, SHELF_X + (SLOT_W * PER_SHELF) / 2, 172, t('room.empty'), { size: 8, color: COLORS.white, align: 'center', wrap: 200 }).setOrigin(0.5, 0).setDepth(6);
 
     const kb = this.input.keyboard;

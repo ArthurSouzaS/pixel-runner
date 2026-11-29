@@ -31,7 +31,6 @@ export class MenuScene extends Phaser.Scene {
     const title = pixelText(this, cx, 38, 'PIXEL RUNNER', { size: 28, color: COLORS.yellow, strokeThickness: 6 }).setOrigin(0.5);
     title.setShadow(3, 3, '#5d275d', 0, true, true);
     this.tweens.add({ targets: [title], y: 42, duration: 1200, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
-    pixelText(this, cx, 66, t('menu.tagline'), { size: 8, color: COLORS.white }).setOrigin(0.5);
 
     // Pix correndo no chão do menu.
     const skin = findSkin(saveManager.get().equippedSkin);

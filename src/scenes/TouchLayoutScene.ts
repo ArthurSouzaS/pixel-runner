@@ -19,6 +19,7 @@ import { anchorX, unanchorX } from '../logic/viewport';
 import { saveManager } from '../systems/saveManager';
 import { drawTouchButton } from '../ui/TouchControls';
 import { pixelText } from '../ui/text';
+import { PixelButton } from '../ui/Button';
 import { createMenuBackdrop } from './menuBackdrop';
 
 /**
@@ -36,7 +37,7 @@ export class TouchLayoutScene extends Phaser.Scene {
   /** Botões do modo atual (com joystick, ele entra no lugar de esquerda/direita). */
   private ids: TouchButtonId[] = [];
   private stickMode = false;
-  private modeButton!: Phaser.GameObjects.Text;
+  private modeButton!: PixelButton;
 
   constructor() {
     super('TouchLayout');
@@ -57,29 +58,16 @@ export class TouchLayoutScene extends Phaser.Scene {
 
     // Barra de ferramentas.
     const y = 38;
-    const button = (x: number, label: string, onClick: () => void, color: number = COLORS.white) => {
-      const txt = pixelText(this, x, y, label, { size: 8, color }).setOrigin(0.5).setInteractive({ useHandCursor: true });
-      txt.setPadding(4, 3, 4, 3).setBackgroundColor('#333c57');
-      txt.on('pointerdown', (_p: Phaser.Input.Pointer, _x: number, _y: number, e: Phaser.Types.Input.EventData) => {
-        e.stopPropagation();
-        onClick();
-      });
-      return txt;
-    };
+    const button = (x: number, label: string, onClick: () => void, variant: 'primary' | 'secondary' | 'danger' = 'secondary') => new PixelButton(this, x, y, label, onClick, { variant, padY: 3, minWidth: label.length <= 1 ? 22 : 0 });
     const cx = GAME_WIDTH / 2;
     button(cx - 214, '-', () => this.resize(-TOUCH_SCALE_STEP));
     this.sizeText = pixelText(this, cx - 148, y, '', { size: 8 }).setOrigin(0.5);
     button(cx - 82, '+', () => this.resize(TOUCH_SCALE_STEP));
     button(cx + 4, t('touch.reset'), () => this.reset());
-    button(cx + 90, t('touch.cancel'), () => this.leave(false), COLORS.gray);
-    button(cx + 170, t('touch.done'), () => this.leave(true), COLORS.lightGreen);
+    button(cx + 90, t('touch.cancel'), () => this.leave(false), 'danger');
+    button(cx + 170, t('touch.done'), () => this.leave(true), 'primary');
     // Movimento: botões de esquerda/direita ou joystick (antes ficava na tela de remapear o teclado).
-    this.modeButton = pixelText(this, GAME_WIDTH / 2, 60, '', { size: 8, color: COLORS.yellow }).setOrigin(0.5).setInteractive({ useHandCursor: true });
-    this.modeButton.setPadding(6, 4, 6, 4).setBackgroundColor('#333c57');
-    this.modeButton.on('pointerdown', (_p: Phaser.Input.Pointer, _x: number, _y: number, e: Phaser.Types.Input.EventData) => {
-      e.stopPropagation();
-      this.toggleMode();
-    });
+    this.modeButton = new PixelButton(this, GAME_WIDTH / 2, 62, ' ', () => this.toggleMode(), { variant: 'accent', padY: 3 });
     pixelText(this, GAME_WIDTH / 2, 80, t('touch.hint'), { size: 8, color: COLORS.cyan, align: 'center' }).setOrigin(0.5);
     // Atalhos de teclado: só aparecem para quem está no teclado.
     if (!usingTouch()) pixelText(this, GAME_WIDTH / 2, 94, t('touch.keys'), { size: 8, color: COLORS.gray, align: 'center' }).setOrigin(0.5);
@@ -163,7 +151,7 @@ export class TouchLayoutScene extends Phaser.Scene {
     this.sizeText.setText(t('touch.size', { n: Math.round(b.scale * 100) }));
     for (const [id, c] of this.gfx) c.setAlpha(id === this.selected ? 1 : 0.7);
     this.sizeText.setColor(hex(COLORS.white));
-    this.modeButton.setText(t('touch.mode', { mode: this.stickMode ? t('remap.stick') : t('remap.buttons') }));
+    this.modeButton.setLabel(t('touch.mode', { mode: this.stickMode ? t('remap.stick') : t('remap.buttons') }));
   }
 
   /** Troca entre botões de esquerda/direita e joystick, mantendo o que já foi ajustado. */

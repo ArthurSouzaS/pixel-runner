@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { t, tk } from '../i18n';
+import { t } from '../i18n';
 import { sfx } from '../audio/Sfx';
 import { COLORS, hex } from '../gfx/palette';
 import { ensurePixSkin } from '../gfx/skins';
@@ -11,7 +11,7 @@ import { findSkin } from '../logic/shop';
 import { formatScore, formatTime } from '../logic/score';
 import { saveManager } from '../systems/saveManager';
 import { pixelText } from '../ui/text';
-import { usingTouch } from '../input/touchState';
+import { PixelButton } from '../ui/Button';
 import { abilityText, levelName, worldName } from '../i18n/data';
 
 /** Posição de cada fase no mapa (pixels da tela). */
@@ -63,7 +63,7 @@ export class WorldMapScene extends Phaser.Scene {
   private nodes: Phaser.GameObjects.Container[] = [];
   private title!: Phaser.GameObjects.Text;
   private info!: Phaser.GameObjects.Text;
-  private hint!: Phaser.GameObjects.Text;
+  private hint!: PixelButton;
   private starting = false;
   private selRing!: Phaser.GameObjects.Arc;
   /** Arraste do mapa com o dedo ou o mouse (para ver os outros mundos sem escolher fase). */
@@ -120,20 +120,9 @@ export class WorldMapScene extends Phaser.Scene {
     fixed(this.add.rectangle(0, GAME_HEIGHT - 48, GAME_WIDTH, 48, COLORS.ink, 0.85).setOrigin(0).setDepth(30).setInteractive());
     this.title = fixed(pixelText(this, 10, GAME_HEIGHT - 42, '', { size: 8, color: COLORS.cyan }).setDepth(31));
     this.info = fixed(pixelText(this, 10, GAME_HEIGHT - 28, '', { size: 8 }).setDepth(31).setLineSpacing(4));
-    this.hint = fixed(pixelText(this, GAME_WIDTH - 10, GAME_HEIGHT - 16, '', { size: 8, color: COLORS.lightGreen }).setOrigin(1, 0.5).setDepth(31));
-    this.hint.setInteractive({ useHandCursor: true }).on('pointerdown', () => this.play());
-    fixed(
-      pixelText(this, GAME_WIDTH - 10, GAME_HEIGHT - 38, tk('map.back'), { size: 8, color: COLORS.gray })
-        .setOrigin(1, 0.5)
-        .setDepth(31)
-        .setInteractive({ useHandCursor: true })
-        .on('pointerdown', () => this.back()),
-    );
-    // No celular, "Vila" e "JOGAR" viram botões (sem Esc/Enter).
-    if (usingTouch()) {
-      this.hint.setPadding(4, 3, 4, 3).setBackgroundColor('#333c57');
-      (ui[ui.length - 1] as Phaser.GameObjects.Text).setPadding(4, 3, 4, 3).setBackgroundColor('#333c57').setColor('#f4f4f4');
-    }
+    // "Vila" e "Jogar" lado a lado, como botões de verdade.
+    this.hint = fixed(new PixelButton(this, GAME_WIDTH - 10, GAME_HEIGHT - 24, t('map.playButton'), () => this.play(), { variant: 'primary', size: 10, anchor: [1, 0.5], minWidth: 78, padY: 5 }).setDepth(31));
+    fixed(new PixelButton(this, GAME_WIDTH - 98, GAME_HEIGHT - 24, t('map.backButton'), () => this.back(), { variant: 'secondary', size: 10, anchor: [1, 0.5], minWidth: 70, padY: 5 }).setDepth(31));
     // Barras e textos ficam parados enquanto o mapa rola.
     ui.forEach((o) => (o as unknown as Phaser.GameObjects.Components.ScrollFactor).setScrollFactor(0));
 
@@ -638,7 +627,7 @@ export class WorldMapScene extends Phaser.Scene {
     this.title.setText(t('map.world', { n: world.id, name: worldName(world.id, world.name).toUpperCase() }));
     if (!unlocked) {
       this.info.setText(`${t('map.level', { n: level.id, name: levelName(level) })}\n${t('map.locked')}`).setColor(hex(COLORS.gray));
-      this.hint.setText(t('map.lockedTag')).setColor(hex(COLORS.red));
+      this.hint.setLabel(t('map.lockedTag')).setVariant('danger');
       return;
     }
     const best = save.bestTimes[this.index];
@@ -646,7 +635,7 @@ export class WorldMapScene extends Phaser.Scene {
     if (level.ability) extras.push(t('map.orb', { name: abilityText(level.ability, 'name', ABILITIES[level.ability].name) }));
     if (level.boss) extras.push(t('map.boss'));
     this.info.setText(`${t('map.level', { n: level.id, name: levelName(level) })}\n${extras.join('  ·  ')}`).setColor(hex(COLORS.white));
-    this.hint.setText(tk('map.play')).setColor(hex(COLORS.lightGreen));
+    this.hint.setLabel(t('map.playButton')).setVariant('primary');
   }
 
   private play(): void {

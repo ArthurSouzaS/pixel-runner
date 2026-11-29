@@ -17,6 +17,7 @@ import { saveManager } from '../systems/saveManager';
 import { DialogueBox } from '../ui/DialogueBox';
 import { TouchControls } from '../ui/TouchControls';
 import { pixelText } from '../ui/text';
+import { PixelButton } from '../ui/Button';
 
 /** Largura do planeta em tiles. */
 const W = 44;
@@ -104,15 +105,11 @@ export class SecretPlanetScene extends Phaser.Scene {
     // Barra superior
     this.add.rectangle(0, 0, GAME_WIDTH, 20, COLORS.ink, 0.7).setOrigin(0).setScrollFactor(0).setDepth(100);
     pixelText(this, 8, 6, t('secret.title'), { size: 8, color: COLORS.yellow }).setScrollFactor(0).setDepth(101);
-    const touch = usingTouch();
-    const back = pixelText(this, GAME_WIDTH - 8, touch ? 3 : 6, t(touch ? 'secret.backTouch' : 'secret.backKey'), { size: 8, color: touch ? COLORS.white : COLORS.gray })
-      .setOrigin(1, 0)
+    new PixelButton(this, GAME_WIDTH - 6, 10, t('secret.backButton'), () => {
+      if (!this.dialogue.busy) this.leave();
+    }, { anchor: [1, 0.5], padY: 2 })
       .setScrollFactor(0)
       .setDepth(101);
-    if (touch) back.setPadding(4, 3, 4, 3).setBackgroundColor('#333c57');
-    back.setInteractive({ useHandCursor: true }).on('pointerdown', () => {
-      if (!this.dialogue.busy) this.leave();
-    });
 
     this.prompt = pixelText(this, 0, 0, '', { size: 8, color: COLORS.yellow }).setOrigin(0.5).setDepth(50).setVisible(false);
     this.prompt.setInteractive({ useHandCursor: true }).on('pointerdown', () => this.interact());

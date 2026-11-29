@@ -7,6 +7,7 @@ import { GAME_HEIGHT, GAME_WIDTH, CENTER_X } from '../gfx/textures';
 import { type ShopCategory, type TrailItem, catalog, findSkin, findTrail, isEquipped, isOwned } from '../logic/shop';
 import { saveManager } from '../systems/saveManager';
 import { pixelText } from '../ui/text';
+import { PixelButton } from '../ui/Button';
 import { skinName, trailName } from '../i18n/data';
 import { createMenuBackdrop } from './menuBackdrop';
 import { TrailFx } from '../gfx/trails';
@@ -70,8 +71,7 @@ export class ShopScene extends Phaser.Scene {
     kb?.on('keydown-ENTER', () => this.activate());
     kb?.on('keydown-SPACE', () => this.activate());
     kb?.on('keydown-ESC', () => this.scene.start(this.from));
-    const back = pixelText(this, GAME_WIDTH - 20, 46, t('common.backTag'), { size: 8, color: COLORS.gray }).setOrigin(1, 0).setInteractive({ useHandCursor: true });
-    back.on('pointerdown', () => this.scene.start(this.from));
+    new PixelButton(this, GAME_WIDTH - 12, 50, t('common.backButton'), () => this.scene.start(this.from), { anchor: [1, 0.5], padY: 3 });
 
     this.setCategory('skin');
   }

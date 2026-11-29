@@ -9,6 +9,7 @@ import type { GameMode } from '../input/controls';
 import { LEVELS } from '../levels';
 import { saveManager } from '../systems/saveManager';
 import { pixelText } from '../ui/text';
+import { PixelButton } from '../ui/Button';
 import { levelName } from '../i18n/data';
 import { createMenuBackdrop } from './menuBackdrop';
 
@@ -64,10 +65,7 @@ export class TwoPlayerScene extends Phaser.Scene {
     kb?.on('keydown-SPACE', () => this.start());
     kb?.on('keydown-ESC', () => this.scene.start('Modes'));
     // Voltar tocável (no celular não há Esc).
-    pixelText(this, GAME_WIDTH - 12, 8, t('common.backTag'), { size: 8, color: COLORS.gray })
-      .setOrigin(1, 0)
-      .setInteractive({ useHandCursor: true })
-      .on('pointerdown', () => this.scene.start('Modes'));
+    new PixelButton(this, GAME_WIDTH - 10, 11, t('common.backButton'), () => this.scene.start('Modes'), { anchor: [1, 0.5], padY: 3 });
 
     this.modeText.setInteractive({ useHandCursor: true }).on('pointerdown', () => {
       this.row = 0;

@@ -17,6 +17,7 @@ import { findSkin as skinById } from '../logic/shop';
 import { saveManager } from '../systems/saveManager';
 import { DialogueBox } from '../ui/DialogueBox';
 import { pixelText } from '../ui/text';
+import { PixelButton } from '../ui/Button';
 import { TouchControls } from '../ui/TouchControls';
 
 /** Largura da vila em tiles (cresceu para caber o portal do Mundo 4). */
@@ -179,15 +180,11 @@ export class HubScene extends Phaser.Scene {
     this.add.image(GAME_WIDTH - 130, 10, 'coin', 0).setScrollFactor(0).setDepth(101);
     pixelText(this, GAME_WIDTH - 122, 6, String(save.wallet), { size: 8, color: COLORS.yellow }).setScrollFactor(0).setDepth(101);
     // No celular não há Esc: o rótulo vira um botão de toque para voltar ao menu.
-    const touch = usingTouch();
-    const menuLabel = pixelText(this, GAME_WIDTH - 8, touch ? 3 : 6, t(touch ? 'hub.menuTouch' : 'hub.menu'), { size: 8, color: touch ? COLORS.white : COLORS.gray })
-      .setOrigin(1, 0)
+    new PixelButton(this, GAME_WIDTH - 6, 10, t('hub.menuButton'), () => {
+      if (!this.dialogue.busy) this.leave('Menu');
+    }, { anchor: [1, 0.5], padY: 2 })
       .setScrollFactor(0)
       .setDepth(101);
-    if (touch) menuLabel.setPadding(4, 3, 4, 3).setBackgroundColor('#333c57');
-    menuLabel.setInteractive({ useHandCursor: true }).on('pointerdown', () => {
-      if (!this.dialogue.busy) this.leave('Menu');
-    });
     this.prompt = pixelText(this, 0, 0, '', { size: 8, color: COLORS.yellow }).setOrigin(0.5).setDepth(50).setVisible(false);
     this.prompt.setInteractive({ useHandCursor: true }).on('pointerdown', () => this.interact());
 

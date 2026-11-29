@@ -16,6 +16,8 @@ export interface MenuItem {
 export class MenuList {
   private texts: Phaser.GameObjects.Text[] = [];
   private cursor: Phaser.GameObjects.Text;
+  /** Fundo de botão atrás da opção escolhida. */
+  private highlight: Phaser.GameObjects.Graphics;
   private index = 0;
   private active = true;
   private readonly keyHandlers: [string, () => void][];
@@ -29,6 +31,7 @@ export class MenuList {
     spacing = 18,
     size = 10,
   ) {
+    this.highlight = scene.add.graphics();
     items.forEach((item, i) => {
       const text = pixelText(scene, x, y + i * spacing, this.labelOf(item), { size }).setOrigin(0.5);
       text.setInteractive({ useHandCursor: true });
@@ -77,6 +80,7 @@ export class MenuList {
     for (const [event, fn] of this.keyHandlers) this.kb?.off(event, fn);
     this.texts.forEach((t) => t.destroy());
     this.cursor.destroy();
+    this.highlight.destroy();
     this.active = false;
   }
 
@@ -84,6 +88,7 @@ export class MenuList {
     this.active = active;
     this.texts.forEach((t) => t.setVisible(active));
     this.cursor.setVisible(active);
+    this.highlight.setVisible(active);
   }
 
   move(dir: number): void {
@@ -119,5 +124,18 @@ export class MenuList {
     });
     const current = this.texts[this.index];
     this.cursor.setPosition(current.x - current.width / 2 - 10, current.y);
+    // Fundo de botão (contorno escuro, face e brilho em cima) atrás da opção escolhida.
+    const w = Math.ceil(current.width) + 34;
+    const h = Math.ceil(current.height) + 4;
+    const bx = Math.round(current.x - w / 2);
+    const by = Math.round(current.y - h / 2);
+    // Mesma camada do texto, mas criado antes dele: fica atrás do texto e na frente do fundo.
+    const g = this.highlight.setDepth(current.depth);
+    g.clear();
+    g.fillStyle(0x000000, 0.3).fillRect(bx + 1, by + 2, w, h);
+    g.fillStyle(0x1a1c2c, 0.95).fillRect(bx + 1, by, w - 2, h).fillRect(bx, by + 1, w, h - 2);
+    g.fillStyle(0x333c57, 0.95).fillRect(bx + 1, by + 1, w - 2, h - 2);
+    g.fillStyle(0xffcd75, 0.9).fillRect(bx + 2, by + 1, w - 4, 1);
+    g.fillStyle(0x1a1c2c).fillRect(bx + 2, by + h - 2, w - 4, 1);
   }
 }
