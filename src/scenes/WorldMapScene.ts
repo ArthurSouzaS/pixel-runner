@@ -60,6 +60,9 @@ export class WorldMapScene extends Phaser.Scene {
   private hint!: Phaser.GameObjects.Text;
   private starting = false;
   private selRing!: Phaser.GameObjects.Arc;
+  /** Arraste do mapa com o dedo ou o mouse (para ver os outros mundos sem escolher fase). */
+  private drag: { x: number; scroll: number } | null = null;
+  private dragged = false;
 
   constructor() {
     super('WorldMap');
@@ -91,6 +94,9 @@ export class WorldMapScene extends Phaser.Scene {
     this.pix.play(`${key}-idle`);
     this.cameras.main.setBounds(0, 0, MAP_W, GAME_HEIGHT);
     this.cameras.main.setScroll(this.cameraXFor(NODES[this.index].x), 0);
+    this.drag = null;
+    this.dragged = false;
+    this.setupDrag();
     const ui: Phaser.GameObjects.GameObject[] = [];
     const fixed = <T extends Phaser.GameObjects.GameObject>(o: T): T => {
       ui.push(o);
@@ -447,7 +453,9 @@ export class WorldMapScene extends Phaser.Scene {
     g.lineStyle(1, 0xffcd75).strokeEllipse(0, 0, 30, 8);
     planet.add(g);
     planet.setSize(34, 24).setInteractive();
-    planet.on('pointerdown', () => this.openSecret(planet));
+    planet.on('pointerup', () => {
+      if (!this.dragged) this.openSecret(planet);
+    });
   }
 
   private openSecret(planet: Phaser.GameObjects.Container): void {
@@ -466,6 +474,30 @@ export class WorldMapScene extends Phaser.Scene {
     this.time.delayedCall(450, () => {
       this.cameras.main.fadeOut(400, 255, 255, 255);
       this.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => this.scene.start('SecretPlanet'));
+    });
+  }
+
+  /** Arrastar para os lados (fora das barras de cima e de baixo) rola o mapa. */
+  private setupDrag(): void {
+    const cam = this.cameras.main;
+    this.input.on('pointerdown', (p: Phaser.Input.Pointer) => {
+      this.dragged = false;
+      if (p.y < 20 || p.y > GAME_HEIGHT - 48) return;
+      this.drag = { x: p.x, scroll: cam.scrollX };
+    });
+    this.input.on('pointermove', (p: Phaser.Input.Pointer) => {
+      if (!this.drag || !p.isDown) return;
+      const dx = p.x - this.drag.x;
+      // Um pequeno tremor do dedo não conta como arraste (senão tocar na fase falharia).
+      if (!this.dragged && Math.abs(dx) < 6) return;
+      if (!this.dragged) this.tweens.killTweensOf(cam);
+      this.dragged = true;
+      cam.scrollX = Phaser.Math.Clamp(this.drag.scroll - dx, 0, Math.max(0, MAP_W - GAME_WIDTH));
+    });
+    this.input.on('pointerup', () => {
+      this.drag = null;
+      // O "pointerup" das fases roda antes: só depois esquecemos que houve arraste.
+      this.time.delayedCall(0, () => (this.dragged = false));
     });
   }
 
@@ -506,7 +538,9 @@ export class WorldMapScene extends Phaser.Scene {
     // Rosto do chefe desenhado no tamanho certo (encolher o sprite grande deixava ele borrado).
     if (boss && unlocked) c.add(this.add.image(0, -r - 8, `boss-icon-${LEVELS[i].boss}`));
     c.setSize(r * 2 + 10, r * 2 + 10).setInteractive({ useHandCursor: true });
-    c.on('pointerdown', () => {
+    // Solta o dedo/mouse em cima da fase para escolher (se não foi um arraste do mapa).
+    c.on('pointerup', () => {
+      if (this.dragged) return;
       if (this.index === i) this.play();
       else this.select(i);
     });

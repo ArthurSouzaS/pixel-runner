@@ -123,7 +123,7 @@ export class ShopScene extends Phaser.Scene {
       } else {
         sfx.play('hurt');
         this.cameras.main.shake(150, 0.006);
-        this.infoText.setText(result === 'exclusive' ? this.exclusiveText(item as { boss?: string }) : t('shop.noFunds')).setColor(hex(COLORS.red));
+        this.infoText.setText(result === 'exclusive' ? this.exclusiveText(item as { boss?: string; id?: string }) : t('shop.noFunds')).setColor(hex(COLORS.red));
         return;
       }
     }
@@ -160,15 +160,16 @@ export class ShopScene extends Phaser.Scene {
             ? t('shop.isEquipped')
             : tk('shop.equip')
           : (selected as { exclusive?: boolean }).exclusive
-            ? this.exclusiveText(selected as { boss?: string })
+            ? this.exclusiveText(selected as { boss?: string; id?: string })
             : t('shop.cost', { n: selected.price }),
       )
       .setColor(hex(owned || save.wallet >= selected.price ? COLORS.cyan : COLORS.red));
   }
 
   /** Como ganhar um item que não é vendido: missão ou chefe secreto. */
-  private exclusiveText(item: { boss?: string }): string {
-    return item.boss ? t('shop.bossReward', { name: tOr(`boss.${item.boss}`, item.boss) }) : t('shop.missionReward');
+  private exclusiveText(item: { boss?: string; id?: string }): string {
+    // Skins de chefe secreto: só uma pista misteriosa (não entrega onde conseguir).
+    return item.boss ? tOr(`shop.secret.${item.id}`, t('shop.secretHint')) : t('shop.missionReward');
   }
 
   private setTrail(trail: TrailItem): void {
