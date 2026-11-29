@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { addBackButton } from '../ui/Button';
 import { sfx } from '../audio/Sfx';
 import { COLORS, hex } from '../gfx/palette';
 import { GAME_HEIGHT, GAME_WIDTH, CENTER_X } from '../gfx/textures';
@@ -28,6 +29,7 @@ export class RemapScene extends Phaser.Scene {
     this.waiting = null;
     this.add.rectangle(0, 0, GAME_WIDTH, GAME_HEIGHT, COLORS.ink).setOrigin(0);
     pixelText(this, GAME_WIDTH / 2, 16, t('remap.title'), { size: 14, color: COLORS.yellow }).setOrigin(0.5);
+    addBackButton(this, () => this.leave());
     const access = () => saveManager.get().access;
     this.items = [
       ...ACTIONS.map((action) => ({
@@ -45,7 +47,6 @@ export class RemapScene extends Phaser.Scene {
           sfx.play('confirm');
         },
       },
-      { label: () => t('common.back'), activate: () => this.leave() },
     ];
     this.texts = this.items.map((item, i) => {
       const txt = pixelText(this, CENTER_X + 40, 36 + i * 16, '', { size: 8 }).setInteractive({ useHandCursor: true });

@@ -7,7 +7,7 @@ import { createRun, formatTimePrecise } from '../logic/score';
 import { saveManager } from '../systems/saveManager';
 import { MenuList } from '../ui/MenuList';
 import { pixelText } from '../ui/text';
-import { drawPanel } from '../ui/Button';
+import { addBackButton, drawPanel } from '../ui/Button';
 import { createMenuBackdrop } from './menuBackdrop';
 
 export interface DailySceneData {
@@ -67,8 +67,8 @@ export class DailyScene extends Phaser.Scene {
           if (name) saveManager.setPlayerName(name);
         },
       },
-      { label: t('common.back'), action: () => this.scene.start('Modes') },
     ], 17, 8);
+    addBackButton(this, () => this.scene.start('Modes'));
     this.input.keyboard?.on('keydown-ESC', () => this.scene.start('Modes'));
   }
 

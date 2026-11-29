@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { addBackButton } from '../ui/Button';
 import { COLORS } from '../gfx/palette';
 import { GAME_HEIGHT, GAME_WIDTH } from '../gfx/textures';
 import { t } from '../i18n';
@@ -29,7 +30,6 @@ export class ModesScene extends Phaser.Scene {
     ];
     const list = new MenuList(this, cx, 80, [
       ...items.map((it) => ({ label: t(`modes.${it.key}`), action: () => this.scene.start(it.scene) })),
-      { label: t('common.back'), action: () => this.scene.start('Menu') },
     ], 22, 10);
     const texts = list.getTexts();
     // "Voltar" um pouco separado dos modos.
@@ -40,6 +40,7 @@ export class ModesScene extends Phaser.Scene {
       desc.setText(items[idx] ? t(`modes.${items[idx].key}.desc`) : '');
     });
     desc.setText(t(`modes.${items[0].key}.desc`));
+    addBackButton(this, () => this.scene.start('Menu'));
     this.input.keyboard?.on('keydown-ESC', () => this.scene.start('Menu'));
   }
 

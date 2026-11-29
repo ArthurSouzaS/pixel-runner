@@ -2,6 +2,7 @@
  * Opções de acessibilidade. Módulo puro (sem Phaser), coberto por testes.
  */
 import { tOr } from '../i18n';
+import { type PerfMode, sanitizePerfMode } from './performance';
 import { type TouchLayout, defaultTouchLayout, sanitizeTouchLayout } from './touchLayout';
 
 export type ColorblindMode = 'off' | 'protanopia' | 'deuteranopia' | 'tritanopia';
@@ -45,6 +46,8 @@ export interface AccessSettings {
   touchStick: boolean;
   /** Vibração do controle (gamepad) ao levar dano e acertar chefes. */
   rumble: boolean;
+  /** Desempenho: automático, leve ou bonito. */
+  perf: PerfMode;
 }
 
 export function defaultAccess(): AccessSettings {
@@ -59,6 +62,7 @@ export function defaultAccess(): AccessSettings {
     touch: defaultTouchLayout(),
     touchStick: false,
     rumble: true,
+    perf: 'auto',
   };
 }
 
@@ -142,6 +146,7 @@ export function sanitizeAccess(raw: unknown): AccessSettings {
     touch: sanitizeTouchLayout(d.touch),
     touchStick: d.touchStick === true,
     rumble: d.rumble !== false,
+    perf: sanitizePerfMode(d.perf),
   };
 }
 

@@ -7,7 +7,7 @@ import { GAME_HEIGHT, GAME_WIDTH, CENTER_X } from '../gfx/textures';
 import { type ShopCategory, type TrailItem, catalog, findSkin, findTrail, isEquipped, isOwned } from '../logic/shop';
 import { saveManager } from '../systems/saveManager';
 import { pixelText } from '../ui/text';
-import { PixelButton } from '../ui/Button';
+import { PixelButton, addBackButton } from '../ui/Button';
 import { skinName, trailName } from '../i18n/data';
 import { createMenuBackdrop } from './menuBackdrop';
 import { TrailFx } from '../gfx/trails';
@@ -29,6 +29,7 @@ export class ShopScene extends Phaser.Scene {
   private infoText!: Phaser.GameObjects.Text;
   /** Botão de ação da vitrine: comprar, equipar ou o estado do item. */
   private actionBtn!: PixelButton;
+  private coinIcon!: Phaser.GameObjects.Image;
 
   constructor() {
     super('Shop');
@@ -44,8 +45,10 @@ export class ShopScene extends Phaser.Scene {
     this.trail = null;
     this.add.rectangle(0, 0, GAME_WIDTH, GAME_HEIGHT, COLORS.ink, 0.6).setOrigin(0);
     pixelText(this, 20, 14, t('shop.title'), { size: 16, color: COLORS.yellow });
-    this.add.image(GAME_WIDTH - 110, 22, 'coin', 0);
-    this.walletText = pixelText(this, GAME_WIDTH - 98, 16, '', { size: 10, color: COLORS.yellow });
+    // Topo direito: moedas e "< Voltar" lado a lado, acima da vitrine (antes o botão cobria o quadro).
+    const back = addBackButton(this, () => this.scene.start(this.from), 18);
+    this.walletText = pixelText(this, GAME_WIDTH - 10 - back.buttonWidth - 14, 18, '', { size: 10, color: COLORS.yellow }).setOrigin(1, 0.5);
+    this.coinIcon = this.add.image(0, 18, 'coin', 0);
 
     (['skin', 'trail'] as ShopCategory[]).forEach((cat, i) => {
       const tab = pixelText(this, CENTER_X + 30 + i * 100, 46, cat === 'skin' ? t('shop.skins') : t('shop.trails'), { size: 8 }).setInteractive({ useHandCursor: true });
@@ -60,7 +63,11 @@ export class ShopScene extends Phaser.Scene {
     this.tweens.add({ targets: this.preview, y: PREVIEW_Y - 22, duration: 260, ease: 'Quad.easeOut', yoyo: true, repeat: -1, repeatDelay: 700 });
     this.tweens.add({ targets: this.preview, x: { from: CENTER_X + 290, to: CENTER_X + 390 }, duration: 1600, yoyo: true, repeat: -1, ease: 'Sine.easeInOut', onYoyo: () => this.preview.setFlipX(true), onRepeat: () => this.preview.setFlipX(false) });
     // Comprar/equipar com um toque só (antes era preciso tocar duas vezes no item).
-    this.actionBtn = new PixelButton(this, CENTER_X + 340, 194, '', () => this.activate(), { variant: 'primary', minWidth: 120, padY: 3 }).setDepth(6);
+    this.actionBtn = new PixelButton(this, CENTER_X + 340, 194, '', () => this.activate(), { variant: 'primary', padY: 3 }).setDepth(6);
+    // Mesmo tamanho para todos os rótulos (comprar/equipar/bloqueado...): mede o mais largo.
+    const maxPrice = Math.max(...(['skin', 'trail'] as ShopCategory[]).flatMap((c) => catalog(c).map((i) => i.price)));
+    const labels = [t('shop.btn.buy', { n: maxPrice }), t('shop.btn.equip'), t('shop.btn.equipped'), t('shop.btn.locked'), t('shop.btn.short', { n: maxPrice })];
+    this.actionBtn.setMinWidth(Math.max(...labels.map((l) => this.actionBtn.setLabel(l).buttonWidth)));
     this.infoText = pixelText(this, CENTER_X + 340, 212, '', { size: 8, align: 'center', color: COLORS.cyan, wrap: 196 }).setOrigin(0.5, 0);
 
     pixelText(this, GAME_WIDTH / 2, GAME_HEIGHT - 12, tk('shop.hint'), { size: 8, color: COLORS.gray }).setOrigin(0.5);
@@ -75,7 +82,6 @@ export class ShopScene extends Phaser.Scene {
     kb?.on('keydown-ENTER', () => this.activate());
     kb?.on('keydown-SPACE', () => this.activate());
     kb?.on('keydown-ESC', () => this.scene.start(this.from));
-    new PixelButton(this, GAME_WIDTH - 12, 50, t('common.backButton'), () => this.scene.start(this.from), { anchor: [1, 0.5], padY: 3 });
 
     this.setCategory('skin');
   }
@@ -137,6 +143,7 @@ export class ShopScene extends Phaser.Scene {
   private refresh(): void {
     const save = saveManager.get();
     this.walletText.setText(String(save.wallet));
+    this.coinIcon.setX(this.walletText.x - this.walletText.width - 10);
     const items = catalog(this.category);
     items.forEach((item, i) => {
       const owned = isOwned(save, this.category, item.id);

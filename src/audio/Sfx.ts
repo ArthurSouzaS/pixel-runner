@@ -233,6 +233,8 @@ class SoundEngine {
   private mood: MusicMood = { ...DEFAULT_MOOD };
   private tempoBoost = 1;
   private muffled = false;
+  /** Modo leve: uma voz por nota, sem vibrato nem eco, sem a melodia dobrada. */
+  private light = false;
   private ducked = false;
 
   private songKey: string | null = null;
@@ -539,6 +541,10 @@ class SoundEngine {
     if (rising && mood.intensity === 3 && this.ctx && !this.muted) this.crash(0.02, 1);
   }
 
+  setLight(light: boolean): void {
+    this.light = light;
+  }
+
   /** Acelera a música (chefe perdendo vida). 1 = andamento original. */
   setMusicTempo(mult: number): void {
     this.tempoBoost = Math.max(0.5, Math.min(1.3, mult));
@@ -621,12 +627,13 @@ class SoundEngine {
     const leadVol = song.leadVolume ?? 0.16;
     switch (e.voice) {
       case 'lead':
-        this.voice(e.notes[0], dur * 0.88, song.leadWave ?? 'square', leadVol * e.gain, delay, this.leadBus ?? out, true);
+        this.voice(e.notes[0], dur * 0.88, song.leadWave ?? 'square', leadVol * e.gain, delay, this.light ? out : (this.leadBus ?? out), true);
         break;
       case 'harmony':
-        this.voice(e.notes[0], dur * 0.85, 'triangle', Math.min(0.2, leadVol * 1.1) * e.gain, delay, this.leadBus ?? out, false);
+        this.voice(e.notes[0], dur * 0.85, 'triangle', Math.min(0.2, leadVol * 1.1) * e.gain, delay, this.light ? out : (this.leadBus ?? out), false);
         break;
       case 'double':
+        if (this.light) break;
         this.voice(e.notes[0], dur * 0.8, 'square', leadVol * 0.35 * e.gain, delay, this.leadBus ?? out, true);
         break;
       case 'bass': {
@@ -677,7 +684,7 @@ class SoundEngine {
     gain.connect(dest);
     let lfo: OscillatorNode | null = null;
     let depth: GainNode | null = null;
-    if (vibrato && duration > 0.32) {
+    if (vibrato && duration > 0.32 && !this.light) {
       lfo = this.ctx.createOscillator();
       lfo.frequency.value = 5.5;
       depth = this.ctx.createGain();
@@ -687,7 +694,8 @@ class SoundEngine {
       lfo.start(t);
       lfo.stop(t + duration + 0.02);
     }
-    for (const [detune, level] of [[-6, 1], [7, 0.45]] as const) {
+    // Modo leve: um oscilador só (no normal, dois levemente desafinados para soar mais cheio).
+    for (const [detune, level] of this.light ? ([[0, 1.2]] as const) : ([[-6, 1], [7, 0.45]] as const)) {
       const osc = this.ctx.createOscillator();
       osc.type = type;
       osc.frequency.setValueAtTime(freq, t);
@@ -722,7 +730,7 @@ class SoundEngine {
     osc.connect(gain);
     osc2.connect(g2).connect(gain);
     gain.connect(this.layerGain);
-    for (const o of [osc, osc2]) {
+    for (const o of this.light ? [osc] : [osc, osc2]) {
       o.start(t);
       o.stop(t + duration + 0.02);
     }

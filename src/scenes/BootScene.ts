@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { takeResumeScene } from '../systems/performance';
 import { createSpriteTextures } from '../gfx/textures';
 
 /** Gera todas as texturas e animações a partir do código e segue para o menu. */
@@ -12,7 +13,10 @@ export class BootScene extends Phaser.Scene {
     this.createAnimations();
     this.scene.launch('Toast');
     // Dica rápida (tela cheia no PC, instalar atalho no celular); some sozinha ou pula direto ao menu.
-    this.scene.start('StartTip');
+    // Voltando de um recarregamento (troca de resolução nas Opções): direto para lá.
+    const resume = takeResumeScene();
+    if (resume) this.scene.start(resume);
+    else this.scene.start('StartTip');
   }
 
   private createAnimations(): void {

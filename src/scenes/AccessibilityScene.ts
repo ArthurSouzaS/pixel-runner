@@ -9,6 +9,8 @@ import { saveManager } from '../systems/saveManager';
 import { pixelText } from '../ui/text';
 import { createMenuBackdrop } from './menuBackdrop';
 import { addPadNotice } from '../ui/padNotice';
+import { addBackButton } from '../ui/Button';
+import { usingTouch } from '../input/touchState';
 
 interface Row {
   label: () => string;
@@ -52,10 +54,9 @@ export class AccessibilityScene extends Phaser.Scene {
       { desc: 'access.desc.remap', label: () => t('access.remap'), change: () => this.scene.start('Remap') },
       { desc: 'access.desc.touch', label: () => t('access.touch'), change: () => this.scene.start('TouchLayout') },
       { desc: 'access.desc.rumble', label: () => t('access.rumble', { state: onOff(a().rumble) }), change: () => saveManager.setAccess({ rumble: !a().rumble }) },
-      { label: () => t('common.back'), change: () => this.scene.start('Options') },
     ];
     this.texts = this.rows.map((row, i) => {
-      const txt = pixelText(this, GAME_WIDTH / 2, 40 + i * 16, '', { size: 10 }).setOrigin(0.5).setInteractive({ useHandCursor: true });
+      const txt = pixelText(this, GAME_WIDTH / 2, 48 + i * 18, '', { size: 10 }).setOrigin(0.5).setInteractive({ useHandCursor: true });
       txt.on('pointerdown', (p: Phaser.Input.Pointer) => {
         this.index = i;
         row.change(screenPoint(p).x < txt.x ? -1 : 1);
@@ -63,11 +64,9 @@ export class AccessibilityScene extends Phaser.Scene {
       });
       return txt;
     });
-    // Amostra de cores para conferir o filtro de daltonismo.
-    const swatch = [0xb13e53, 0xef7d57, 0xffcd75, 0x38b764, 0x41a6f6, 0x5d275d];
-    swatch.forEach((c, i) => this.add.rectangle(GAME_WIDTH / 2 - 75 + i * 30, 186, 24, 10, c).setStrokeStyle(1, COLORS.white));
+    addBackButton(this, () => this.scene.start('Options'));
     // Explicação da opção escolhida (nomes curtos sozinhos não dizem tudo).
-    this.preview = pixelText(this, GAME_WIDTH / 2, 210, '', { size: 8, color: COLORS.cyan, scalable: true, align: 'center', wrap: GAME_WIDTH - 40 }).setOrigin(0.5);
+    this.preview = pixelText(this, GAME_WIDTH / 2, 205, '', { size: 8, color: COLORS.cyan, scalable: true, align: 'center', wrap: GAME_WIDTH - 40 }).setOrigin(0.5);
     pixelText(this, GAME_WIDTH / 2, GAME_HEIGHT - 28, tk('access.hint'), { size: 8, color: COLORS.gray }).setOrigin(0.5);
     addPadNotice(this, undefined, () => this.scene.start('Gamepad', { back: 'Accessibility' }));
 
@@ -97,7 +96,8 @@ export class AccessibilityScene extends Phaser.Scene {
   }
 
   private refresh(): void {
-    this.texts.forEach((txt, i) => txt.setText(this.rows[i].label()).setColor(hex(i === this.index ? COLORS.yellow : COLORS.white)));
+    const touch = usingTouch();
+    this.texts.forEach((txt, i) => txt.setText(this.rows[i].label()).setColor(hex(i === this.index && !touch ? COLORS.yellow : COLORS.white)));
     const desc = this.rows[this.index].desc;
     this.preview.setText(desc ? t(desc) : '');
   }

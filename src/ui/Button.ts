@@ -1,4 +1,6 @@
 import Phaser from 'phaser';
+import { t } from '../i18n';
+import { GAME_WIDTH } from '../gfx/textures';
 import { sfx } from '../audio/Sfx';
 import { COLORS } from '../gfx/palette';
 import { pixelText } from './text';
@@ -148,4 +150,12 @@ export class PixelButton extends Phaser.GameObjects.Container {
 export function drawPanel(g: Phaser.GameObjects.Graphics, x: number, y: number, w: number, h: number, fill: number, fillAlpha: number, border: number, borderW = 1, borderAlpha = 1): void {
   g.fillStyle(border, borderAlpha).fillRect(x, y, w, borderW).fillRect(x, y + h - borderW, w, borderW).fillRect(x, y + borderW, borderW, h - borderW * 2).fillRect(x + w - borderW, y + borderW, borderW, h - borderW * 2);
   g.fillStyle(fill, fillAlpha).fillRect(x + borderW, y + borderW, w - borderW * 2, h - borderW * 2);
+}
+
+/**
+ * Botão "< Voltar" no canto superior direito (mesmo lugar em todas as telas de menu,
+ * em vez de um "Voltar" no meio da lista).
+ */
+export function addBackButton(scene: Phaser.Scene, onBack: () => void, y = 16): PixelButton {
+  return new PixelButton(scene, GAME_WIDTH - 10, y, t('common.backButton'), onBack, { anchor: [1, 0.5], padY: 3 }).setDepth(30);
 }

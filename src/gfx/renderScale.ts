@@ -13,11 +13,21 @@ import Phaser from 'phaser';
  * o centro da visão, o seguir e os limites pensando em origem no meio, então essas três
  * contas são trocadas por versões que valem para qualquer origem.
  */
-export const RENDER_SCALE = 2;
+let currentScale = 2;
+
+/** Resolução de desenho atual (2 = textos nítidos; 1 no modo leve). */
+export function renderScale(): number {
+  return currentScale;
+}
+
+/** Define a resolução antes de criar o jogo. */
+export function setRenderScale(scale: number): void {
+  currentScale = scale;
+}
 
 /** Converte coordenadas do ponteiro (pixels do canvas) para pixels lógicos da tela. */
 export function screenPoint(pointer: { x: number; y: number }): { x: number; y: number } {
-  return { x: pointer.x / RENDER_SCALE, y: pointer.y / RENDER_SCALE };
+  return { x: pointer.x / currentScale, y: pointer.y / currentScale };
 }
 
 type Cam = Phaser.Cameras.Scene2D.Camera & {
@@ -43,7 +53,7 @@ export function installRenderScale(): void {
   const add = ManagerProto.add;
   ManagerProto.add = function (this: unknown, ...args: unknown[]) {
     const cam = add.apply(this, args);
-    cam.setOrigin(0, 0).setZoom(RENDER_SCALE);
+    cam.setOrigin(0, 0).setZoom(currentScale);
     return cam;
   };
 

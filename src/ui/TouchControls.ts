@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { RENDER_SCALE, screenPoint } from '../gfx/renderScale';
+import { renderScale, screenPoint } from '../gfx/renderScale';
 import { sfx } from '../audio/Sfx';
 import { COLORS } from '../gfx/palette';
 import { type TouchState, onTouchModeChange, touchStates, usingTouch } from '../input/touchState';
@@ -186,7 +186,7 @@ export class TouchControls {
       if (!pointer) {
         s.pointerId = null;
         // Um dedo que encosta perto do joystick passa a controlá-lo.
-        pointer = pointers.find((p) => !captured.has(p.id) && Phaser.Math.Distance.Between(p.downX / RENDER_SCALE, p.downY / RENDER_SCALE, s.x, s.y) < s.r * 1.4);
+        pointer = pointers.find((p) => !captured.has(p.id) && Phaser.Math.Distance.Between(p.downX / renderScale(), p.downY / renderScale(), s.x, s.y) < s.r * 1.4);
         if (pointer) {
           s.pointerId = pointer.id;
           sfx.unlock();

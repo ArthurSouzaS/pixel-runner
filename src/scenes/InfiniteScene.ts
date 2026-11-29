@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { addBackButton } from '../ui/Button';
 import { COLORS } from '../gfx/palette';
 import { GAME_HEIGHT, GAME_WIDTH } from '../gfx/textures';
 import { t } from '../i18n';
@@ -37,7 +38,6 @@ export class InfiniteScene extends Phaser.Scene {
           if (seed) start(seed);
         },
       },
-      { label: t('common.back'), action: () => this.scene.start('Modes') },
     ]);
 
     pixelText(this, cx, 148, t('infinite.best'), { size: 8, color: COLORS.yellow }).setOrigin(0.5);
@@ -46,6 +46,7 @@ export class InfiniteScene extends Phaser.Scene {
     board.forEach((e, i) => {
       pixelText(this, cx, 166 + i * 16, `${i + 1}. ${t('infinite.rooms', { n: e.rooms })}  ${formatScore(e.score)}  ${e.seed}  ${e.date}`, { size: 8 }).setOrigin(0.5);
     });
+    addBackButton(this, () => this.scene.start('Modes'));
     this.input.keyboard?.on('keydown-ESC', () => this.scene.start('Modes'));
   }
 

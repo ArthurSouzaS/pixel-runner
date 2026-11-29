@@ -5,7 +5,7 @@ import { GAME_HEIGHT, GAME_WIDTH } from '../gfx/textures';
 import { t } from '../i18n';
 import { gamepads } from '../input/gamepad';
 import { type PadStatus, padStatus } from '../logic/padStatus';
-import { PixelButton, drawPanel } from '../ui/Button';
+import { PixelButton, addBackButton, drawPanel } from '../ui/Button';
 import { pixelText } from '../ui/text';
 import { createMenuBackdrop } from './menuBackdrop';
 
@@ -104,12 +104,12 @@ export class GamepadScene extends Phaser.Scene {
     this.badgeX = left + 222;
 
     // Botões de baixo.
-    new PixelButton(this, cx - 112, 210, t('common.back'), () => this.leave(), { anchor: [0.5, 0.5], minWidth: 96 });
-    this.rumbleBtn = new PixelButton(this, cx, 210, t('padscreen.rumble'), () => {
+    addBackButton(this, () => this.leave());
+    this.rumbleBtn = new PixelButton(this, cx - 56, 210, t('padscreen.rumble'), () => {
       gamepads.rumble(0.8, 400);
       sfx.play('clank');
     }, { variant: 'accent', minWidth: 96 });
-    new PixelButton(this, cx + 112, 210, t('padscreen.remap'), () => this.scene.start('Remap'), { minWidth: 96 });
+    new PixelButton(this, cx + 56, 210, t('padscreen.remap'), () => this.scene.start('Remap'), { minWidth: 96 });
     pixelText(this, cx, GAME_HEIGHT - 24, t('padscreen.hint'), { size: 8, color: COLORS.gray, align: 'center' }).setOrigin(0.5);
     this.holdBar = this.add.rectangle(cx - 60, GAME_HEIGHT - 12, 120, 3, COLORS.yellow).setOrigin(0, 0.5).setScale(0, 1);
 

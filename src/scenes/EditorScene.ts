@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { RENDER_SCALE, screenPoint } from '../gfx/renderScale';
+import { renderScale, screenPoint } from '../gfx/renderScale';
 import { t, tk } from '../i18n';
 import { sfx } from '../audio/Sfx';
 import { COLORS } from '../gfx/palette';
@@ -116,8 +116,8 @@ export class EditorScene extends Phaser.Scene {
 
     // Câmera principal = mapa (com zoom); câmera de UI fixa por cima.
     const cam = this.cameras.main;
-    cam.setViewport(0, TOP * RENDER_SCALE, GAME_WIDTH * RENDER_SCALE, (GAME_HEIGHT - TOP - PALETTE_H) * RENDER_SCALE).setZoom(MAP_ZOOM * RENDER_SCALE).setBackgroundColor(0x1a1c2c);
-    this.uiCam = this.cameras.add(0, 0, GAME_WIDTH * RENDER_SCALE, GAME_HEIGHT * RENDER_SCALE, false, 'ui');
+    cam.setViewport(0, TOP * renderScale(), GAME_WIDTH * renderScale(), (GAME_HEIGHT - TOP - PALETTE_H) * renderScale()).setZoom(MAP_ZOOM * renderScale()).setBackgroundColor(0x1a1c2c);
+    this.uiCam = this.cameras.add(0, 0, GAME_WIDTH * renderScale(), GAME_HEIGHT * renderScale(), false, 'ui');
     this.uiLayer = this.add.layer().setDepth(100);
     cam.ignore(this.uiLayer);
 

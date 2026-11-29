@@ -1,6 +1,6 @@
 import '@fontsource/press-start-2p/latin.css';
 import Phaser from 'phaser';
-import { RENDER_SCALE, installRenderScale } from './gfx/renderScale';
+import { installRenderScale, renderScale } from './gfx/renderScale';
 
 installRenderScale();
 import { sfx } from './audio/Sfx';
@@ -39,6 +39,7 @@ import { GamepadScene } from './scenes/GamepadScene';
 import { gamepads } from './input/gamepad';
 import { installTouchModeDetection, touchState } from './input/touchState';
 import { saveManager } from './systems/saveManager';
+import { initPerformance } from './systems/performance';
 import { installAccessibility } from './systems/accessibility';
 import { enlargeTextHitAreas, textSettings } from './ui/text';
 import { setLang } from './i18n';
@@ -47,12 +48,17 @@ import { type BeforeInstallPromptEvent, installPrompt } from './systems/install'
 // Textos clicáveis com área de toque maior que as letras (alvos pequenos no celular).
 enlargeTextHitAreas();
 
+// Desempenho (resolução e modo leve) decidido antes de criar o jogo.
+initPerformance(saveManager.get().access.perf);
+
 const config: Phaser.Types.Core.GameConfig = {
   type: Phaser.AUTO,
   parent: 'game',
   // Canvas com o dobro de pixels (textos nítidos); o jogo continua em 480x270 lógicos.
-  width: GAME_WIDTH * RENDER_SCALE,
-  height: GAME_HEIGHT * RENDER_SCALE,
+  width: GAME_WIDTH * renderScale(),
+  height: GAME_HEIGHT * renderScale(),
+  // No máximo 60 quadros por segundo: telas de 90/120 Hz gastavam bateria à toa.
+  fps: { limit: 60 },
   backgroundColor: '#1a1c2c',
   pixelArt: true,
   roundPixels: true,

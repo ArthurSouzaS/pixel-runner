@@ -1,9 +1,10 @@
 import Phaser from 'phaser';
-import { RENDER_SCALE } from '../gfx/renderScale';
+import { renderScale } from '../gfx/renderScale';
 import { type Intensity, bossIntensity, bossTempo } from '../audio/arranger';
 import { sfx } from '../audio/Sfx';
 import { SHIELD_DROP_LIFETIME_MS, ShieldDropSchedule, shieldDropsEnabled } from '../logic/bossShieldDrop';
 import { drawPanel } from '../ui/Button';
+import { reportFps, resetFpsWatch } from '../systems/performance';
 import { COLORS } from '../gfx/palette';
 import { ensurePixSkin, ensurePlayer2Skin } from '../gfx/skins';
 import { findSkin, findTrail } from '../logic/shop';
@@ -220,6 +221,8 @@ export class LevelScene extends Phaser.Scene {
   /** Música dinâmica: tempo parado (para o clima "calmo") e checagem a cada 200 ms. */
   private idleMs = 0;
   private moodMs = 0;
+  /** Medição de quadros por segundo (modo automático de desempenho). */
+  private fpsMs = 0;
   private bossStage = 0;
   /** Orbes de energia da luta contra o chefe (se a fase tiver). */
   private bossAssist: BossAssistSchedule | null = null;
@@ -626,6 +629,8 @@ export class LevelScene extends Phaser.Scene {
       this.enemies.push(createEnemy(this, e.kind, c.x, c.y));
     }
     this.enemiesTotal = this.enemies.length;
+    this.fpsMs = 0;
+    resetFpsWatch();
 
     // Projéteis
     this.bullets = this.physics.add.group({ allowGravity: false });
@@ -1220,6 +1225,7 @@ export class LevelScene extends Phaser.Scene {
       this.trail.update({ x: p.x, y: p.y, visible: p.visible, dead: p.dead, onFloor: p.onGround, vx: b.velocity.x, vy: b.velocity.y * p.gravityDir, dashing: p.isDashing });
     }
     this.updateMusicMood(dt);
+    this.watchFps(delta);
     this.updateShieldDrop();
     if (this.talking && this.dialogue) {
       // Gamepad e botão A da tela também avançam a conversa.
@@ -1282,7 +1288,7 @@ export class LevelScene extends Phaser.Scene {
   private updateCamera(): void {
     const cam = this.cameras.main;
     if (this.mode === 'single' || this.finished) {
-      if (this.finished && cam.zoom !== RENDER_SCALE) cam.setZoom(Phaser.Math.Linear(cam.zoom / RENDER_SCALE, 1, 0.1) * RENDER_SCALE);
+      if (this.finished && cam.zoom !== renderScale()) cam.setZoom(Phaser.Math.Linear(cam.zoom / renderScale(), 1, 0.1) * renderScale());
       return;
     }
     const alive = this.alivePlayers().filter((p) => p.visible);
@@ -1296,11 +1302,11 @@ export class LevelScene extends Phaser.Scene {
     this.focus.setPosition((minX + maxX) / 2, (minY + maxY) / 2);
     const target = Phaser.Math.Clamp(Math.min(GAME_WIDTH / (maxX - minX + 140), GAME_HEIGHT / (maxY - minY + 110)), MIN_ZOOM, 1);
     // O zoom do código é "lógico" (1 = tela normal); a câmera tem a resolução de desenho a mais.
-    cam.setZoom(Phaser.Math.Linear(cam.zoom / RENDER_SCALE, target, 0.08) * RENDER_SCALE);
+    cam.setZoom(Phaser.Math.Linear(cam.zoom / renderScale(), target, 0.08) * renderScale());
     // Com zoom, a fase (baixa) fica alinhada à base da tela e o céu ocupa o espaço de cima.
     const worldW = this.parsed.width * TILE_SIZE;
     const worldH = this.parsed.height * TILE_SIZE;
-    const viewH = (GAME_HEIGHT * RENDER_SCALE) / cam.zoom;
+    const viewH = (GAME_HEIGHT * renderScale()) / cam.zoom;
     cam.setBounds(0, Math.min(0, worldH - viewH), worldW, Math.max(worldH, viewH));
 
     // Se um jogador ficar para trás além do zoom mínimo, ele é puxado para perto do outro.
@@ -1317,7 +1323,7 @@ export class LevelScene extends Phaser.Scene {
   private updateBackground(dt: number): void {
     const cam = this.cameras.main;
     // Mantém o fundo cobrindo a tela mesmo com zoom diferente de 1 (câmera com origem no canto).
-    this.bg.root.setScale(RENDER_SCALE / cam.zoom).setPosition(0, 0);
+    this.bg.root.setScale(renderScale() / cam.zoom).setPosition(0, 0);
     this.bg.far.tilePositionX = cam.scrollX * 0.15;
     this.bg.near.tilePositionX = cam.scrollX * 0.35;
     for (const [i, cloud] of this.bg.clouds.entries()) {
@@ -1865,6 +1871,21 @@ export class LevelScene extends Phaser.Scene {
 
   private clearBossShields(): void {
     for (const player of [...this.bossShields.keys()]) this.removeBossShield(player);
+  }
+
+  /**
+   * Desempenho automático: uma amostra de quadros por segundo a cada segundo de fase (depois
+   * dos 3 primeiros, quando as texturas já foram criadas). Se o jogo travar, liga o modo leve
+   * na hora e avisa o jogador.
+   */
+  private watchFps(delta: number): void {
+    this.fpsMs += delta;
+    if (this.fpsMs < 4000 || this.finished) return;
+    if (Math.floor(this.fpsMs / 1000) === Math.floor((this.fpsMs - delta) / 1000)) return;
+    if (reportFps(this.game.loop.actualFps)) {
+      const toast = this.scene.get('Toast') as { notify?: (title: string, text: string, icon?: string) => void } | null;
+      toast?.notify?.(t('perf.auto.title'), t('perf.auto.text'), 'star');
+    }
   }
 
   /**

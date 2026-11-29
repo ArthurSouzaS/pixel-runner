@@ -8,6 +8,9 @@ import { usingTouch } from '../input/touchState';
 import { type VolumeChannel, volumeBar } from '../logic/audioSettings';
 import { saveManager } from '../systems/saveManager';
 import { pixelText } from '../ui/text';
+import { addBackButton } from '../ui/Button';
+import { PERF_MODES } from '../logic/performance';
+import { perfMode, setPerfMode } from '../systems/performance';
 import { t, tk } from '../i18n';
 import { deviceKind, installPrompt, isStandalone, promptInstall } from '../systems/install';
 import { createMenuBackdrop } from './menuBackdrop';
@@ -51,6 +54,12 @@ export class OptionsScene extends Phaser.Scene {
       volumeRow('music', t('options.music')),
       volumeRow('sfx', t('options.sfx')),
       { label: () => t('common.sound', { state: sfx.isMuted() ? t('common.off') : t('common.on') }), activate: () => saveManager.toggleMute(), adjust: () => saveManager.toggleMute() },
+      {
+        // Desempenho: automático (decide pelo aparelho), leve (celulares simples) ou bonito.
+        label: () => t('options.perf', { mode: t(`options.perf.${perfMode()}`) }),
+        adjust: (dir) => this.cyclePerf(dir),
+        activate: () => this.cyclePerf(1),
+      },
       { label: () => t('options.access'), activate: () => this.scene.start('Accessibility') },
       // Instalar: o convite do navegador quando houver; senão, o passo a passo do aparelho.
       ...(!isStandalone() && (installPrompt.event || deviceKind() !== 'desktop')
@@ -58,7 +67,6 @@ export class OptionsScene extends Phaser.Scene {
         : []),
       { label: () => t('options.gamepad'), activate: () => this.scene.start('Gamepad', { back: 'Options' }) },
       { label: () => t('options.controls'), activate: () => this.toggleControls(true) },
-      { label: () => t('common.back'), activate: () => this.scene.start('Menu') },
     ];
     // Com mais opções (instalar atalho no celular) as linhas ficam um pouco mais juntas.
     const gap = this.rows.length > 8 ? 19 : 22;
@@ -72,6 +80,7 @@ export class OptionsScene extends Phaser.Scene {
       });
       return t;
     });
+    addBackButton(this, () => this.scene.start('Menu'));
     pixelText(this, GAME_WIDTH / 2, GAME_HEIGHT - 14, tk('options.hint'), { size: 8, color: COLORS.gray }).setOrigin(0.5);
     // Status do controle: os navegadores só mostram o controle ao jogo depois que um botão é apertado.
     this.padText = pixelText(this, GAME_WIDTH / 2, GAME_HEIGHT - 30, '', { size: 8, color: COLORS.lightGreen }).setOrigin(0.5);
@@ -118,8 +127,19 @@ export class OptionsScene extends Phaser.Scene {
     this.refresh();
   }
 
+  private cyclePerf(dir: 1 | -1): void {
+    const i = PERF_MODES.indexOf(perfMode());
+    const mode = PERF_MODES[Phaser.Math.Wrap(i + dir, 0, PERF_MODES.length)];
+    saveManager.setAccess({ perf: mode });
+    saveManager.flush();
+    setPerfMode(this.game, mode);
+    sfx.play('select');
+  }
+
   private refresh(): void {
-    this.texts.forEach((t, i) => t.setText(this.rows[i].label()).setColor(hex(i === this.index ? COLORS.yellow : COLORS.white)));
+    // No toque não há linha "escolhida" (tocar já ativa); o destaque é para teclado e controle.
+    const touch = usingTouch();
+    this.texts.forEach((t, i) => t.setText(this.rows[i].label()).setColor(hex(i === this.index && !touch ? COLORS.yellow : COLORS.white)));
   }
 
   private buildControlsPanel(): Phaser.GameObjects.Container {
