@@ -60,7 +60,8 @@ Todo o visual e o som são gerados por código, sem arquivos de imagem ou áudio
 - ✨ **Polimento visual**: telas de 2 jogadores e desafio diário refeitas, botão "Pular" nas cenas e textos sem sobreposição no PC e no celular.
 - ⭐ **Fase perfeita**: pegar todas as moedas ou derrotar todos os inimigos de uma fase dá **+1 vida** (para os dois no cooperativo), com um aviso curto no fim da fase.
 - 🛡️ **Escudo extra nas lutas de chefe** (secretos e a partir do Mundo 4): um tempo depois de perder o escudo, aparece outro no chão ou numa plataforma da arena. Ele some se não for pego e são no máximo 2 por luta.
-- 💡 **Dica ao abrir o jogo** (poucos segundos, some sozinha): no computador, sugere a **tela cheia** (um botão ou F11); no celular, sugere **instalar o atalho** na tela inicial, com o passo a passo do aparelho (Android/iPhone) e onde instalar depois (Opções > Instalar atalho).
+- 💡 **Dica ao abrir o jogo**: no computador sugere a **tela cheia** (um botão ou F11) e some sozinha em 4,5 s; no celular sugere **instalar o atalho** na tela inicial, com o passo a passo do aparelho, e fica até o jogador escolher instalar ou fechar. Só aparece na primeira vez, e depois fica em Opções > Instalar atalho. Em seguida, uma **abertura** desce do espaço estrelado pelo céu até o chão, o Pix cai no gramado e o menu aparece.
+- 📱 No celular, os menus não mostram mais o destaque de opção escolhida (tocar já abre a tela); ele continua com teclado, mouse e controle.
 - 🎮 **Tela de conexão do controle** (Opções > Conectar controle, ou tocando no aviso do menu): mostra se o navegador lê controles, espera a conexão com passo a passo, avisa quando conecta, desconecta ou falha (com dicas), lista os controles de cada jogador e testa cada botão, o analógico e a vibração num controle desenhado.
 
 ## Atualização: Fortaleza Mecânica

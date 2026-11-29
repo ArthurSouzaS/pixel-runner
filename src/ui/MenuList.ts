@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { sfx } from '../audio/Sfx';
 import { COLORS, hex } from '../gfx/palette';
+import { onTouchModeChange, usingTouch } from '../input/touchState';
 import { pixelText } from './text';
 
 export interface MenuItem {
@@ -20,6 +21,8 @@ export class MenuList {
   private highlight: Phaser.GameObjects.Graphics;
   private index = 0;
   private active = true;
+  /** Travada (ex.: durante a abertura do menu): não navega nem ativa. */
+  private locked = false;
   private readonly keyHandlers: [string, () => void][];
   private readonly kb: Phaser.Input.Keyboard.KeyboardPlugin | null;
 
@@ -56,6 +59,10 @@ export class MenuList {
       ['keydown-Z', () => this.activate()],
     ];
     for (const [event, fn] of this.keyHandlers) this.kb?.on(event, fn);
+    // No toque não há "opção escolhida" (tocar já abre a próxima tela): o destaque só aparece
+    // com teclado, controle ou mouse, e volta na hora se o jogador trocar para eles.
+    const off = onTouchModeChange(() => this.active && this.refresh());
+    scene.events.once(Phaser.Scenes.Events.SHUTDOWN, off);
     this.refresh();
   }
 
@@ -91,8 +98,12 @@ export class MenuList {
     this.highlight.setVisible(active);
   }
 
+  setLocked(locked: boolean): void {
+    this.locked = locked;
+  }
+
   move(dir: number): void {
-    if (!this.active) return;
+    if (!this.active || this.locked) return;
     let next = this.index;
     for (let n = 0; n < this.items.length; n++) {
       next = (next + dir + this.items.length) % this.items.length;
@@ -102,14 +113,14 @@ export class MenuList {
   }
 
   select(i: number, withSound: boolean): void {
-    if (!this.active || !this.isEnabled(i)) return;
+    if (!this.active || this.locked || !this.isEnabled(i)) return;
     if (i !== this.index && withSound) sfx.play('select');
     this.index = i;
     this.refresh();
   }
 
   activate(): void {
-    if (!this.active || !this.isEnabled(this.index)) return;
+    if (!this.active || this.locked || !this.isEnabled(this.index)) return;
     sfx.unlock();
     sfx.play('confirm');
     this.items[this.index].action();
@@ -117,11 +128,14 @@ export class MenuList {
   }
 
   refresh(): void {
+    const touch = usingTouch();
     this.texts.forEach((t, i) => {
       t.setText(this.labelOf(this.items[i]));
       const enabled = this.isEnabled(i);
-      t.setColor(hex(!enabled ? COLORS.darkGray : i === this.index ? COLORS.yellow : COLORS.white));
+      t.setColor(hex(!enabled ? COLORS.darkGray : i === this.index && !touch ? COLORS.yellow : COLORS.white));
     });
+    this.cursor.setVisible(this.active && !touch && !this.locked);
+    this.highlight.setVisible(this.active && !touch);
     const current = this.texts[this.index];
     this.cursor.setPosition(current.x - current.width / 2 - 10, current.y);
     // Fundo de botão (contorno escuro, face e brilho em cima) atrás da opção escolhida.

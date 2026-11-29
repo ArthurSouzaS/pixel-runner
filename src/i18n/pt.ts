@@ -255,6 +255,7 @@ export const pt: Dictionary = {
   "level.shieldDrop": "Escudo!",
   "level.shieldPicked": "Escudo de volta!",
   "level.bossBeaten": "Chefe vencido: {name}",
+  "tip.close": "Fechar",
   "secret.title": "PLANETA SECRETO",
   "secret.backKey": "Esc: mapa",
   "secret.backTouch": "Mapa",

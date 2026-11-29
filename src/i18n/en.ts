@@ -363,6 +363,7 @@ export const en: Dictionary = {
   "level.shieldDrop": "Shield!",
   "level.shieldPicked": "Shield back!",
   "level.bossBeaten": "Boss defeated: {name}",
+  "tip.close": "Close",
   "secret.title": "SECRET PLANET",
   "secret.backKey": "Esc: map",
   "secret.backTouch": "Map",

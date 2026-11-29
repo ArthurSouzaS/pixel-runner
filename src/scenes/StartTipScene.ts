@@ -6,8 +6,12 @@ import { t } from '../i18n';
 import { type StartTip, installStepsKey, startTipDuration, startTipFor } from '../logic/startTip';
 import { deviceKind, installPrompt, isFullscreen, isStandalone, promptInstall } from '../systems/install';
 import { PixelButton, drawPanel } from '../ui/Button';
+import { saveManager } from '../systems/saveManager';
 import { pixelText } from '../ui/text';
 import { createMenuBackdrop } from './menuBackdrop';
+
+/** Marca no save: o convite de instalar já foi mostrado neste aparelho. */
+const INSTALL_TIP_SEEN = 'tip-install';
 
 interface StartTipData {
   /** Aberta pelas Opções: sem contagem e volta para lá. */
@@ -33,11 +37,14 @@ export class StartTipScene extends Phaser.Scene {
     this.done = false;
     this.manual = !!data.manual;
     const kind = deviceKind();
-    const tip = data.tip ?? startTipFor(kind, isStandalone(), isFullscreen());
+    let tip = data.tip ?? startTipFor(kind, isStandalone(), isFullscreen());
+    // No celular o convite de instalar só aparece na primeira vez (depois fica nas Opções).
+    if (tip === 'install' && !this.manual && saveManager.get().storySeen.includes(INSTALL_TIP_SEEN)) tip = null;
     if (!tip) {
-      this.scene.start('Menu');
+      this.scene.start('Menu', { intro: true });
       return;
     }
+    if (tip === 'install' && !this.manual) saveManager.markStory(INSTALL_TIP_SEEN);
     this.tick = createMenuBackdrop(this, 0);
     this.add.rectangle(0, 0, GAME_WIDTH, GAME_HEIGHT, COLORS.ink, 0.6).setOrigin(0);
     const cx = GAME_WIDTH / 2;
@@ -55,7 +62,7 @@ export class StartTipScene extends Phaser.Scene {
     if (tip === 'install' && !this.manual) pixelText(this, cx, GAME_HEIGHT - 12, t('tip.install.later'), { size: 8, color: COLORS.gray, align: 'center', wrap: GAME_WIDTH - 20 }).setOrigin(0.5);
 
     const primary = new PixelButton(this, cx + 6, 204, '', () => this.primary(tip), { variant: 'primary', anchor: [0, 0.5], minWidth: 96 });
-    new PixelButton(this, cx - 6, 204, t(this.manual ? 'common.back' : 'tip.notNow'), () => this.finish(), { anchor: [1, 0.5], minWidth: 96 });
+    new PixelButton(this, cx - 6, 204, t(this.manual ? 'common.back' : tip === 'install' ? 'tip.close' : 'tip.notNow'), () => this.finish(), { anchor: [1, 0.5], minWidth: 96 });
     const refresh = (): void => {
       if (tip === 'fullscreen') {
         steps.setText(t('tip.fullscreen.keys'));
@@ -70,8 +77,9 @@ export class StartTipScene extends Phaser.Scene {
     // O convite de instalação do navegador pode chegar alguns instantes depois.
     this.time.addEvent({ delay: 300, loop: true, callback: refresh });
 
-    // Contagem: some sozinha em poucos segundos (barra embaixo do painel).
-    if (!this.manual) {
+    // Contagem (só no computador): some sozinha em poucos segundos. No celular fica até o
+    // jogador escolher instalar ou fechar.
+    if (!this.manual && tip === 'fullscreen') {
       const duration = startTipDuration(tip);
       const barW = panelW - 4;
       const bar = this.add.rectangle(cx - barW / 2, 222, barW, 2, COLORS.yellow).setOrigin(0, 0.5);
@@ -109,7 +117,7 @@ export class StartTipScene extends Phaser.Scene {
     this.done = true;
     this.tweens.killAll();
     this.cameras.main.fadeOut(220, 26, 28, 44);
-    this.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => this.scene.start(this.manual ? 'Options' : 'Menu'));
+    this.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => this.manual ? this.scene.start('Options') : this.scene.start('Menu', { intro: true }));
   }
 
   /** Ícone desenhado: monitor com setas de expandir, ou celular com o atalho do jogo. */

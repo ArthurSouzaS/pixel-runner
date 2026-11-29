@@ -80,6 +80,9 @@ export function onTouchModeChange(listener: (active: boolean) => void): () => vo
 /** Liga a detecção (uma vez, no início do jogo). */
 export function installTouchModeDetection(): void {
   if (typeof window === 'undefined') return;
+  // Celular/tablet já começa no modo de toque (antes do primeiro toque os menus mostravam o
+  // destaque de seleção, que só faz sentido com teclado ou controle).
+  if (/Android|iPhone|iPad|iPod|Mobile|Tablet/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) touchMode = true;
   const opts = { capture: true, passive: true };
   window.addEventListener('touchstart', () => setTouchMode(true), opts);
   window.addEventListener('pointerdown', (e) => {

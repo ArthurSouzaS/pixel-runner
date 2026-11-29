@@ -3,7 +3,7 @@ import { getLang, t } from '../i18n';
 import { sfx } from '../audio/Sfx';
 import { COLORS } from '../gfx/palette';
 import { GAME_HEIGHT, GAME_WIDTH } from '../gfx/textures';
-import { TOTAL_LEVELS } from '../levels';
+import { LEVELS, TOTAL_LEVELS } from '../levels';
 import { formatScore } from '../logic/score';
 import { findSkin } from '../logic/shop';
 import { ensurePixSkin } from '../gfx/skins';
@@ -22,9 +22,10 @@ export class MenuScene extends Phaser.Scene {
     super('Menu');
   }
 
-  create(): void {
+  create(data: { intro?: boolean } = {}): void {
     this.tick = createMenuBackdrop(this, 0);
-    this.cameras.main.fadeIn(300, 26, 28, 44);
+    const firstUi = this.children.list.length;
+    if (!data.intro) this.cameras.main.fadeIn(300, 26, 28, 44);
     sfx.playMusic('menu');
 
     const cx = GAME_WIDTH / 2;
@@ -43,7 +44,7 @@ export class MenuScene extends Phaser.Scene {
     panel.setDepth(-1);
 
     const save = saveManager.get();
-    new MenuList(
+    const menu = new MenuList(
       this,
       cx,
       86,
@@ -72,9 +73,111 @@ export class MenuScene extends Phaser.Scene {
     addPadNotice(this, undefined, () => this.scene.start('Gamepad', { back: 'Menu' }));
 
 
+    if (data.intro) this.playIntro(firstUi, pix, menu);
+
     // Desbloqueia o áudio no primeiro toque/tecla.
     this.input.once('pointerdown', () => sfx.unlock());
     this.input.keyboard?.once('keydown', () => sfx.unlock());
+  }
+
+  /**
+   * Abertura ao entrar no jogo: a câmera começa no espaço estrelado, desce pelo céu até o
+   * chão, o Pix cai correndo no gramado e só então o título e os botões aparecem.
+   * Qualquer toque ou tecla pula direto para o fim.
+   */
+  private playIntro(firstUi: number, pix: Phaser.GameObjects.Sprite, menu: MenuList): void {
+    // Os botões não respondem durante a descida (o toque/tecla que pula não abre uma tela).
+    menu.setLocked(true);
+    // O cursor pisca mexendo no alpha: esconde de vez até o fim da abertura.
+    menu.getCursor().setVisible(false);
+    const cam = this.cameras.main;
+    const DROP = GAME_HEIGHT * 2.2;
+    const skyTop = LEVELS[0].theme.skyTop;
+    // Faixa acima do cenário: do espaço (escuro, com estrelas e planeta) até a cor do céu.
+    const sky = this.add.graphics().setDepth(-10);
+    const bands = 24;
+    const from = Phaser.Display.Color.IntegerToColor(0x1a1c2c);
+    const to = Phaser.Display.Color.IntegerToColor(skyTop);
+    for (let i = 0; i < bands; i++) {
+      const c = Phaser.Display.Color.Interpolate.ColorWithColor(from, to, bands - 1, i);
+      sky.fillStyle(Phaser.Display.Color.GetColor(c.r, c.g, c.b)).fillRect(0, -DROP + (i * DROP) / bands, GAME_WIDTH, DROP / bands + 1);
+    }
+    const stars: Phaser.GameObjects.Rectangle[] = [];
+    for (let i = 0; i < 70; i++) {
+      const y = -DROP + Math.random() * DROP * 0.6;
+      const star = this.add.rectangle(Math.random() * GAME_WIDTH, y, 1, 1, 0xf4f4f4, 0.5 + Math.random() * 0.5).setDepth(-9);
+      if (i % 4 === 0) this.tweens.add({ targets: star, alpha: 0.15, duration: 400 + Math.random() * 600, yoyo: true, repeat: -1 });
+      stars.push(star);
+    }
+    const planet = this.add.circle(GAME_WIDTH * 0.78, -DROP + 60, 18, 0xef7d57).setDepth(-9);
+    const ring = this.add.ellipse(planet.x, planet.y, 58, 12).setStrokeStyle(2, 0xffcd75).setDepth(-9).setAngle(-12);
+    const moon = this.add.circle(GAME_WIDTH * 0.2, -DROP + 110, 8, 0xf4f4f4, 0.9).setDepth(-9);
+    const extras = [sky, ...stars, planet, ring, moon];
+
+    // Título, botões e textos escondidos até a câmera chegar ao chão.
+    const ui = this.children.list.slice(firstUi).filter((o) => o !== pix && !extras.includes(o as never)) as unknown as (Phaser.GameObjects.Components.Alpha & Phaser.GameObjects.GameObject)[];
+    const alphas = ui.map((o) => o.alpha);
+    ui.forEach((o) => o.setAlpha(0));
+    const pixY = pix.y;
+    this.tweens.killTweensOf(pix);
+    pix.setY(-DROP * 0.25).setX(GAME_WIDTH / 2).setVisible(false);
+    cam.setScroll(0, -DROP);
+    cam.fadeIn(500, 26, 28, 44);
+
+    let finished = false;
+    const finish = (): void => {
+      if (finished) return;
+      finished = true;
+      this.tweens.killTweensOf(cam);
+      cam.setScroll(0, 0);
+      extras.forEach((o) => o.destroy());
+      pix.setVisible(true).setY(pixY);
+      // Do meio até a direita e depois o mesmo vaivém de sempre.
+      pix.setFlipX(false);
+      this.tweens.add({
+        targets: pix,
+        x: GAME_WIDTH - 70,
+        duration: 2500,
+        ease: 'Sine.easeOut',
+        onComplete: () => {
+          pix.setFlipX(true);
+          this.tweens.add({ targets: pix, x: 70, duration: 5000, yoyo: true, repeat: -1, ease: 'Sine.easeInOut', onYoyo: () => pix.setFlipX(false), onRepeat: () => pix.setFlipX(true) });
+        },
+      });
+      ui.forEach((o, i) => this.tweens.add({ targets: o, alpha: alphas[i], duration: 350, delay: Math.min(i, 12) * 25 }));
+      this.time.delayedCall(250, () => {
+        menu.setLocked(false);
+        menu.refresh();
+      });
+    };
+    // Pular: qualquer toque, clique ou tecla.
+    this.input.once('pointerdown', finish);
+    this.input.keyboard?.once('keydown', finish);
+
+    this.tweens.add({
+      targets: cam,
+      scrollY: 0,
+      duration: 2200,
+      delay: 250,
+      ease: 'Sine.easeInOut',
+      onComplete: () => {
+        if (finished) return;
+        // O Pix cai do céu e pousa no chão, levantando poeira.
+        pix.setVisible(true).setPosition(GAME_WIDTH / 2, pixY - 140);
+        this.tweens.add({
+          targets: pix,
+          y: pixY,
+          duration: 420,
+          ease: 'Quad.easeIn',
+          onComplete: () => {
+            if (finished) return;
+            sfx.play('bossLand');
+            cam.shake(120, 0.004);
+            this.time.delayedCall(250, finish);
+          },
+        });
+      },
+    });
   }
 
   private toggleLanguage(): void {
