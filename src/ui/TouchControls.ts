@@ -206,7 +206,8 @@ export class TouchControls {
     }
 
     for (const button of this.buttons) {
-      const pressed = pointers.some((p) => !captured.has(p.id) && Phaser.Math.Distance.Between(p.x, p.y, button.x, button.y) < button.r * 1.35);
+      // Ponteiro em pixels do canvas -> pixels lógicos da tela (a resolução de desenho pode ser 2x).
+      const pressed = pointers.some((p) => { const pt = screenPoint(p); return !captured.has(p.id) && Phaser.Math.Distance.Between(pt.x, pt.y, button.x, button.y) < button.r * 1.35; });
       if (pressed && !button.pressed) {
         sfx.unlock();
         if (button.id === 'jump') button.state.jumpQueued = true;
