@@ -84,7 +84,9 @@ export class VultoBoss extends Phaser.Physics.Arcade.Sprite implements BossLike 
     this.mode = 'sleep';
     this.cycle = 0;
     this.invulnerable = 0;
+    this.scene.tweens.killTweensOf(this);
     this.clearWarning();
+    this.body.checkCollision.none = false;
     this.setFrame(0).setAlpha(1).setVisible(true).setCrop();
     this.body.enable = true;
     this.body.setAllowGravity(true);
@@ -246,6 +248,8 @@ export class VultoBoss extends Phaser.Physics.Arcade.Sprite implements BossLike 
   }
 
   private clearWarning(): void {
+    this.scene.tweens.killTweensOf(this.vents);
+    if (this.warning) this.scene.tweens.killTweensOf(this.warning);
     this.warning?.destroy();
     this.warning = null;
     this.vents.forEach((v) => v.clearTint().setAlpha(1));

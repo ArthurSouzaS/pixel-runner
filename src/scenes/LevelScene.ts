@@ -1747,8 +1747,9 @@ export class LevelScene extends Phaser.Scene {
   private respawn(player: Player, point: { x: number; y: number }, resetBoss = true): void {
     if (resetBoss && this.mode !== 'race' && this.alivePlayers().length === 0) {
       this.bullets.clear(true, true);
-      // Só reinicia um chefe em luta: durante a explosão final ele já foi vencido.
-      if (this.boss?.active && this.boss.isActive && !this.bossDefeated) {
+      // Só reinicia um chefe em luta (portão fechado): durante a explosão final ele já foi vencido.
+      // Não depende do estado do chefe: o Capitão Vulto escondido num cano não conta como "ativo".
+      if (this.boss?.active && this.gateClosed && !this.bossDefeated) {
         this.boss.reset();
         this.clearBossShields();
         this.clearBossAssist();

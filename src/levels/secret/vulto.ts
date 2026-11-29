@@ -4,11 +4,13 @@ import type { LevelData } from '../types';
 export const vultoArena: LevelData = {
   id: 0,
   world: 0,
-  name: 'Nave do Capitão',
+  name: 'Capitão Vulto',
   subtitle: 'A sala de máquinas',
   nameKey: 'secret.level.vulto.name',
   subtitleKey: 'secret.level.vulto.subtitle',
   par: 120,
+  // Orbes de energia nas plataformas (um por vez), como nas outras lutas de chefe.
+  bossAssist: { spots: [{ x: 19, y: 9 }, { x: 43, y: 9 }, { x: 28, y: 5 }, { x: 37, y: 5 }] },
   boss: 'vulto',
   theme: { key: 'ship', skyTop: 0x1a1c2c, skyBottom: 0x333c57, farHills: 0x29366f, nearHills: 0x1a1c2c },
   // prettier-ignore
@@ -24,10 +26,10 @@ export const vultoArena: LevelData = {
     '..............|..................................X',
     '..............|..................................X',
     '..............|...----....................----...X',
-    '.....oooo.....|..................................X',
+    '..............|..................................X',
     '..............|.......................B..........X',
     '..............|..................................X',
-    '..P...K.......|...............................G..X',
+    '..........P...|...............................G..X',
     '##################################################',
     '##################################################',
   ],

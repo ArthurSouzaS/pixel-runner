@@ -4,11 +4,13 @@ import type { LevelData } from '../types';
 export const orelhaArena: LevelData = {
   id: 0,
   world: 0,
-  name: 'Toca do Orelha',
+  name: 'Orelha, o Guardião',
   subtitle: 'O guardião do portal',
   nameKey: 'secret.level.orelha.name',
   subtitleKey: 'secret.level.orelha.subtitle',
   par: 120,
+  // Orbes de energia nas plataformas (um por vez), como nas outras lutas de chefe.
+  bossAssist: { spots: [{ x: 21, y: 9 }, { x: 42, y: 9 }, { x: 31, y: 6 }] },
   boss: 'orelha',
   theme: { key: 'yard', skyTop: 0x5d275d, skyBottom: 0xef7d57, farHills: 0x8b5a3c, nearHills: 0x257179 },
   // prettier-ignore
@@ -24,10 +26,10 @@ export const orelhaArena: LevelData = {
     '..............|..................................X',
     '..............|..................................X',
     '..............|....-----................-----....X',
-    '.....oooo.....|..................................X',
+    '..............|..................................X',
     '..............|.....................B............X',
     '..............|..................................X',
-    '..P...K.......|...............................G..X',
+    '..........P...|...............................G..X',
     '##################################################',
     '##################################################',
   ],

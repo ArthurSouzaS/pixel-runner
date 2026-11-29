@@ -81,7 +81,8 @@ export class OrelhaBoss extends Phaser.Physics.Arcade.Sprite implements BossLike
     this.mode = 'sleep';
     this.cycle = 0;
     this.invulnerable = 0;
-    this.setFrame(0).setAlpha(1).setAngle(0);
+    this.scene.tweens.killTweensOf(this);
+    this.setFrame(0).setAlpha(1).setAngle(0).setScale(1);
     this.body.reset(this.home.x, this.home.y);
     this.hooks.onHealthChange(this.hp, this.maxHp);
   }
