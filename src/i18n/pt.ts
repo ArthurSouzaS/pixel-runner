@@ -530,7 +530,7 @@ export const pt: Dictionary = {
   "editor.exit": "Voltar ao jogo",
   "editor.menu": "MENU",
   "editor.testButton": "TESTAR",
-  "credits.title": "PIXEL RUNNER 4",
+  "credits.title": "PIXEL RUNNER",
   "credits.creation": "CRIAÇÃO, PROGRAMAÇÃO E DESIGN",
   "credits.art": "PIXEL ART E PERSONAGENS",
   "credits.artText": "Pix, NPCs, inimigos e chefes desenhados em código",

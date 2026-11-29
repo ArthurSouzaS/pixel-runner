@@ -789,7 +789,7 @@ export const en: Dictionary = {
   "editor.exit": "Back to the game",
   "editor.menu": "MENU",
   "editor.testButton": "TEST",
-  "credits.title": "PIXEL RUNNER 4",
+  "credits.title": "PIXEL RUNNER",
   "credits.creation": "CREATION, PROGRAMMING AND DESIGN",
   "credits.art": "PIXEL ART AND CHARACTERS",
   "credits.artText": "Pix, NPCs, enemies and bosses drawn in code",

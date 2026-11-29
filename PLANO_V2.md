@@ -1,4 +1,4 @@
-# Plano — Pixel Runner 2
+# Plano — atualização do Arquipélago Celeste
 
 Checklist de desenvolvimento da versão 2. **Status: todas as fases concluídas.** Ao fim de cada fase: testes, build, correções, atualização deste plano, commit e push na `main`.
 Decisões tomadas sem consulta ficam registradas em [DECISOES.md](DECISOES.md).

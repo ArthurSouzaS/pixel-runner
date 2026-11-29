@@ -1,4 +1,4 @@
-# Pixel Runner 5
+# Pixel Runner
 
 Jogo de plataforma 2D em pixel art feito para o navegador com **Phaser 3**, **TypeScript** e **Vite**.
 Projeto de portfólio de **Arthur Souza Soares**.
@@ -53,14 +53,14 @@ Todo o visual e o som são gerados por código, sem arquivos de imagem ou áudio
 - **Efeitos sonoros e trilha sonora** sintetizados em tempo real com a **Web Audio API**: uma trilha própria para cada mundo (com baixo, melodia, arpejos, acordes e bateria), uma para cada chefe, além de vila, mapa e créditos. As músicas ficam em `src/audio/songs.ts`, numa notação simples de notas.
 - **Ícone do jogo** feito a partir da arte do Pix em `art/pix-icon-source.png`; os tamanhos (aba do navegador, PWA, Android e iPhone) são gerados por `scripts/generate-icons.py`.
 
-## Novidades do Pixel Runner 5
+## Atualização: Abismo de Cristal e chefes secretos
 
 - 💎 **Mundo 5 — Abismo de Cristal**: 5 fases novas (21 a 25) com **plataformas de cristal** que acendem e apagam, **correnteza** no lago subterrâneo, **estalactites** que caem quando você passa embaixo, uma fase **no escuro** (só um círculo de luz em volta do Pix) e o chefe **Colosso de Cristal**, que soca o chão, faz chover cristais e rola pela arena.
 - 🐕 **Chefes secretos** no planeta anelado: **Orelha, o Guardião** e o **Capitão Vulto** (que guarda um segredo sobre o Pix), cada um com arena e música próprias e uma **skin exclusiva** (Orelha e Rei do Vácuo).
 - ✨ **Rastros da loja refeitos**, muito mais visíveis, com efeitos ao pular, pousar e dar dash.
 - 📱 **Tela cheia no celular**, sem faixas pretas nas laterais.
 
-## Novidades do Pixel Runner 4
+## Atualização: Vale Vulcânico e planeta secreto
 
 - 🌋 **Mundo 4 — Vale Vulcânico**: 5 fases novas (16 a 20) com **lava**, **gêiseres de fogo** que borbulham antes de disparar, **esteiras** que empurram, **brasas** que saltam da lava (não dá para pisar nelas — só a investida apaga), a **maré de lava** que sobe e desce nas Cavernas de Obsidiana e uma **fuga da parede de lava** no Coração do Vulcão.
 - 🗺️ **Mapa maior**, que rola até a nova ilha do vulcão, e um **portal do Mundo 4** na vila.
@@ -70,7 +70,7 @@ Todo o visual e o som são gerados por código, sem arquivos de imagem ou áudio
 - 🎵 **Trilha nova**: uma música para cada mundo e uma para cada luta contra chefe (e uma já pronta para os chefes do planeta secreto).
 - 📱 Revisão de toda a interface no celular: as dicas de teclado (Esc, Enter, setas...) viram instruções de toque e toda tela tem um jeito de voltar tocando.
 
-## Novidades do Pixel Runner 3
+## Atualização: Fronteira Estelar
 
 - 🚀 **Mundo 3 — Fronteira Estelar**: 5 fases espaciais com **gravidade baixa**, **inversores de gravidade** (andar no teto!), **portais**, **asteroides em movimento**, **lasers temporizados** (com aviso antes de ligar) e o drone patrulheiro.
 - 🌑 **Chefe final, o Eclipse**, com **4 fases de ataque** — bombardeio estelar, varredura de lasers, inversão da gravidade da arena e fúria com teleportes — e uma **cena de final** com créditos.
@@ -85,7 +85,7 @@ Todo o visual e o som são gerados por código, sem arquivos de imagem ou áudio
 - ✅ **207 testes** cobrindo geração procedural (a mesma seed gera sempre a mesma fase e toda fase gerada é possível de terminar), missões, gravação e reprodução do fantasma, migração de save e traduções faltando.
 - 💾 **Saves das partes 1 e 2 continuam funcionando**: o save é versionado e migrado automaticamente (quem zerou a parte 2 já encontra o Mundo 3 liberado).
 
-## Novidades do Pixel Runner 2
+## Atualização: Arquipélago Celeste
 
 - 🌍 **Mundo 2 — Arquipélago Celeste**: 5 fases com **gelo escorregadio**, **molas**, **plataformas que caem**, **vento** (empurrões e correntes de ar) e **água com nado**, além do peixe-espinho e do inimigo blindado.
 - ⛈️ **Chefe Tempestade Rubra**, com **3 fases de ataque**: chuva de gelo e rasantes, explosões radiais e mergulhos com onda de choque.

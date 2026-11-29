@@ -1,4 +1,4 @@
-# Plano — Pixel Runner 3
+# Plano — atualização da Fronteira Estelar
 
 Checklist da versão 3. Ao fim de cada fase: testes, build, correções, atualização deste plano, commit e push na `main`.
 Regra geral: nada das partes 1 e 2 pode quebrar, e saves antigos continuam funcionando (com migração quando o formato mudar).

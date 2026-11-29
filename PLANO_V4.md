@@ -1,4 +1,4 @@
-# Pixel Runner — Parte 4
+# Plano — atualização do Vale Vulcânico
 
 Plano da quarta parte: o Mundo 4 (fases 16 a 20) e o planeta secreto do mapa.
 As decisões tomadas sem perguntar ficam em [DECISOES.md](DECISOES.md).
