@@ -158,18 +158,156 @@ export class WorldMapScene extends Phaser.Scene {
     }
   }
 
-  private blob(g: Phaser.GameObjects.Graphics, cx: number, cy: number, rx: number, ry: number, color: number, seed: number): void {
+  private blob(g: Phaser.GameObjects.Graphics, cx: number, cy: number, rx: number, ry: number, color: number, seed: number, alpha = 1): void {
     const points: Phaser.Math.Vector2[] = [];
     for (let i = 0; i < 24; i++) {
       const a = (i / 24) * Math.PI * 2;
       const wobble = 1 + 0.12 * Math.sin(a * 3 + seed) + 0.06 * Math.sin(a * 7 + seed * 2);
       points.push(new Phaser.Math.Vector2(Math.round(cx + Math.cos(a) * rx * wobble), Math.round(cy + Math.sin(a) * ry * wobble)));
     }
-    g.fillStyle(color);
+    g.fillStyle(color, alpha);
     g.fillPoints(points, true);
   }
 
+  /** Água rasa, espuma e sombra de penhasco embaixo de cada ilha (dá volume ao mapa). */
+  private drawShores(g: Phaser.GameObjects.Graphics): void {
+    const islands: [number, number, number, number, number, number][] = [
+      [90, 140, 84, 66, 1, 0x8b5a3c],
+      [250, 114, 74, 56, 2, 0x94b0c2],
+      [404, 128, 70, 82, 3, 0x1a1c2c],
+      [556, 140, 66, 70, 6, 0x1a1c2c],
+      [712, 142, 66, 70, 4, 0x1a1c2c],
+    ];
+    for (const [cx, cy, rx, ry, seed] of islands) {
+      this.blob(g, cx, cy + 4, rx + 14, ry + 12, 0x73eff7, seed, 0.18);
+      this.blob(g, cx, cy + 2, rx + 7, ry + 6, 0x41a6f6, seed, 0.45);
+    }
+    for (const [cx, cy, rx, ry, seed, cliff] of islands) this.blob(g, cx, cy + 6, rx, ry, cliff, seed);
+    // Espuma: tracinhos brancos que piscam na beira de cada ilha.
+    for (const [cx, cy, rx, ry, seed] of islands) {
+      for (let i = 0; i < 14; i++) {
+        const a = (i / 14) * Math.PI * 2 + seed;
+        const wobble = 1 + 0.12 * Math.sin(a * 3 + seed) + 0.06 * Math.sin(a * 7 + seed * 2);
+        const foam = this.add.rectangle(cx + Math.cos(a) * (rx + 5) * wobble, cy + 4 + Math.sin(a) * (ry + 4) * wobble, 4, 1, 0xf4f4f4, 0.8);
+        this.tweens.add({ targets: foam, alpha: 0.15, duration: 900 + (i % 4) * 250, yoyo: true, repeat: -1, delay: i * 120 });
+      }
+    }
+  }
+
+  /** Detalhes de cada mundo (desenhados longe das bolinhas das fases). */
+  private decorateIslands(g: Phaser.GameObjects.Graphics): void {
+    const tree = (x: number, y: number, c = 0x257179): void => {
+      g.fillStyle(0x5e3a28).fillRect(x - 1, y - 2, 2, 5);
+      g.fillStyle(0x1a1c2c).fillCircle(x, y - 5, 6);
+      g.fillStyle(c).fillCircle(x, y - 5, 5);
+      g.fillStyle(0xa7f070, 0.6).fillCircle(x - 2, y - 7, 2);
+    };
+    const palm = (x: number, y: number): void => {
+      g.fillStyle(0x8b5a3c).fillRect(x, y - 10, 2, 10);
+      g.fillStyle(0x38b764).fillTriangle(x + 1, y - 11, x - 7, y - 7, x - 4, y - 12).fillTriangle(x + 1, y - 11, x + 9, y - 7, x + 6, y - 12).fillTriangle(x + 1, y - 12, x - 2, y - 16, x + 4, y - 16);
+    };
+    const house = (x: number, y: number, roof: number): void => {
+      g.fillStyle(0x1a1c2c).fillRect(x - 6, y - 7, 12, 8);
+      g.fillStyle(0xf4f4f4).fillRect(x - 5, y - 6, 10, 6);
+      g.fillStyle(roof).fillTriangle(x - 8, y - 6, x + 8, y - 6, x, y - 13);
+      g.fillStyle(0x5e3a28).fillRect(x - 1, y - 4, 3, 4);
+      g.fillStyle(0x73eff7).fillRect(x + 2, y - 5, 2, 2);
+    };
+    const pine = (x: number, y: number): void => {
+      g.fillStyle(0x5e3a28).fillRect(x - 1, y - 2, 2, 3);
+      g.fillStyle(0x1a1c2c).fillTriangle(x - 6, y - 1, x + 6, y - 1, x, y - 15);
+      g.fillStyle(0x257179).fillTriangle(x - 5, y - 2, x + 5, y - 2, x, y - 14);
+      g.fillStyle(0xf4f4f4).fillTriangle(x - 3, y - 8, x + 3, y - 8, x, y - 14);
+    };
+    const rock = (x: number, y: number, c = 0x566c86): void => {
+      g.fillStyle(0x1a1c2c).fillEllipse(x, y, 10, 7);
+      g.fillStyle(c).fillEllipse(x, y - 1, 8, 5);
+    };
+    const flowers = (x0: number, y0: number, n: number, seed: number): void => {
+      for (let i = 0; i < n; i++) {
+        const x = x0 + ((i * 37 + seed * 11) % 30) - 15;
+        const y = y0 + ((i * 23 + seed * 7) % 16) - 8;
+        g.fillStyle([0xffcd75, 0xf4f4f4, 0xb13e53][i % 3]).fillRect(x, y, 1, 1);
+      }
+    };
+
+    // Mundo 1: bosque, a vila e praia com coqueiros
+    flowers(80, 150, 18, 1);
+    flowers(48, 130, 12, 2);
+    for (const [x, y] of [[40, 124], [56, 112], [86, 110], [100, 120], [74, 194], [20, 160]]) tree(x, y);
+    tree(160, 150, 0x38b764);
+    house(90, 140, 0xb13e53);
+    house(104, 150, 0x3b5dc9);
+    palm(18, 186);
+    palm(158, 190);
+    // Riozinho descendo da montanha
+    g.fillStyle(0x41a6f6);
+    for (let s = 0; s <= 1; s += 0.05) g.fillRect(Math.round(150 - 40 * s + Math.sin(s * 8) * 4), Math.round(104 + 70 * s), 3, 2);
+
+    // Mundo 2: pinheiros nevados, cristais de gelo e nuvens fofas
+    for (const [x, y] of [[232, 84], [270, 82], [206, 114], [298, 118], [248, 150]]) pine(x, y);
+    g.fillStyle(0xc4cfdb).fillTriangle(262, 126, 266, 114, 270, 126);
+    g.fillStyle(0x73eff7).fillTriangle(264, 126, 266, 118, 268, 126);
+    for (const [x, y, s] of [[186, 146, 1], [312, 150, 1.2], [238, 172, 0.9], [196, 64, 0.8]]) {
+      const cloud = this.add.container(x, y);
+      for (const [dx, dy, r] of [[-7, 0, 5], [0, -3, 7], [8, 0, 5]]) cloud.add(this.add.circle(dx * s, dy * s, r * s, 0xf4f4f4, 0.95));
+      this.tweens.add({ targets: cloud, x: x + 6, duration: 2600 + x * 3, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+    }
+
+    // Mundo 3: estrelas piscando, lua, cometa e satélite
+    for (let i = 0; i < 16; i++) {
+      const sx = 350 + ((i * 53) % 110);
+      const sy = 64 + ((i * 37) % 130);
+      if (NODES.some((n) => Math.abs(n.x - sx) < 14 && Math.abs(n.y - sy) < 14)) continue;
+      const star = this.add.rectangle(sx, sy, 2, 2, 0xffcd75);
+      this.tweens.add({ targets: star, alpha: 0.1, duration: 500 + (i % 5) * 200, yoyo: true, repeat: -1, delay: i * 90 });
+    }
+    g.fillStyle(0xf4f4f4).fillCircle(420, 96, 7);
+    g.fillStyle(0x29366f).fillCircle(423, 94, 6);
+    g.fillStyle(0x566c86).fillRect(356, 108, 8, 4);
+    g.fillStyle(0x41a6f6).fillRect(350, 109, 5, 2).fillRect(365, 109, 5, 2);
+    const comet = this.add.container(470, 60);
+    comet.add([this.add.rectangle(-8, 0, 14, 1, 0x73eff7, 0.6), this.add.circle(0, 0, 2, 0xf4f4f4)]);
+    comet.setAngle(150);
+    this.tweens.add({ targets: comet, x: 440, y: 76, alpha: 0, duration: 1800, repeat: -1, repeatDelay: 2500 });
+
+    // Mundo 4: fumaça saindo do vulcão, rochas e árvores secas
+    for (let i = 0; i < 4; i++) {
+      const puff = this.add.circle(604, 64, 4, 0x566c86, 0.7);
+      this.tweens.add({ targets: puff, y: 30, x: 612 + i * 3, radius: 9, alpha: 0, duration: 2400, repeat: -1, delay: i * 600 });
+    }
+    for (const [x, y] of [[520, 118], [578, 160], [540, 196], [512, 150]]) rock(x, y, 0x333c57);
+    g.lineStyle(1, 0x1a1c2c);
+    for (const [x, y] of [[548, 122], [586, 196]]) g.lineBetween(x, y, x, y - 9).lineBetween(x, y - 5, x - 3, y - 8).lineBetween(x, y - 6, x + 3, y - 9);
+    const glow = this.add.ellipse(548, 156, 30, 18, 0xef7d57, 0.15);
+    this.tweens.add({ targets: glow, alpha: 0.4, duration: 900, yoyo: true, repeat: -1 });
+
+    // Mundo 5: entrada da caverna e brilhos nos cristais
+    g.fillStyle(0x1a1c2c).fillEllipse(714, 128, 22, 14);
+    g.fillStyle(0x73eff7, 0.25).fillEllipse(714, 130, 14, 8);
+    for (const [x, y] of [[672, 108], [700, 90], [736, 110], [764, 92], [682, 162], [744, 170]]) {
+      const spark = this.add.rectangle(x, y, 2, 2, 0xf4f4f4);
+      this.tweens.add({ targets: spark, alpha: 0, scale: 2, duration: 700, yoyo: true, repeat: -1, delay: (x * 13) % 900 });
+    }
+
+    // Mar: barquinho indo e voltando e gaivotas
+    const boat = this.add.container(170, 214);
+    const bg = this.add.graphics();
+    bg.fillStyle(0x8b5a3c).fillRect(-7, 0, 14, 3);
+    bg.fillStyle(0xf4f4f4).fillTriangle(0, -1, 0, -10, 7, -1);
+    boat.add(bg);
+    this.tweens.add({ targets: boat, x: 330, duration: 9000, yoyo: true, repeat: -1, ease: 'Sine.easeInOut', onYoyo: () => boat.setScale(-1, 1), onRepeat: () => boat.setScale(1, 1) });
+    this.tweens.add({ targets: boat, y: 216, duration: 700, yoyo: true, repeat: -1 });
+    for (const [x, y] of [[160, 40], [480, 44], [640, 36]]) {
+      const gull = this.add.graphics();
+      gull.lineStyle(1, 0xf4f4f4).lineBetween(-3, -1, 0, 1).lineBetween(0, 1, 3, -1);
+      gull.setPosition(x, y);
+      this.tweens.add({ targets: gull, x: x + 30, y: y + 6, duration: 4000, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+    }
+  }
+
   private drawIslands(): void {
+    this.drawShores(this.add.graphics());
     const g = this.add.graphics();
     // Mundo 1: ilha verde com praia
     this.blob(g, 90, 140, 84, 66, 0xffcd75, 1);
@@ -201,6 +339,7 @@ export class WorldMapScene extends Phaser.Scene {
     for (const [x0, y0, x1, y1] of [[600, 84, 584, 132], [606, 84, 618, 124], [520, 120, 548, 176]]) {
       for (let s = 0; s <= 1; s += 0.04) g.fillRect(Math.round(x0 + (x1 - x0) * s), Math.round(y0 + (y1 - y0) * s + Math.sin(s * 9) * 3), 3, 2);
     }
+    this.decorateIslands(this.add.graphics());
     pixelText(this, 70, 36, worldName(1, WORLDS[0].name), { size: 8, color: COLORS.white }).setOrigin(0.5);
     pixelText(this, 250, 176, worldName(2, WORLDS[1].name), { size: 8, color: COLORS.white }).setOrigin(0.5);
     pixelText(this, 404, 212, worldName(3, WORLDS[2].name), { size: 8, color: COLORS.white }).setOrigin(0.5);
