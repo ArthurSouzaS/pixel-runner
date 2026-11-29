@@ -68,9 +68,9 @@ export class TouchLayoutScene extends Phaser.Scene {
     button(cx + 170, t('touch.done'), () => this.leave(true), 'primary');
     // Movimento: botões de esquerda/direita ou joystick (antes ficava na tela de remapear o teclado).
     this.modeButton = new PixelButton(this, GAME_WIDTH / 2, 62, ' ', () => this.toggleMode(), { variant: 'accent', padY: 3 });
-    pixelText(this, GAME_WIDTH / 2, 80, t('touch.hint'), { size: 8, color: COLORS.cyan, align: 'center' }).setOrigin(0.5);
+    pixelText(this, GAME_WIDTH / 2, 84, t('touch.hint'), { size: 8, color: COLORS.cyan, align: 'center', wrap: GAME_WIDTH - 24 }).setOrigin(0.5);
     // Atalhos de teclado: só aparecem para quem está no teclado.
-    if (!usingTouch()) pixelText(this, GAME_WIDTH / 2, 94, t('touch.keys'), { size: 8, color: COLORS.gray, align: 'center' }).setOrigin(0.5);
+    if (!usingTouch()) pixelText(this, GAME_WIDTH / 2, 118, t('touch.keys'), { size: 8, color: COLORS.gray, align: 'center', wrap: GAME_WIDTH - 24 }).setOrigin(0.5).setLineSpacing(2);
 
     this.ring = this.add.circle(0, 0, 10).setStrokeStyle(2, COLORS.yellow).setDepth(5);
     this.tweens.add({ targets: this.ring, alpha: 0.4, duration: 400, yoyo: true, repeat: -1 });

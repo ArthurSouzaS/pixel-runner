@@ -1,14 +1,13 @@
 import Phaser from 'phaser';
 import { sfx } from '../audio/Sfx';
-import { COLORS } from '../gfx/palette';
 import { ensurePixSkin } from '../gfx/skins';
 import { GAME_HEIGHT, GAME_WIDTH } from '../gfx/textures';
 import { tk } from '../i18n';
 import { findSkin } from '../logic/shop';
 import { CUTSCENES, type CutsceneId, NPCS } from '../story/story';
 import { saveManager } from '../systems/saveManager';
+import { PixelButton } from '../ui/Button';
 import { DialogueBox } from '../ui/DialogueBox';
-import { pixelText } from '../ui/text';
 import { createMenuBackdrop } from './menuBackdrop';
 
 export interface CutsceneData {
@@ -53,15 +52,16 @@ export class CutsceneScene extends Phaser.Scene {
       this.tweens.add({ targets: sprite, alpha: 1, y: sprite.y, duration: 400, delay: 200 + i * 150 });
     });
 
-    const skip = pixelText(this, GAME_WIDTH - 8, 8, tk('cutscene.skip'), { size: 8, color: COLORS.gray }).setOrigin(1, 0).setInteractive({ useHandCursor: true });
+    let finished = false;
     const finish = (): void => {
+      if (finished) return;
+      finished = true;
       this.cameras.main.fadeOut(400, 26, 28, 44);
       this.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => this.scene.start(data.next.scene, data.next.data));
     };
-    skip.on('pointerdown', (_p: Phaser.Input.Pointer, _x: number, _y: number, e: Phaser.Types.Input.EventData) => {
-      e.stopPropagation();
-      finish();
-    });
+    // Botão "pular" no mesmo estilo dos outros botões do jogo (canto superior direito).
+    const skip = new PixelButton(this, GAME_WIDTH - 8, 11, tk('cutscene.skip'), finish, { anchor: [1, 0.5], padY: 3 }).setDepth(20);
+    skip.on('pointerdown', (_p: Phaser.Input.Pointer, _x: number, _y: number, e: Phaser.Types.Input.EventData) => e.stopPropagation());
     this.input.keyboard?.on('keydown-ESC', finish);
 
     const box = new DialogueBox(this);
