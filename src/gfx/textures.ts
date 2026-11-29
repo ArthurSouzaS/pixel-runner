@@ -46,6 +46,7 @@ import {
   CONVEYOR_ART,
   GOAL_ICON_ART,
   ORELHA_FRAMES,
+  GAMEPAD_ICON_ART,
   CRYSTAL_PLATFORM_ART,
   STALACTITE_ART,
   COLOSSUS_FRAMES,
@@ -113,6 +114,7 @@ export function createSpriteTextures(scene: Phaser.Scene): void {
   createSheet(scene, 'conveyor', [CONVEYOR_ART]);
   createSheet(scene, 'goal-icon', [GOAL_ICON_ART]);
   createSheet(scene, 'orelha', ORELHA_FRAMES, 2);
+  createSheet(scene, 'gamepad-icon', [GAMEPAD_ICON_ART]);
   createSheet(scene, 'crystal-platform', [CRYSTAL_PLATFORM_ART]);
   createSheet(scene, 'stalactite', [STALACTITE_ART]);
   createSheet(scene, 'colossus', COLOSSUS_FRAMES, 2);

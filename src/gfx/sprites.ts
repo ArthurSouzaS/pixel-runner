@@ -1549,3 +1549,16 @@ export const BOSS_ICON_COLOSSUS: PixelArt = [
   '.kddddddddk.',
   '..kkkkkkkk..',
 ];
+
+/** Controle (gamepad) para o aviso "dá para jogar com controle" (14x9). */
+export const GAMEPAD_ICON_ART: PixelArt = [
+  '..kkkkkkkkkk..',
+  '.kggggggggggk.',
+  'kgdgggggggrgk',
+  'kdddgggggrgyk',
+  'kgdgggggggbgk',
+  'kggggkkkkggggk',
+  'kgggk....kgggk',
+  '.kgk......kgk.',
+  '..k........k..',
+].map((r) => r.padEnd(14, '.'));
