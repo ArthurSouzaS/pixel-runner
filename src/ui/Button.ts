@@ -92,6 +92,13 @@ export class PixelButton extends Phaser.GameObjects.Container {
     return this;
   }
 
+  /** Largura mínima: use a do rótulo mais largo quando o texto do botão troca (evita mudar de tamanho). */
+  setMinWidth(width: number): this {
+    this.opts.minWidth = width;
+    this.layout();
+    return this;
+  }
+
   get buttonWidth(): number {
     return this.bw;
   }

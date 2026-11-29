@@ -79,6 +79,7 @@ export class WorldMapScene extends Phaser.Scene {
   private title!: Phaser.GameObjects.Text;
   private info!: Phaser.GameObjects.Text;
   private hint!: PixelButton;
+  private backBtn!: PixelButton;
   private starting = false;
   private selRing!: Phaser.GameObjects.Arc;
   /** Arraste do mapa com o dedo ou o mouse (para ver os outros mundos sem escolher fase). */
@@ -137,7 +138,11 @@ export class WorldMapScene extends Phaser.Scene {
     this.info = fixed(pixelText(this, 10, GAME_HEIGHT - 28, '', { size: 8 }).setDepth(31).setLineSpacing(4));
     // "Vila" e "Jogar" lado a lado, como botões de verdade.
     this.hint = fixed(new PixelButton(this, GAME_WIDTH - 10, GAME_HEIGHT - 24, t('map.playButton'), () => this.play(), { variant: 'primary', size: 10, anchor: [1, 0.5], minWidth: 78, padY: 5 }).setDepth(31));
-    fixed(new PixelButton(this, GAME_WIDTH - 98, GAME_HEIGHT - 24, t('map.backButton'), () => this.back(), { variant: 'secondary', size: 10, anchor: [1, 0.5], minWidth: 70, padY: 5 }).setDepth(31));
+    // O botão de jogar vira "BLOQUEADA" nas fases trancadas: fica sempre com a largura do
+    // rótulo mais comprido, e o "< Vila" é posto ao lado dele (nunca por cima).
+    const playW = Math.max(this.hint.setLabel(t('map.lockedTag')).buttonWidth, this.hint.setLabel(t('map.playButton')).buttonWidth);
+    this.hint.setMinWidth(playW);
+    this.backBtn = fixed(new PixelButton(this, GAME_WIDTH - 18 - playW, GAME_HEIGHT - 24, t('map.backButton'), () => this.back(), { variant: 'secondary', size: 10, anchor: [1, 0.5], minWidth: 70, padY: 5 }).setDepth(31));
     // Barras e textos ficam parados enquanto o mapa rola.
     ui.forEach((o) => (o as unknown as Phaser.GameObjects.Components.ScrollFactor).setScrollFactor(0));
 
@@ -750,7 +755,14 @@ export class WorldMapScene extends Phaser.Scene {
     const extras = [best !== undefined ? t('map.best', { time: formatTime(best) }) : t('map.notCleared')];
     if (level.ability) extras.push(t('map.orb', { name: abilityText(level.ability, 'name', ABILITIES[level.ability].name) }));
     if (level.boss) extras.push(t('map.boss'));
-    this.info.setText(`${t('map.level', { n: level.id, name: levelName(level) })}\n${extras.join('  ·  ')}`).setColor(hex(COLORS.white));
+    // Na tela estreita (480) a linha de detalhes não pode passar por baixo dos botões:
+    // aperta o separador e, se ainda não couber, tira primeiro o "ainda não concluída".
+    const head = t('map.level', { n: level.id, name: levelName(level) });
+    const room = this.backBtn.getBounds().left - 6;
+    const fits = (): boolean => this.info.getBounds().right <= room;
+    this.info.setText(`${head}\n${extras.join('  ·  ')}`).setColor(hex(COLORS.white));
+    if (!fits()) this.info.setText(`${head}\n${extras.join(' · ')}`);
+    if (!fits() && extras.length > 1) this.info.setText(`${head}\n${extras.slice(1).join(' · ')}`);
     this.hint.setLabel(t('map.playButton')).setVariant('primary');
   }
 

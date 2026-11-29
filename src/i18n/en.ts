@@ -844,7 +844,7 @@ export const en: Dictionary = {
   "map.back": "Esc: village",
   "map.world": "WORLD {n} · {name}",
   "map.level": "Level {n}: {name}",
-  "map.locked": "Clear the previous level to unlock.",
+  "map.locked": "Clear the previous level first.",
   "map.lockedTag": "LOCKED",
   "map.play": "ENTER: PLAY",
   "map.best": "Best time {time}",
