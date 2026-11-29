@@ -8,7 +8,7 @@ import { type VolumeChannel, volumeBar } from '../logic/audioSettings';
 import { saveManager } from '../systems/saveManager';
 import { pixelText } from '../ui/text';
 import { t, tk } from '../i18n';
-import { installPrompt, isStandalone, promptInstall } from '../systems/install';
+import { deviceKind, installPrompt, isStandalone, promptInstall } from '../systems/install';
 import { createMenuBackdrop } from './menuBackdrop';
 
 interface Row {
@@ -51,14 +51,18 @@ export class OptionsScene extends Phaser.Scene {
       volumeRow('sfx', t('options.sfx')),
       { label: () => t('common.sound', { state: sfx.isMuted() ? t('common.off') : t('common.on') }), activate: () => saveManager.toggleMute(), adjust: () => saveManager.toggleMute() },
       { label: () => t('options.access'), activate: () => this.scene.start('Accessibility') },
-      ...(installPrompt.event && !isStandalone()
-        ? [{ label: () => t('options.install'), activate: () => void promptInstall().then(() => this.scene.restart()) }]
+      // Instalar: o convite do navegador quando houver; senão, o passo a passo do aparelho.
+      ...(!isStandalone() && (installPrompt.event || deviceKind() !== 'desktop')
+        ? [{ label: () => t('options.installShortcut'), activate: () => (installPrompt.event ? void promptInstall().then(() => this.scene.restart()) : this.scene.start('StartTip', { manual: true, tip: 'install' })) }]
         : []),
+      { label: () => t('options.gamepad'), activate: () => this.scene.start('Gamepad', { back: 'Options' }) },
       { label: () => t('options.controls'), activate: () => this.toggleControls(true) },
       { label: () => t('common.back'), activate: () => this.scene.start('Menu') },
     ];
+    // Com mais opções (instalar atalho no celular) as linhas ficam um pouco mais juntas.
+    const gap = this.rows.length > 8 ? 19 : 22;
     this.texts = this.rows.map((row, i) => {
-      const t = pixelText(this, GAME_WIDTH / 2, 56 + i * 22, '', { size: 10 }).setOrigin(0.5).setInteractive({ useHandCursor: true });
+      const t = pixelText(this, GAME_WIDTH / 2, 56 + i * gap, '', { size: 10 }).setOrigin(0.5).setInteractive({ useHandCursor: true });
       t.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
         this.index = i;
         if (row.adjust && !row.activate) row.adjust(pointer.x < t.x ? -1 : 1);

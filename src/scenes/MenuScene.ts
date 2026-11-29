@@ -69,7 +69,7 @@ export class MenuScene extends Phaser.Scene {
     this.add.image(GAME_WIDTH - 84, 10, 'coin', 0);
     pixelText(this, GAME_WIDTH - 76, 6, `${save.wallet}`, { size: 8, color: COLORS.yellow });
     pixelText(this, cx, 230, t('menu.progress', { levels: save.unlockedLevels, total: TOTAL_LEVELS, ach: save.achievements.length }), { size: 8, color: COLORS.white }).setOrigin(0.5);
-    addPadNotice(this);
+    addPadNotice(this, undefined, () => this.scene.start('Gamepad', { back: 'Menu' }));
 
 
     // Desbloqueia o áudio no primeiro toque/tecla.

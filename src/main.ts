@@ -31,6 +31,8 @@ import { ShopScene } from './scenes/ShopScene';
 import { ToastScene } from './scenes/ToastScene';
 import { TutorialScene } from './scenes/TutorialScene';
 import { TwoPlayerScene } from './scenes/TwoPlayerScene';
+import { StartTipScene } from './scenes/StartTipScene';
+import { GamepadScene } from './scenes/GamepadScene';
 import { gamepads } from './input/gamepad';
 import { installTouchModeDetection, touchState } from './input/touchState';
 import { saveManager } from './systems/saveManager';
@@ -65,7 +67,7 @@ const config: Phaser.Types.Core.GameConfig = {
   input: {
     activePointers: 4,
   },
-  scene: [BootScene, MenuScene, HubScene, CutsceneScene, MissionLogScene, ModesScene, InfiniteScene, PowerUpScene, DailyScene, SpeedrunScene, AccessibilityScene, RemapScene, TouchLayoutScene, WorldMapScene, SecretPlanetScene, PixRoomScene, OptionsScene, TwoPlayerScene, EditorScene, ShopScene, AchievementsScene, CreditsScene, LevelScene, HUDScene, PauseScene, TutorialScene, GameOverScene, EndingScene, ToastScene],
+  scene: [BootScene, StartTipScene, GamepadScene, MenuScene, HubScene, CutsceneScene, MissionLogScene, ModesScene, InfiniteScene, PowerUpScene, DailyScene, SpeedrunScene, AccessibilityScene, RemapScene, TouchLayoutScene, WorldMapScene, SecretPlanetScene, PixRoomScene, OptionsScene, TwoPlayerScene, EditorScene, ShopScene, AchievementsScene, CreditsScene, LevelScene, HUDScene, PauseScene, TutorialScene, GameOverScene, EndingScene, ToastScene],
 };
 
 // O AudioContext só pode começar após um gesto do usuário.

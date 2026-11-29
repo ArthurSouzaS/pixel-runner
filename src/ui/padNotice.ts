@@ -9,7 +9,7 @@ import { pixelText } from './text';
  * Aviso no canto inferior direito: um controle desenhado e um texto curto dizendo que dá
  * para jogar com controle (gamepad). Quando um controle é conectado, vira "Controle conectado".
  */
-export function addPadNotice(scene: Phaser.Scene, y = GAME_HEIGHT - 10): Phaser.GameObjects.Container {
+export function addPadNotice(scene: Phaser.Scene, y = GAME_HEIGHT - 10, onClick?: () => void): Phaser.GameObjects.Container {
   const c = scene.add.container(0, 0).setDepth(50).setScrollFactor(0);
   const text = pixelText(scene, GAME_WIDTH - 6, y, '', { size: 8, color: COLORS.gray }).setOrigin(1, 0.5);
   const icon = scene.add.image(0, y, 'gamepad-icon').setScale(2).setOrigin(1, 0.5);
@@ -20,6 +20,11 @@ export function addPadNotice(scene: Phaser.Scene, y = GAME_HEIGHT - 10): Phaser.
     icon.setX(text.x - text.width - 4).setAlpha(on ? 1 : 0.8);
   };
   refresh();
+  // Tocar no aviso abre a tela de conexão do controle.
+  if (onClick) {
+    text.setInteractive({ useHandCursor: true }).on('pointerup', onClick);
+    icon.setInteractive({ useHandCursor: true }).on('pointerup', onClick);
+  }
   scene.time.addEvent({ delay: 500, loop: true, callback: refresh });
   return c;
 }

@@ -68,7 +68,7 @@ export class AccessibilityScene extends Phaser.Scene {
     // Explicação da opção escolhida (nomes curtos sozinhos não dizem tudo).
     this.preview = pixelText(this, GAME_WIDTH / 2, 210, '', { size: 8, color: COLORS.cyan, scalable: true, align: 'center', wrap: GAME_WIDTH - 40 }).setOrigin(0.5);
     pixelText(this, GAME_WIDTH / 2, GAME_HEIGHT - 28, tk('access.hint'), { size: 8, color: COLORS.gray }).setOrigin(0.5);
-    addPadNotice(this);
+    addPadNotice(this, undefined, () => this.scene.start('Gamepad', { back: 'Accessibility' }));
 
     const kb = this.input.keyboard;
     kb?.on('keydown-UP', () => this.move(-1));

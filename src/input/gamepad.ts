@@ -36,6 +36,8 @@ class GamepadManager {
     this.primed = false;
   }
   onConnect?: (name: string, connected: boolean) => void;
+  /** Tela de teste do controle: os botões não navegam pelos menus (dá para testar o B sem sair). */
+  testMode = false;
 
   constructor() {
     if (typeof window === 'undefined') return;
@@ -94,7 +96,7 @@ class GamepadManager {
         state.queued.start ||= edge.start;
       } else {
         state.queued = { jump: false, dash: false, start: false };
-        this.emulateMenuKeys(state, edge, now);
+        if (!this.testMode) this.emulateMenuKeys(state, edge, now);
       }
       this.pads.set(gp.index, state);
     }

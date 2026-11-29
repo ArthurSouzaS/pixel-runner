@@ -11,7 +11,8 @@ export class BootScene extends Phaser.Scene {
     createSpriteTextures(this);
     this.createAnimations();
     this.scene.launch('Toast');
-    this.scene.start('Menu');
+    // Dica rápida (tela cheia no PC, instalar atalho no celular); some sozinha ou pula direto ao menu.
+    this.scene.start('StartTip');
   }
 
   private createAnimations(): void {

@@ -135,7 +135,9 @@ export class PixelButton extends Phaser.GameObjects.Container {
     g.fillStyle(this.enabled ? s.light : 0x566c86).fillRect(x + 2, y + 1 + down, w - 4, 1);
     g.fillStyle(this.enabled ? s.dark : 0x1a1c2c).fillRect(x + 2, y + h - 2 + down, w - 4, 1);
     this.label.setY(down);
-    this.label.setAlpha(this.enabled ? 1 : 0.5);
+    // Desligado: texto cinza (no botão amarelo o texto escuro sumia no fundo apagado).
+    this.label.setAlpha(this.enabled ? 1 : 0.7).setColor(Phaser.Display.Color.IntegerToColor(this.enabled ? SKINS[this.opts.variant].text : 0x94b0c2).rgba);
+    this.label.setStroke('#1a1c2c', this.enabled && this.opts.variant === 'accent' ? 0 : 3);
   }
 }
 
