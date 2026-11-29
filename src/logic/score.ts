@@ -183,3 +183,46 @@ export function formatTimePrecise(seconds: number): string {
 export function formatScore(score: number, digits = 7): string {
   return String(Math.max(0, Math.floor(score))).padStart(digits, '0');
 }
+
+export type PerfectKind = 'coins' | 'enemies' | 'both';
+
+export interface PerfectClearInput {
+  coinsTotal: number;
+  coinsCollected: number;
+  enemiesTotal: number;
+  enemiesDefeated: number;
+}
+
+/**
+ * Fase perfeita: pegou todas as moedas ou derrotou todos os inimigos (numa fase que tenha
+ * moedas/inimigos). Devolve qual dos dois (ou ambos), ou null.
+ */
+export function perfectKind(s: PerfectClearInput): PerfectKind | null {
+  const coins = s.coinsTotal > 0 && s.coinsCollected >= s.coinsTotal;
+  const enemies = s.enemiesTotal > 0 && s.enemiesDefeated >= s.enemiesTotal;
+  if (coins && enemies) return 'both';
+  return coins ? 'coins' : enemies ? 'enemies' : null;
+}
+
+export interface PerfectReward {
+  run: RunState;
+  kind: PerfectKind | null;
+  /** Ganhou mesmo a vida (não ganha se já estiver no máximo). */
+  lifeGained: boolean;
+}
+
+/** Prêmio da fase perfeita: +1 vida para cada jogador (no cooperativo, os dois). */
+export function perfectReward(run: RunState, s: PerfectClearInput, players = 1): PerfectReward {
+  const kind = perfectKind(s);
+  if (!kind) return { run, kind, lifeGained: false };
+  let next = run;
+  let lifeGained = false;
+  for (let p = 0; p < players; p++) {
+    const lives = livesOf(next, p);
+    if (lives < MAX_LIVES) {
+      next = withLives(next, p, lives + 1);
+      lifeGained = true;
+    }
+  }
+  return { run: next, kind, lifeGained };
+}

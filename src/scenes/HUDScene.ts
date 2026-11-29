@@ -177,6 +177,9 @@ export class HUDScene extends Phaser.Scene {
       this.raceMarkers.forEach((m, i) => m.setX((m.getData('x0') as number) + (m.getData('w') as number) * (s.raceProgress[i] ?? 0)));
     } else if (s.coins !== this.last.coins) {
       this.coinsText.setText(`${s.coins}/${s.coinsTotal}`);
+      // Arenas sem moedas (chefes secretos): esconde o contador.
+      this.coinsText.setVisible(s.coinsTotal > 0);
+      this.coinIcon.setVisible(s.coinsTotal > 0);
       // No cooperativo o texto cresce para a esquerda: o ícone acompanha.
       if (this.coopLives.length > 0) this.coinIcon.setX(this.coinsText.x - this.coinsText.width - 8);
     }

@@ -1,6 +1,8 @@
 import Phaser from 'phaser';
 import { type Intensity, bossIntensity, bossTempo } from '../audio/arranger';
 import { sfx } from '../audio/Sfx';
+import { SHIELD_DROP_LIFETIME_MS, ShieldDropSchedule, shieldDropsEnabled } from '../logic/bossShieldDrop';
+import { drawPanel } from '../ui/Button';
 import { COLORS } from '../gfx/palette';
 import { ensurePixSkin, ensurePlayer2Skin } from '../gfx/skins';
 import { findSkin, findTrail } from '../logic/shop';
@@ -22,6 +24,8 @@ import {
   formatTime,
   formatTimePrecise,
   levelClearBonus,
+  type PerfectKind,
+  perfectReward,
   loseLife,
   createCoopRun,
   livesOf,
@@ -229,6 +233,12 @@ export class LevelScene extends Phaser.Scene {
   private moverClock = 0;
   /** Escudos da luta contra o chefe (bolha azul), um por jogador. */
   private bossShields = new Map<Player, Phaser.GameObjects.Container>();
+  /** Escudos extras que aparecem no chão da arena (chefes secretos e a partir do Mundo 4). */
+  private shieldDrop: ShieldDropSchedule | null = null;
+  private shieldDropSpots: { x: number; y: number }[] = [];
+  private shieldPickup: Phaser.GameObjects.Container | null = null;
+  /** Inimigos da fase no começo (para a "fase perfeita"). */
+  private enemiesTotal = 0;
   private coinsCollected = 0;
   private finished = false;
   private deposited = false;
@@ -614,6 +624,7 @@ export class LevelScene extends Phaser.Scene {
       const c = tileCenter(e);
       this.enemies.push(createEnemy(this, e.kind, c.x, c.y));
     }
+    this.enemiesTotal = this.enemies.length;
 
     // Projéteis
     this.bullets = this.physics.add.group({ allowGravity: false });
@@ -645,6 +656,18 @@ export class LevelScene extends Phaser.Scene {
       };
       const gateTile = p.gate.length > 0 ? p.gate[0].x : 0;
       const arena = { minX: (gateTile + 1) * TILE_SIZE, maxX: (p.width - 1) * TILE_SIZE, groundY: (p.height - 2) * TILE_SIZE };
+      // Lugares dos escudos extras: dois no chão da arena e as plataformas dos orbes.
+      this.shieldDrop = null;
+      this.shieldPickup = null;
+      if (shieldDropsEnabled(worldOfLevel(this.levelIndex).id, !!this.secret)) {
+        const span = arena.maxX - arena.minX;
+        this.shieldDropSpots = [
+          { x: arena.minX + span * 0.22, y: arena.groundY - 10 },
+          { x: arena.minX + span * 0.78, y: arena.groundY - 10 },
+          ...(this.level.bossAssist?.spots ?? []).map((sp) => ({ x: sp.x * TILE_SIZE + 8, y: sp.y * TILE_SIZE + 4 })),
+        ];
+        this.shieldDrop = new ShieldDropSchedule(this.shieldDropSpots.length);
+      }
       this.decorateArena(arena);
       if (this.level.boss === 'eclipse') {
         const gateX = p.gate.length > 0 ? p.gate[0].x : 0;
@@ -1196,6 +1219,7 @@ export class LevelScene extends Phaser.Scene {
       this.trail.update({ x: p.x, y: p.y, visible: p.visible, dead: p.dead, onFloor: p.onGround, vx: b.velocity.x, vy: b.velocity.y * p.gravityDir, dashing: p.isDashing });
     }
     this.updateMusicMood(dt);
+    this.updateShieldDrop();
     if (this.talking && this.dialogue) {
       // Gamepad e botão A da tela também avançam a conversa.
       if (this.players.some((p) => this.inputs.read(p.index).jumpPressed)) this.dialogue.advance();
@@ -1727,6 +1751,64 @@ export class LevelScene extends Phaser.Scene {
     this.rumble(0.3, 100);
   }
 
+  /** Escudo extra no chão: aparece um tempo depois de alguém perder o escudo; basta encostar. */
+  private updateShieldDrop(): void {
+    const drop = this.shieldDrop;
+    if (!drop || !this.boss?.active || !this.gateClosed || this.bossDefeated) return;
+    const alive = this.alivePlayers();
+    const needed = alive.some((pl) => !this.bossShields.has(pl));
+    const ev = drop.update(this.time.now, needed);
+    if (ev?.type === 'spawn') this.spawnShieldPickup(this.shieldDropSpots[ev.spot]);
+    else if (ev?.type === 'expire') this.removeShieldPickup(true);
+    const pick = this.shieldPickup;
+    if (!pick) return;
+    // Piscando nos últimos segundos antes de sumir.
+    const taker = alive.find((pl) => !this.bossShields.has(pl) && Phaser.Math.Distance.Between(pl.x, pl.y, pick.x, pick.y) < 16);
+    if (taker) {
+      drop.collected();
+      this.removeShieldPickup(false);
+      this.giveBossShield(taker);
+      this.floatingText(taker.x, taker.y - 24, t('level.shieldPicked'), COLORS.cyan, 1200);
+    }
+  }
+
+  private spawnShieldPickup(spot: { x: number; y: number }): void {
+    this.removeShieldPickup(false);
+    // Não aparece em cima do orbe de energia.
+    const orb = this.assistOrb;
+    const pos = orb && Phaser.Math.Distance.Between(orb.x, orb.y, spot.x, spot.y) < 24 ? this.shieldDropSpots[0] : spot;
+    const c = this.add.container(pos.x, pos.y).setDepth(8);
+    const bubble = this.add.circle(0, 0, 9, 0x41a6f6, 0.45).setStrokeStyle(2, 0x73eff7, 1);
+    const shine = this.add.circle(-3, -4, 2, 0xf4f4f4, 0.85);
+    const plus = pixelText(this, 0, 0, '+', { size: 8, color: COLORS.white }).setOrigin(0.5);
+    c.add([bubble, shine, plus]);
+    c.setScale(0);
+    this.tweens.add({ targets: c, scale: 1, duration: 300, ease: 'Back.easeOut' });
+    this.tweens.add({ targets: c, y: pos.y - 3, duration: 650, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+    // Pisca antes de sumir.
+    this.time.delayedCall(SHIELD_DROP_LIFETIME_MS - 2500, () => {
+      if (this.shieldPickup === c) this.tweens.add({ targets: c, alpha: 0.25, duration: 160, yoyo: true, repeat: -1 });
+    });
+    this.fx.sparkle.explode(12, pos.x, pos.y);
+    sfx.play('shieldUp');
+    this.floatingText(pos.x, pos.y - 18, t('level.shieldDrop'), COLORS.cyan, 1400);
+    this.shieldPickup = c;
+  }
+
+  private removeShieldPickup(fade: boolean): void {
+    const c = this.shieldPickup;
+    if (!c) return;
+    this.shieldPickup = null;
+    this.tweens.killTweensOf(c);
+    if (fade) this.tweens.add({ targets: c, alpha: 0, scale: 0.4, duration: 250, onComplete: () => c.destroy() });
+    else c.destroy();
+  }
+
+  private clearShieldDrop(): void {
+    this.shieldDrop?.reset();
+    this.removeShieldPickup(false);
+  }
+
   private clearBossAssist(): void {
     this.bossAssist?.stop();
     if (this.assistOrb) {
@@ -1771,6 +1853,7 @@ export class LevelScene extends Phaser.Scene {
     this.cameras.main.shake(120, 0.006);
     player.protect(BOSS_SHIELD_PROTECT_MS);
     this.floatingText(player.x, player.y - 24, t('level.shieldBroken'), COLORS.cyan, 1500);
+    this.shieldDrop?.shieldLost(this.time.now);
   }
 
   private removeBossShield(player: Player): void {
@@ -1830,6 +1913,7 @@ export class LevelScene extends Phaser.Scene {
     this.bossDefeated = true;
     this.clearBossShields();
     this.clearBossAssist();
+    this.clearShieldDrop();
     this.bossHud.visible = false;
     sfx.playMusic(this.levelMusic);
     const stat = ({ core: 'bossCore', storm: 'bossStorm', eclipse: 'bossEclipse' } as const)[this.level.boss as 'core' | 'storm' | 'eclipse'];
@@ -1911,6 +1995,7 @@ export class LevelScene extends Phaser.Scene {
         this.boss.reset();
         this.clearBossShields();
         this.clearBossAssist();
+        this.clearShieldDrop();
         this.bossHud.visible = false;
         this.setGate(false);
         sfx.playMusic(this.levelMusic);
@@ -1975,7 +2060,11 @@ export class LevelScene extends Phaser.Scene {
     this.tweens.add({ targets: player, x: this.goal.x, alpha: 0, scale: 0.4, angle: 360, duration: 700, ease: 'Quad.easeIn' });
 
     if (this.custom) {
-      this.showPanel(t('level.clear'), [t('level.time', { time: formatTime(this.elapsed) }), t('level.coins', { n: this.coinsCollected, total: this.parsed.coins.length })], this.secret ? t('secret.back') : t('level.backEditor'));
+      // Arenas sem moedas (chefes secretos) não mostram a linha de moedas no relatório.
+      const lines = [t('level.time', { time: formatTime(this.elapsed) })];
+      if (this.parsed.coins.length > 0) lines.push(t('level.coins', { n: this.coinsCollected, total: this.parsed.coins.length }));
+      else if (this.boss) lines.push(t('level.bossBeaten', { name: this.boss.displayName }));
+      this.showPanel(t('level.clear'), lines, this.secret ? t('secret.back') : t('level.backEditor'));
       if (this.secret) {
         saveManager.markStory(`secret-cleared:${this.secret}`);
         // Skin exclusiva do chefe secreto.
@@ -2014,6 +2103,17 @@ export class LevelScene extends Phaser.Scene {
       coinsTotal: this.parsed.coins.length,
     });
     this.run = addPoints(this.run, bonus.total);
+    // Fase perfeita (todas as moedas ou todos os inimigos): +1 vida para continuar.
+    const perfect = perfectReward(
+      this.run,
+      { coinsTotal: this.parsed.coins.length, coinsCollected: this.coinsCollected, enemiesTotal: this.enemiesTotal, enemiesDefeated: this.enemies.filter((e) => e.dead).length },
+      this.mode === 'coop' ? 2 : 1,
+    );
+    this.run = perfect.run;
+    if (perfect.kind) {
+      this.time.delayedCall(450, () => sfx.play('extraLife'));
+      this.showPerfectBanner(perfect.kind, perfect.lifeGained);
+    }
     const bestTime = saveManager.levelCleared(this.levelIndex, this.elapsed);
     const isNewRecord = saveManager.submitScore(this.run.score);
 
@@ -2022,7 +2122,7 @@ export class LevelScene extends Phaser.Scene {
     const extra = [bestTime ? t('level.bestTime') : '', isNewRecord ? t('level.newRecord') : ''].filter(Boolean).join('  ');
     this.showPanel(
       worldClear ? t('level.worldClear') : t('level.clear'),
-      [t('level.bonusClear', { n: bonus.clear }), t('level.bonusTime', { time: formatTime(this.elapsed).padStart(5, ' '), n: bonus.time }), t('level.bonusCoins', { n: bonus.coins })],
+      [t('level.bonusClear', { n: bonus.clear }), t('level.bonusTime', { time: formatTime(this.elapsed).padStart(5, ' '), n: bonus.time }), ...(this.parsed.coins.length > 0 ? [t('level.bonusCoins', { n: bonus.coins })] : [])],
       extra,
     );
 
@@ -2051,6 +2151,24 @@ export class LevelScene extends Phaser.Scene {
         }
       }),
     );
+  }
+
+  /** Aviso curto de fase perfeita no alto da tela, por cima do painel de resultado. */
+  private showPerfectBanner(kind: PerfectKind, lifeGained: boolean): void {
+    const cam = this.cameras.main;
+    // Embaixo do painel de resultado (em cima ficam os avisos de conquista).
+    const y = cam.height - 40;
+    const c = this.add.container(cam.width / 2, y).setScrollFactor(0).setDepth(60);
+    const title = pixelText(this, 0, 0, t('level.perfect'), { size: 12, color: COLORS.yellow }).setOrigin(0.5);
+    const why = pixelText(this, 0, 15, `${t(`level.perfect.${kind}`)}${lifeGained ? `  ·  ${t('level.perfect.life')}` : ''}`, { size: 8, color: lifeGained ? COLORS.lightGreen : COLORS.white }).setOrigin(0.5);
+    const w = Math.max(title.width, why.width) + 20;
+    const bg = this.add.graphics();
+    drawPanel(bg, -w / 2, -11, w, 36, COLORS.ink, 0.92, COLORS.yellow, 2);
+    c.add([bg, title, why]);
+    c.setScale(0);
+    this.tweens.add({ targets: c, scale: 1, duration: 350, delay: 300, ease: 'Back.easeOut' });
+    this.fx.confetti.explode(30, cam.worldView.centerX, cam.worldView.bottom - 50);
+    this.tweens.add({ targets: c, alpha: 0, delay: 2700, duration: 300, onComplete: () => c.destroy() });
   }
 
   private collectMissionItem(player: Player, sprite: Phaser.Physics.Arcade.Sprite): void {
