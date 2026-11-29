@@ -74,9 +74,9 @@ export class EndingScene extends Phaser.Scene {
         draw: () => {
           const ground = this.add.rectangle(0, 180, GAME_WIDTH, 32, 0x38b764).setOrigin(0);
           const pix = this.add.sprite(-20, 166, pixKey, 0).setScale(2).play(`${pixKey}-run`);
-          const elder = this.add.image(330, 166, 'npc-elder', 0).setScale(2);
+          const elder = this.add.image(cx + 90, 166, 'npc-elder', 0).setScale(2);
           this.layer.add([ground, elder, pix]);
-          this.tweens.add({ targets: pix, x: 290, duration: 2600, ease: 'Sine.easeOut', onComplete: () => pix.active && pix.play(`${pixKey}-idle`) });
+          this.tweens.add({ targets: pix, x: cx + 50, duration: 2600, ease: 'Sine.easeOut', onComplete: () => pix.active && pix.play(`${pixKey}-idle`) });
         },
       },
       {

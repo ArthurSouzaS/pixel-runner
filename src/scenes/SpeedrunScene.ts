@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { sfx } from '../audio/Sfx';
 import { COLORS, hex } from '../gfx/palette';
-import { GAME_HEIGHT, GAME_WIDTH } from '../gfx/textures';
+import { GAME_HEIGHT, GAME_WIDTH, CENTER_X } from '../gfx/textures';
 import { t, tk } from '../i18n';
 import { LEVELS } from '../levels';
 import { availableCategories, categoryFor, sumOfBest } from '../logic/speedrun';
@@ -38,11 +38,11 @@ export class SpeedrunScene extends Phaser.Scene {
       const r = data.result;
       pixelText(this, cx, 34, `${r.isPb ? t('speedrun.newPb') : t('speedrun.finished')}  ${formatTimePrecise(r.total)}`, { size: 8, color: r.isPb ? COLORS.lightGreen : COLORS.white }).setOrigin(0.5);
     }
-    pixelText(this, 20, 50, t('speedrun.category'), { size: 8, color: COLORS.cyan });
-    pixelText(this, 300, 50, t('speedrun.pb'), { size: 8, color: COLORS.cyan });
-    pixelText(this, 390, 50, t('speedrun.sob'), { size: 8, color: COLORS.cyan });
+    pixelText(this, CENTER_X + 20, 50, t('speedrun.category'), { size: 8, color: COLORS.cyan });
+    pixelText(this, CENTER_X + 300, 50, t('speedrun.pb'), { size: 8, color: COLORS.cyan });
+    pixelText(this, CENTER_X + 390, 50, t('speedrun.sob'), { size: 8, color: COLORS.cyan });
     this.rows = Array.from({ length: VISIBLE }, (_, i) => {
-      const row = pixelText(this, 20, 66 + i * 16, '', { size: 8 }).setInteractive({ useHandCursor: true });
+      const row = pixelText(this, CENTER_X + 20, 66 + i * 16, '', { size: 8 }).setInteractive({ useHandCursor: true });
       row.on('pointerdown', () => {
         const target = this.firstVisible() + i;
         if (target === this.index) this.start();
@@ -53,7 +53,7 @@ export class SpeedrunScene extends Phaser.Scene {
       });
       return row;
     });
-    this.ghostText = pixelText(this, 20, GAME_HEIGHT - 44, '', { size: 8, color: COLORS.white }).setInteractive({ useHandCursor: true });
+    this.ghostText = pixelText(this, CENTER_X + 20, GAME_HEIGHT - 44, '', { size: 8, color: COLORS.white }).setInteractive({ useHandCursor: true });
     this.ghostText.on('pointerdown', () => this.toggleGhost());
     pixelText(this, GAME_WIDTH - 20, GAME_HEIGHT - 28, tk('speedrun.hint'), { size: 8, color: COLORS.gray }).setOrigin(1, 0);
 

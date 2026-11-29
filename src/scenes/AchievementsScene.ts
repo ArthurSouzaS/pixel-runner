@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { t, tk } from '../i18n';
 import { sfx } from '../audio/Sfx';
 import { COLORS, hex } from '../gfx/palette';
-import { GAME_HEIGHT, GAME_WIDTH } from '../gfx/textures';
+import { GAME_HEIGHT, GAME_WIDTH, CENTER_X } from '../gfx/textures';
 import { ACHIEVEMENTS, achievementProgress } from '../logic/achievements';
 import { STAT_LABELS, formatStat } from '../logic/stats';
 import { saveManager } from '../systems/saveManager';
@@ -75,7 +75,7 @@ export class AchievementsScene extends Phaser.Scene {
       this.content.add(pixelText(this, GAME_WIDTH / 2, 30, t('ach.unlocked', { done, total }), { size: 8, color: COLORS.lightGreen }).setOrigin(0.5, 0));
       ACHIEVEMENTS.forEach((a, i) => {
         const unlocked = save.achievements.includes(a.id);
-        const x = 30 + (i % COLS) * 226;
+        const x = CENTER_X + 30 + (i % COLS) * 226;
         const y = 46 + Math.floor(i / COLS) * ROW_H;
         this.content.add(this.add.image(x, y + 4, unlocked ? 'star' : 'lock'));
         const cell = pixelText(this, x + 12, y, unlocked ? achievementName(a.id, a.name) : '???', { size: 8, color: unlocked ? COLORS.white : COLORS.gray }).setInteractive({ useHandCursor: true });
@@ -90,7 +90,7 @@ export class AchievementsScene extends Phaser.Scene {
       this.content.add(pixelText(this, GAME_WIDTH / 2, 30, t('ach.summary', { score: save.highScore, wallet: save.wallet }), { size: 8, color: COLORS.lightGreen }).setOrigin(0.5, 0));
       STAT_LABELS.forEach(([key, rawLabel], i) => {
         const label = statLabel(key, rawLabel);
-        const x = 24 + (i % COLS) * 228;
+        const x = CENTER_X + 24 + (i % COLS) * 228;
         const y = 50 + Math.floor(i / COLS) * ROW_H;
         this.content.add(pixelText(this, x, y, label, { size: 8, color: COLORS.gray }));
         this.content.add(pixelText(this, x + 214, y, formatStat(key, save.stats[key]), { size: 8, color: COLORS.white }).setOrigin(1, 0));

@@ -15,6 +15,7 @@ import {
   visibleTouchIds,
 } from '../logic/touchLayout';
 import { usingTouch } from '../input/touchState';
+import { anchorX, unanchorX } from '../logic/viewport';
 import { saveManager } from '../systems/saveManager';
 import { drawTouchButton } from '../ui/TouchControls';
 import { pixelText } from '../ui/text';
@@ -62,12 +63,13 @@ export class TouchLayoutScene extends Phaser.Scene {
       });
       return txt;
     };
-    button(26, '-', () => this.resize(-TOUCH_SCALE_STEP));
-    this.sizeText = pixelText(this, 92, y, '', { size: 8 }).setOrigin(0.5);
-    button(158, '+', () => this.resize(TOUCH_SCALE_STEP));
-    button(244, t('touch.reset'), () => this.reset());
-    button(330, t('touch.cancel'), () => this.leave(false), COLORS.gray);
-    button(410, t('touch.done'), () => this.leave(true), COLORS.lightGreen);
+    const cx = GAME_WIDTH / 2;
+    button(cx - 214, '-', () => this.resize(-TOUCH_SCALE_STEP));
+    this.sizeText = pixelText(this, cx - 148, y, '', { size: 8 }).setOrigin(0.5);
+    button(cx - 82, '+', () => this.resize(TOUCH_SCALE_STEP));
+    button(cx + 4, t('touch.reset'), () => this.reset());
+    button(cx + 90, t('touch.cancel'), () => this.leave(false), COLORS.gray);
+    button(cx + 170, t('touch.done'), () => this.leave(true), COLORS.lightGreen);
     pixelText(this, GAME_WIDTH / 2, 60, t('touch.hint'), { size: 8, color: COLORS.cyan, align: 'center' }).setOrigin(0.5);
     // Atalhos de teclado: só aparecem para quem está no teclado.
     if (!usingTouch()) pixelText(this, GAME_WIDTH / 2, 74, t('touch.keys'), { size: 8, color: COLORS.gray, align: 'center' }).setOrigin(0.5);
@@ -79,10 +81,10 @@ export class TouchLayoutScene extends Phaser.Scene {
 
     // Arrastar com o dedo ou o mouse.
     this.input.on('pointerdown', (p: Phaser.Input.Pointer) => {
-      const hit = [...this.ids].reverse().find((id) => Phaser.Math.Distance.Between(p.x, p.y, this.layout[id].x, this.layout[id].y) <= touchRadius(id, this.layout) * 1.2);
+      const hit = [...this.ids].reverse().find((id) => Phaser.Math.Distance.Between(p.x, p.y, this.sx(id), this.layout[id].y) <= touchRadius(id, this.layout) * 1.2);
       if (!hit) return;
       this.selected = hit;
-      this.drag = { id: hit, dx: this.layout[hit].x - p.x, dy: this.layout[hit].y - p.y };
+      this.drag = { id: hit, dx: this.sx(hit) - p.x, dy: this.layout[hit].y - p.y };
       sfx.play('select');
       this.refresh();
     });
@@ -93,7 +95,7 @@ export class TouchLayoutScene extends Phaser.Scene {
     this.input.on('pointerup', () => (this.drag = null));
 
     const kb = this.input.keyboard;
-    const nudge = (dx: number, dy: number) => () => this.move(this.selected, this.layout[this.selected].x + dx, this.layout[this.selected].y + dy);
+    const nudge = (dx: number, dy: number) => () => this.move(this.selected, this.sx(this.selected) + dx, this.layout[this.selected].y + dy);
     kb?.on('keydown-LEFT', nudge(-4, 0));
     kb?.on('keydown-RIGHT', nudge(4, 0));
     kb?.on('keydown-UP', nudge(0, -4));
@@ -114,13 +116,19 @@ export class TouchLayoutScene extends Phaser.Scene {
   private redraw(id: TouchButtonId): void {
     this.gfx.get(id)?.destroy();
     const b = this.layout[id];
-    const c = drawTouchButton(this, id, b.x, b.y, touchRadius(id, this.layout)).setDepth(4).setAlpha(0.9);
+    const c = drawTouchButton(this, id, this.sx(id), b.y, touchRadius(id, this.layout)).setDepth(4).setAlpha(0.9);
     this.gfx.set(id, c);
   }
 
+  /** Posição do botão na tela (o layout é guardado numa tela de referência de 480). */
+  private sx(id: TouchButtonId): number {
+    return anchorX(this.layout[id].x, GAME_WIDTH);
+  }
+
+  /** `x` em coordenadas da tela. */
   private move(id: TouchButtonId, x: number, y: number): void {
-    this.layout = moveTouchButton(this.layout, id, x, y);
-    this.gfx.get(id)?.setPosition(this.layout[id].x, this.layout[id].y);
+    this.layout = moveTouchButton(this.layout, id, unanchorX(x, GAME_WIDTH), y);
+    this.gfx.get(id)?.setPosition(this.sx(id), this.layout[id].y);
     this.refresh();
   }
 
@@ -140,7 +148,7 @@ export class TouchLayoutScene extends Phaser.Scene {
 
   private refresh(): void {
     const b = this.layout[this.selected];
-    this.ring.setPosition(b.x, b.y).setRadius(touchRadius(this.selected, this.layout) + 4);
+    this.ring.setPosition(this.sx(this.selected), b.y).setRadius(touchRadius(this.selected, this.layout) + 4);
     this.sizeText.setText(t('touch.size', { n: Math.round(b.scale * 100) }));
     for (const [id, c] of this.gfx) c.setAlpha(id === this.selected ? 1 : 0.7);
     this.sizeText.setColor(hex(COLORS.white));

@@ -11,6 +11,8 @@ import {
   twoPlayerTouchLayout,
   visibleTouchIds,
 } from '../logic/touchLayout';
+import { GAME_WIDTH } from '../gfx/textures';
+import { anchorX } from '../logic/viewport';
 import { saveManager } from '../systems/saveManager';
 import { pixelText } from './text';
 
@@ -101,7 +103,7 @@ export class TouchControls {
     this.sticks = [];
     if (this.players === 2) {
       // Cores das etiquetas P1 (verde) e P2 (azul).
-      for (const cluster of twoPlayerTouchLayout()) {
+      for (const cluster of twoPlayerTouchLayout(GAME_WIDTH)) {
         const state = touchStates[cluster.player];
         const tint = cluster.player === 0 ? COLORS.lightGreen : COLORS.cyan;
         this.addStick(state, cluster.stick, tint);
@@ -116,7 +118,7 @@ export class TouchControls {
     const state = touchStates[0];
     for (const id of visibleTouchIds(this.stickMode)) {
       if (id === 'charge' && !this.hasCharge) continue;
-      const circle = { x: this.layout[id].x, y: this.layout[id].y, r: touchRadius(id, this.layout) };
+      const circle = { x: anchorX(this.layout[id].x, GAME_WIDTH), y: this.layout[id].y, r: touchRadius(id, this.layout) };
       if (id === 'stick') this.addStick(state, circle, COLORS.white);
       else this.addButton(id, state, circle, COLORS.white, id === 'dash' ? this.labels.dash : undefined);
     }

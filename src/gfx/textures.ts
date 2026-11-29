@@ -1,3 +1,5 @@
+import { BASE_HEIGHT, BASE_WIDTH, gameWidthFor } from '../logic/viewport';
+import { isTouchDevice } from '../input/touchState';
 import Phaser from 'phaser';
 import type { LevelTheme, ThemeKey } from '../levels/types';
 import { TILE_SIZE } from '../logic/levelParser';
@@ -50,8 +52,11 @@ import {
   SHARD_ITEM_ART,
 } from './sprites';
 
-export const GAME_WIDTH = 480;
-export const GAME_HEIGHT = 270;
+/** Largura do jogo: 480 no PC; no celular cresce até preencher a tela (ver logic/viewport). */
+export const GAME_WIDTH = typeof window === 'undefined' ? BASE_WIDTH : gameWidthFor(window.innerWidth, window.innerHeight, isTouchDevice());
+export const GAME_HEIGHT = BASE_HEIGHT;
+/** Deslocamento para centralizar telas desenhadas para 480 de largura quando o jogo é mais largo. */
+export const CENTER_X = (GAME_WIDTH - BASE_WIDTH) / 2;
 /** Gravidade padrão do mundo (px/s²); cada fase pode multiplicar. */
 export const BASE_GRAVITY = 950;
 

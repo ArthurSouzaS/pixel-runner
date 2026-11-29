@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { COLORS } from '../gfx/palette';
-import { GAME_HEIGHT, GAME_WIDTH } from '../gfx/textures';
+import { GAME_HEIGHT, GAME_WIDTH, CENTER_X } from '../gfx/textures';
 import { t } from '../i18n';
 import { dailySeed, todayString } from '../logic/daily';
 import { createRun, formatTimePrecise } from '../logic/score';
@@ -37,11 +37,11 @@ export class DailyScene extends Phaser.Scene {
     }
 
     // Placar do dia
-    pixelText(this, 30, 66, t('daily.board'), { size: 8, color: COLORS.yellow });
-    if (state.entries.length === 0) pixelText(this, 30, 82, t('daily.noEntries'), { size: 8, color: COLORS.gray, wrap: 250 });
+    pixelText(this, CENTER_X + 30, 66, t('daily.board'), { size: 8, color: COLORS.yellow });
+    if (state.entries.length === 0) pixelText(this, CENTER_X + 30, 82, t('daily.noEntries'), { size: 8, color: COLORS.gray, wrap: 250 });
     state.entries.forEach((e, i) => {
       const highlight = data.result?.rank === i;
-      const row = pixelText(this, 30, 80 + i * 13, `${String(i + 1).padStart(2, ' ')}. ${e.name.padEnd(8, ' ')} ${formatTimePrecise(e.time)}`, {
+      const row = pixelText(this, CENTER_X + 30, 80 + i * 13, `${String(i + 1).padStart(2, ' ')}. ${e.name.padEnd(8, ' ')} ${formatTimePrecise(e.time)}`, {
         size: 8,
         color: highlight ? COLORS.lightGreen : COLORS.white,
       });
@@ -50,11 +50,11 @@ export class DailyScene extends Phaser.Scene {
       pixelText(this, row.x + row.width + 20, row.y, String(e.coins ?? 0), { size: 8, color: COLORS.yellow });
     });
     // Histórico
-    pixelText(this, 300, 66, t('daily.history'), { size: 8, color: COLORS.yellow });
-    if (state.history.length === 0) pixelText(this, 300, 82, '-', { size: 8, color: COLORS.gray });
-    state.history.forEach((h, i) => pixelText(this, 300, 80 + i * 13, `${h.date.slice(5)}  ${formatTimePrecise(h.time)}`, { size: 8, color: COLORS.gray }));
+    pixelText(this, CENTER_X + 300, 66, t('daily.history'), { size: 8, color: COLORS.yellow });
+    if (state.history.length === 0) pixelText(this, CENTER_X + 300, 82, '-', { size: 8, color: COLORS.gray });
+    state.history.forEach((h, i) => pixelText(this, CENTER_X + 300, 80 + i * 13, `${h.date.slice(5)}  ${formatTimePrecise(h.time)}`, { size: 8, color: COLORS.gray }));
 
-    new MenuList(this, 380, 200, [
+    new MenuList(this, CENTER_X + 380, 200, [
       { label: t('daily.play'), action: () => this.scene.start('Level', { levelIndex: 0, run: createRun(0), infinite: { seed: dailySeed(date), room: 0, powerup: null, daily: date } }) },
       {
         label: () => t('daily.name', { name: saveManager.get().playerName }),

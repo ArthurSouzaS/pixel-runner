@@ -11,7 +11,7 @@ export function visibleTouchIds(stick: boolean): TouchButtonId[] {
 }
 
 export interface TouchButtonLayout {
-  /** Centro do botão em coordenadas do jogo (480 x 270). */
+  /** Centro do botão numa tela de referência de 480 x 270 (ver `anchorX` para telas mais largas). */
   x: number;
   y: number;
   /** Tamanho relativo ao raio base (1 = padrão). */
@@ -80,7 +80,7 @@ export interface PlayerTouchCluster {
 }
 
 /** Cada jogador com joystick e botões perto dele: P1 à esquerda, P2 espelhado à direita. */
-export function twoPlayerTouchLayout(): PlayerTouchCluster[] {
+export function twoPlayerTouchLayout(viewW: number = VIEW_W): PlayerTouchCluster[] {
   const p1: PlayerTouchCluster = {
     player: 0,
     stick: { x: 50, y: VIEW_H - 52, r: 28 },
@@ -88,7 +88,7 @@ export function twoPlayerTouchLayout(): PlayerTouchCluster[] {
     dash: { x: 124, y: VIEW_H - 26, r: 16 },
     charge: { x: 86, y: VIEW_H - 106, r: 14 },
   };
-  const mirror = (c: TouchCircle): TouchCircle => ({ ...c, x: VIEW_W - c.x });
+  const mirror = (c: TouchCircle): TouchCircle => ({ ...c, x: viewW - c.x });
   const p2: PlayerTouchCluster = { player: 1, stick: mirror(p1.stick), jump: mirror(p1.jump), dash: mirror(p1.dash), charge: mirror(p1.charge) };
   return [p1, p2];
 }

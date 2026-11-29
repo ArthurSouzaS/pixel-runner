@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { sfx } from '../audio/Sfx';
 import { COLORS, hex } from '../gfx/palette';
-import { GAME_HEIGHT, GAME_WIDTH } from '../gfx/textures';
+import { GAME_HEIGHT, GAME_WIDTH, CENTER_X } from '../gfx/textures';
 import { t, tk } from '../i18n';
 import { gamepads } from '../input/gamepad';
 import { ACTIONS, type Action, DEFAULT_KEYS, DEFAULT_PAD, type PadMap, assignKey, assignPadButton, keyLabel } from '../logic/accessibility';
@@ -56,7 +56,7 @@ export class RemapScene extends Phaser.Scene {
       { label: () => t('common.back'), activate: () => this.leave() },
     ];
     this.texts = this.items.map((item, i) => {
-      const txt = pixelText(this, 40, 36 + i * 16, '', { size: 8 }).setInteractive({ useHandCursor: true });
+      const txt = pixelText(this, CENTER_X + 40, 36 + i * 16, '', { size: 8 }).setInteractive({ useHandCursor: true });
       txt.on('pointerdown', () => {
         // No celular não há Esc: tocar enquanto espera uma tecla cancela a espera.
         if (this.waiting) {

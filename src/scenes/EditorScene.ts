@@ -236,7 +236,7 @@ export class EditorScene extends Phaser.Scene {
     this.button(28, 11, t('editor.menu'), () => this.openMenu(), COLORS.yellow);
     this.nameText = this.addToUi(pixelText(this, 62, 11, '', { size: 8 }).setOrigin(0, 0.5));
     this.nameText.setInteractive({ useHandCursor: true }).on('pointerdown', () => this.rename());
-    this.infoText = this.addToUi(pixelText(this, 360, 11, '', { size: 8, color: COLORS.gray }).setOrigin(1, 0.5));
+    this.infoText = this.addToUi(pixelText(this, GAME_WIDTH - 120, 11, '', { size: 8, color: COLORS.gray }).setOrigin(1, 0.5));
     this.button(GAME_WIDTH - 40, 11, t('editor.testButton'), () => this.playTest(), COLORS.lightGreen);
 
     // Botões de rolagem (úteis no toque)

@@ -3,7 +3,7 @@ import { t, tk } from '../i18n';
 import { sfx } from '../audio/Sfx';
 import { COLORS, hex } from '../gfx/palette';
 import { ensurePixSkin } from '../gfx/skins';
-import { GAME_HEIGHT, GAME_WIDTH } from '../gfx/textures';
+import { GAME_HEIGHT, GAME_WIDTH, CENTER_X } from '../gfx/textures';
 import { type ShopCategory, type TrailItem, catalog, findSkin, findTrail, isEquipped, isOwned } from '../logic/shop';
 import { saveManager } from '../systems/saveManager';
 import { pixelText } from '../ui/text';
@@ -40,17 +40,17 @@ export class ShopScene extends Phaser.Scene {
     this.walletText = pixelText(this, GAME_WIDTH - 98, 16, '', { size: 10, color: COLORS.yellow });
 
     (['skin', 'trail'] as ShopCategory[]).forEach((cat, i) => {
-      const tab = pixelText(this, 30 + i * 100, 46, cat === 'skin' ? t('shop.skins') : t('shop.trails'), { size: 8 }).setInteractive({ useHandCursor: true });
+      const tab = pixelText(this, CENTER_X + 30 + i * 100, 46, cat === 'skin' ? t('shop.skins') : t('shop.trails'), { size: 8 }).setInteractive({ useHandCursor: true });
       tab.on('pointerdown', () => this.setCategory(cat));
       this.tabs.push(tab);
     });
 
     // Vitrine
-    this.add.rectangle(340, 130, 200, 150, COLORS.ink, 0.6).setStrokeStyle(2, COLORS.white, 0.3);
-    this.add.rectangle(340, 180, 180, 4, COLORS.green);
-    this.preview = this.add.sprite(340, 156, 'pix', 0).setScale(3).setDepth(5);
-    this.tweens.add({ targets: this.preview, x: { from: 290, to: 390 }, duration: 1600, yoyo: true, repeat: -1, ease: 'Sine.easeInOut', onYoyo: () => this.preview.setFlipX(true), onRepeat: () => this.preview.setFlipX(false) });
-    this.infoText = pixelText(this, 340, 220, '', { size: 8, align: 'center', color: COLORS.cyan }).setOrigin(0.5);
+    this.add.rectangle(CENTER_X + 340, 130, 200, 150, COLORS.ink, 0.6).setStrokeStyle(2, COLORS.white, 0.3);
+    this.add.rectangle(CENTER_X + 340, 180, 180, 4, COLORS.green);
+    this.preview = this.add.sprite(CENTER_X + 340, 156, 'pix', 0).setScale(3).setDepth(5);
+    this.tweens.add({ targets: this.preview, x: { from: CENTER_X + 290, to: CENTER_X + 390 }, duration: 1600, yoyo: true, repeat: -1, ease: 'Sine.easeInOut', onYoyo: () => this.preview.setFlipX(true), onRepeat: () => this.preview.setFlipX(false) });
+    this.infoText = pixelText(this, CENTER_X + 340, 220, '', { size: 8, align: 'center', color: COLORS.cyan }).setOrigin(0.5);
 
     pixelText(this, GAME_WIDTH / 2, GAME_HEIGHT - 12, tk('shop.hint'), { size: 8, color: COLORS.gray }).setOrigin(0.5);
 
@@ -79,7 +79,7 @@ export class ShopScene extends Phaser.Scene {
     this.index = Math.max(0, items.findIndex((i) => i.id === equipped));
     this.rows.forEach((r) => r.destroy());
     this.rows = items.map((_item, i) => {
-      const row = pixelText(this, 30, 66 + i * 15, '', { size: 8 }).setInteractive({ useHandCursor: true });
+      const row = pixelText(this, CENTER_X + 30, 66 + i * 15, '', { size: 8 }).setInteractive({ useHandCursor: true });
       row.on('pointerdown', () => {
         if (this.index === i) this.activate();
         else {
