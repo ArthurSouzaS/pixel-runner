@@ -40,14 +40,14 @@ export class MenuScene extends Phaser.Scene {
     const pix = this.add.sprite(70, GAME_HEIGHT - TILE_SIZE * 2, skinKey).setOrigin(0.5, 1).play(`${skinKey}-run`).setScale(2);
     this.tweens.add({ targets: pix, x: GAME_WIDTH - 70, duration: 5000, yoyo: true, repeat: -1, ease: 'Sine.easeInOut', onYoyo: () => pix.setFlipX(true), onRepeat: () => pix.setFlipX(false) });
 
-    const panel = this.add.rectangle(cx, 140, 220, 126, COLORS.ink, 0.65).setStrokeStyle(2, COLORS.white, 0.4);
+    const panel = this.add.rectangle(cx, 149, 230, 152, COLORS.ink, 0.65).setStrokeStyle(2, COLORS.white, 0.4);
     panel.setDepth(-1);
 
     const save = saveManager.get();
     new MenuList(
       this,
       cx,
-      88,
+      86,
       [
         {
           label: save.unlockedLevels > 1 ? t('menu.continue') : t('menu.newGame'),
@@ -61,7 +61,8 @@ export class MenuScene extends Phaser.Scene {
         { label: t('menu.credits'), action: () => this.scene.start('Credits') },
         { label: () => t('menu.language'), action: () => this.toggleLanguage() },
       ],
-      17,
+      // Bem espaçados: no celular era fácil tocar em "Créditos" querendo "Opções".
+      20,
       10,
     );
 

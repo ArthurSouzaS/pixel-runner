@@ -35,7 +35,7 @@ export function pixelText(scene: Phaser.Scene, x: number, y: number, text: strin
 
 /** Folga (px do jogo) em volta de textos clicáveis: letras de 8 px eram alvos pequenos demais no celular. */
 export const HIT_PAD_X = 8;
-export const HIT_PAD_Y = 3;
+export const HIT_PAD_Y = 2;
 
 /**
  * Faz todo texto clicável aceitar toques um pouco fora das letras. Troca a área de clique
