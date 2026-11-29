@@ -1,0 +1,40 @@
+/**
+ * Troféus da prateleira do quarto do Pix: feitos importantes do save.
+ * Começa vazia e vai enchendo. Módulo puro (coberto por testes).
+ */
+import type { PlayerStats } from './stats';
+
+export interface TrophyContext {
+  stats: PlayerStats;
+  unlockedLevels: number;
+  abilities: readonly string[];
+  storySeen: readonly string[];
+  achievements: readonly string[];
+}
+
+export interface Trophy {
+  id: string;
+  /** Desenho: troféu (taça) com a cor dada, ou uma textura do jogo. */
+  icon: { cup: number } | { texture: string; frame?: number; scale?: number };
+  check: (c: TrophyContext) => boolean;
+}
+
+export const TROPHIES: readonly Trophy[] = [
+  { id: 'world1', icon: { cup: 0x38b764 }, check: (c) => c.unlockedLevels > 5 },
+  { id: 'world2', icon: { cup: 0x73eff7 }, check: (c) => c.unlockedLevels > 10 },
+  { id: 'world3', icon: { cup: 0x5d275d }, check: (c) => c.stats.bossEclipse > 0 },
+  { id: 'world4', icon: { cup: 0xef7d57 }, check: (c) => c.storySeen.includes('world4') },
+  { id: 'world5', icon: { cup: 0xd9a0ff }, check: (c) => c.storySeen.includes('world5') },
+  { id: 'core', icon: { texture: 'boss-icon-core' }, check: (c) => c.stats.bossCore > 0 },
+  { id: 'storm', icon: { texture: 'boss-icon-storm' }, check: (c) => c.stats.bossStorm > 0 },
+  { id: 'colossus', icon: { texture: 'boss-icon-colossus' }, check: (c) => c.storySeen.includes('world5') },
+  { id: 'orelha', icon: { texture: 'bone', scale: 2 }, check: (c) => c.storySeen.includes('secret-cleared:orelha') },
+  { id: 'vulto', icon: { texture: 'knife', scale: 2 }, check: (c) => c.storySeen.includes('secret-cleared:vulto') },
+  { id: 'abilities', icon: { texture: 'orb', scale: 1 }, check: (c) => c.abilities.length >= 3 },
+  { id: 'achievements', icon: { texture: 'star', scale: 2 }, check: (c) => c.achievements.length >= 20 },
+];
+
+/** Troféus já conquistados neste save. */
+export function earnedTrophies(c: TrophyContext): string[] {
+  return TROPHIES.filter((t) => t.check(c)).map((t) => t.id);
+}
