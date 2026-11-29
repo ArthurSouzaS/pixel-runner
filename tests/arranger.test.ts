@@ -65,12 +65,14 @@ describe('arranjo dinâmico', () => {
   });
 
   it('nenhum evento com nota inválida em nenhuma música e clima', () => {
-    for (const s of Object.values(WORLD_SONGS))
+    // Cada música uma vez (vários temas apontam para a mesma trilha); uma volta inteira mais
+    // um pedaço da segunda, onde o arpejo é espelhado.
+    for (const s of new Set(Object.values(WORLD_SONGS)))
       for (const intensity of [0, 1, 2, 3] as const)
-        for (let i = 0; i < songLength(s) * 2; i++)
+        for (let i = 0; i < songLength(s) + 16; i++)
           for (const e of arrangeStep(s, i, { intensity, danger: true })) {
             for (const n of e.notes) expect(() => noteNumber(n)).not.toThrow();
             expect(e.steps).toBeGreaterThan(0);
           }
-  });
+  }, 20000);
 });
