@@ -37,7 +37,7 @@ export class PixRoomScene extends Phaser.Scene {
 
     // Prateleiras e troféus
     TROPHIES.forEach((trophy, i) => this.drawTrophy(trophy, i));
-    this.cursor = this.add.rectangle(0, 0, SLOT_W - 4, 30).setStrokeStyle(2, COLORS.yellow).setDepth(5);
+    this.cursor = this.add.rectangle(0, 0, SLOT_W - 2, 38).setStrokeStyle(2, COLORS.yellow).setDepth(5);
     this.tweens.add({ targets: this.cursor, alpha: 0.4, duration: 400, yoyo: true, repeat: -1 });
 
     // Pix no quarto
@@ -54,7 +54,7 @@ export class PixRoomScene extends Phaser.Scene {
     this.info = pixelText(this, GAME_WIDTH / 2, GAME_HEIGHT - 20, '', { size: 8, color: COLORS.white, align: 'center', wrap: GAME_WIDTH - 140 }).setOrigin(0.5, 0).setDepth(11);
     const back = pixelText(this, 8, GAME_HEIGHT - 26, tk('room.back'), { size: 8, color: COLORS.gray }).setDepth(11).setInteractive({ useHandCursor: true });
     back.on('pointerdown', () => this.leave());
-    if (this.earned.size === 0) pixelText(this, SHELF_X + (SLOT_W * PER_SHELF) / 2, 160, t('room.empty'), { size: 8, color: COLORS.white, align: 'center', wrap: 200 }).setOrigin(0.5, 0).setDepth(6);
+    if (this.earned.size === 0) pixelText(this, SHELF_X + (SLOT_W * PER_SHELF) / 2, 172, t('room.empty'), { size: 8, color: COLORS.white, align: 'center', wrap: 200 }).setOrigin(0.5, 0).setDepth(6);
 
     const kb = this.input.keyboard;
     kb?.on('keydown-LEFT', () => this.select(this.index - 1));
@@ -116,39 +116,53 @@ export class PixRoomScene extends Phaser.Scene {
     g.fillStyle(0xffcd75).fillTriangle(dx + 46, 168, dx + 64, 168, dx + 55, 158);
     g.fillStyle(0xf4f4f4).fillRect(dx + 12, 174, 22, 6);
     // Prateleiras
+    const sw = SLOT_W * PER_SHELF + 12;
     for (const y of SHELF_Y) {
-      g.fillStyle(0x5e3a28).fillRect(SHELF_X - 6, y + 15, SLOT_W * PER_SHELF + 12, 5);
-      g.fillStyle(0x3d2418).fillRect(SHELF_X - 2, y + 20, 4, 6).fillRect(SHELF_X + SLOT_W * PER_SHELF - 2, y + 20, 4, 6);
+      // Sombra na parede, tábua com veios e mãos-francesas
+      g.fillStyle(0x000000, 0.12).fillRect(SHELF_X - 6, y + 21, sw, 4);
+      g.fillStyle(0x1a1c2c).fillRect(SHELF_X - 7, y + 14, sw + 2, 8);
+      g.fillStyle(0x8b5a3c).fillRect(SHELF_X - 6, y + 15, sw, 6);
+      g.fillStyle(0xa8714a).fillRect(SHELF_X - 6, y + 15, sw, 1);
+      g.fillStyle(0x5e3a28);
+      for (let x = SHELF_X; x < SHELF_X + sw - 12; x += 23) g.fillRect(x, y + 18, 9, 1);
+      for (const bx of [SHELF_X + 4, SHELF_X + sw - 20]) {
+        g.fillStyle(0x1a1c2c).fillTriangle(bx - 1, y + 21, bx + 9, y + 21, bx - 1, y + 31);
+        g.fillStyle(0x5e3a28).fillTriangle(bx, y + 21, bx + 7, y + 21, bx, y + 28);
+      }
     }
   }
 
   private drawTrophy(trophy: Trophy, i: number): void {
     const { x, y } = this.slotPos(i);
+    const base = y + 15;
     const has = this.earned.has(trophy.id);
-    const hit = this.add.zone(x, y, SLOT_W, 34).setInteractive({ useHandCursor: true });
+    const hit = this.add.zone(x, y, SLOT_W, 40).setInteractive({ useHandCursor: true });
     hit.on('pointerdown', () => this.select(i));
+    const g = this.add.graphics().setDepth(3);
+    const style = trophyStyle(trophy.id);
     if (!has) {
-      // Lugar vazio: só a sombra do troféu.
-      const g = this.add.graphics().setAlpha(0.25);
-      g.fillStyle(0x1a1c2c).fillRect(x - 7, y - 10, 14, 10).fillRect(x - 2, y, 4, 6).fillRect(x - 6, y + 6, 12, 4);
+      // Lugar vazio: a sombra da taça e um "?".
+      drawCup(g, x, base, { light: 0x333c57, mid: 0x29366f, dark: 0x1a1c2c }, 0.35);
+      pixelText(this, x, base - 18, '?', { size: 8, color: COLORS.gray, strokeThickness: 0 }).setOrigin(0.5).setAlpha(0.6).setDepth(4);
       return;
     }
-    // Pedestal
-    const g = this.add.graphics();
-    g.fillStyle(0x1a1c2c).fillRect(x - 8, y + 8, 16, 7);
-    g.fillStyle(0x566c86).fillRect(x - 7, y + 9, 14, 5);
-    if ('cup' in trophy.icon) {
-      const c = trophy.icon.cup;
-      g.fillStyle(0x1a1c2c).fillRect(x - 8, y - 12, 16, 12).fillRect(x - 3, y - 1, 6, 6).fillRect(x - 6, y + 4, 12, 5);
-      g.fillStyle(c).fillRect(x - 7, y - 11, 14, 10).fillRect(x - 2, y - 1, 4, 6).fillRect(x - 5, y + 5, 10, 3);
-      g.fillStyle(0xf4f4f4, 0.7).fillRect(x - 5, y - 10, 2, 7);
-      g.fillStyle(c).fillRect(x - 11, y - 9, 3, 2).fillRect(x - 11, y - 9, 2, 6).fillRect(x + 8, y - 9, 3, 2).fillRect(x + 9, y - 9, 2, 6);
+    // Brilho suave atrás da taça
+    const glow = this.add.circle(x, base - 16, 15, style.mid, 0.18).setDepth(2);
+    this.tweens.add({ targets: glow, alpha: 0.05, scale: 1.15, duration: 1400 + i * 60, yoyo: true, repeat: -1 });
+    drawCup(g, x, base, style, 1);
+    // Emblema na frente da taça
+    const ey = base - 18;
+    if ('number' in style.emblem) {
+      g.fillStyle(0x1a1c2c).fillCircle(x, ey, 7);
+      g.fillStyle(style.emblem.color).fillCircle(x, ey, 6);
+      g.fillStyle(0xffffff, 0.5).fillRect(x - 4, ey - 4, 2, 2);
+      pixelText(this, x, ey + 1, String(style.emblem.number), { size: 8, color: COLORS.ink, strokeThickness: 0 }).setOrigin(0.5).setDepth(4);
     } else {
-      this.add.image(x, y - 2, trophy.icon.texture, trophy.icon.frame ?? 0).setScale(trophy.icon.scale ?? 1);
+      this.add.image(x, ey, style.emblem.texture).setScale(style.emblem.scale ?? 1).setDepth(4);
     }
-    // Brilho de vez em quando
-    const shine = this.add.rectangle(x + 4, y - 8, 2, 2, 0xffffff).setAlpha(0);
-    this.tweens.add({ targets: shine, alpha: 1, duration: 200, yoyo: true, repeat: -1, repeatDelay: 1800 + i * 150 });
+    // Faísca passando de vez em quando
+    const shine = this.add.star(x - 5, base - 25, 4, 1, 3, 0xffffff).setAlpha(0).setDepth(5);
+    this.tweens.add({ targets: shine, alpha: 1, scale: { from: 0.4, to: 1.2 }, duration: 260, yoyo: true, repeat: -1, repeatDelay: 2000 + i * 170 });
   }
 
   private select(i: number): void {
@@ -162,7 +176,7 @@ export class PixRoomScene extends Phaser.Scene {
   private refresh(): void {
     const trophy = TROPHIES[this.index];
     const { x, y } = this.slotPos(this.index);
-    this.cursor.setPosition(x, y);
+    this.cursor.setPosition(x, y - 2);
     const has = this.earned.has(trophy.id);
     this.infoName.setText(has ? t(`trophy.${trophy.id}.name`) : t('room.locked'));
     this.info.setText(t(`trophy.${trophy.id}.desc`));
@@ -172,4 +186,71 @@ export class PixRoomScene extends Phaser.Scene {
     this.cameras.main.fadeOut(250, 26, 28, 44);
     this.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => this.scene.start('Hub'));
   }
+}
+
+interface CupColors {
+  light: number;
+  mid: number;
+  dark: number;
+}
+
+type Emblem = { number: number; color: number } | { texture: string; scale?: number };
+
+const GOLD: CupColors = { light: 0xfff3c4, mid: 0xffcd75, dark: 0xef7d57 };
+const SILVER: CupColors = { light: 0xffffff, mid: 0xc4cfdb, dark: 0x566c86 };
+const CRYSTAL: CupColors = { light: 0xf4f4f4, mid: 0xd9a0ff, dark: 0x5d275d };
+const AQUA: CupColors = { light: 0xf4f4f4, mid: 0x73eff7, dark: 0x3b5dc9 };
+
+/** Material e emblema de cada troféu: ouro para mundos, prata para chefes, cristal para os secretos. */
+function trophyStyle(id: string): CupColors & { emblem: Emblem } {
+  const world = /^world(\d)$/.exec(id);
+  if (world) {
+    const colors = [0x38b764, 0x73eff7, 0xd9a0ff, 0xef7d57, 0xc4cfdb, 0xa7f070];
+    return { ...GOLD, emblem: { number: Number(world[1]), color: colors[Number(world[1]) - 1] ?? 0xf4f4f4 } };
+  }
+  switch (id) {
+    case 'core':
+    case 'storm':
+    case 'colossus':
+    case 'tree':
+      return { ...SILVER, emblem: { texture: `boss-icon-${id}` } };
+    case 'orelha':
+      return { ...CRYSTAL, emblem: { texture: 'bone' } };
+    case 'vulto':
+      return { ...CRYSTAL, emblem: { texture: 'knife' } };
+    case 'abilities':
+      return { ...AQUA, emblem: { texture: 'orb' } };
+    default:
+      return { ...GOLD, emblem: { texture: 'star', scale: 2 } };
+  }
+}
+
+/**
+ * Taça em pixel art com contorno, brilho à esquerda, sombra à direita, alças e uma base
+ * de madeira com plaquinha dourada. `base` é a linha de baixo (em cima da prateleira).
+ */
+function drawCup(g: Phaser.GameObjects.Graphics, x: number, base: number, c: CupColors, alpha: number): void {
+  const k = 0x1a1c2c;
+  // Base de madeira com plaquinha
+  g.fillStyle(k, alpha).fillRect(x - 9, base - 6, 18, 6);
+  g.fillStyle(0x5e3a28, alpha).fillRect(x - 8, base - 5, 16, 5);
+  g.fillStyle(0xffcd75, alpha).fillRect(x - 4, base - 4, 8, 2);
+  // Haste e pezinho
+  g.fillStyle(k, alpha).fillRect(x - 5, base - 9, 10, 3).fillRect(x - 2, base - 13, 4, 5);
+  g.fillStyle(c.dark, alpha).fillRect(x - 4, base - 8, 8, 1);
+  g.fillStyle(c.mid, alpha).fillRect(x - 1, base - 12, 2, 4);
+  // Alças
+  g.fillStyle(k, alpha).fillRect(x - 12, base - 26, 4, 9).fillRect(x + 8, base - 26, 4, 9);
+  g.fillStyle(c.mid, alpha).fillRect(x - 11, base - 25, 2, 7).fillRect(x + 9, base - 25, 2, 7);
+  // Bojo da taça (mais largo em cima)
+  const rows: [number, number][] = [[-27, 9], [-26, 9], [-25, 9], [-24, 9], [-23, 8], [-22, 8], [-21, 8], [-20, 7], [-19, 7], [-18, 6], [-17, 6], [-16, 5], [-15, 4], [-14, 3]];
+  for (const [dy, half] of rows) {
+    g.fillStyle(k, alpha).fillRect(x - half - 1, base + dy, half * 2 + 2, 1);
+    g.fillStyle(c.mid, alpha).fillRect(x - half, base + dy, half * 2, 1);
+    g.fillStyle(c.dark, alpha).fillRect(x + half - 2, base + dy, 2, 1);
+    g.fillStyle(c.light, alpha).fillRect(x - half + 1, base + dy, 2, 1);
+  }
+  // Borda de cima
+  g.fillStyle(k, alpha).fillRect(x - 11, base - 29, 22, 3);
+  g.fillStyle(c.light, alpha).fillRect(x - 10, base - 28, 20, 1);
 }
