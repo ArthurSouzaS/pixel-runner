@@ -52,7 +52,10 @@ const NODES: { x: number; y: number }[] = [
 ];
 
 /** Largura total do mapa (a câmera rola para mostrar o Mundo 4). */
-const MAP_W = 950;
+/** Ilha misteriosa "em breve" depois do último mundo (espaço para as próximas atualizações). */
+const MYSTERY = { x: 1024, y: 140 };
+
+const MAP_W = 1100;
 /** Planeta anelado: esconde a fase secreta (só abre clicando ou tocando nele). */
 const PLANET = { x: 372, y: 82 };
 
@@ -289,6 +292,21 @@ export class WorldMapScene extends Phaser.Scene {
     }
   }
 
+  /** Ilha ainda desconhecida, coberta de névoa, com "?" e "Em breve": o próximo mundo chega numa atualização. */
+  private drawMysteryIsland(cx: number, cy: number): void {
+    const g = this.add.graphics();
+    this.blob(g, cx, cy + 4, 70, 76, 0x73eff7, 7, 0.12);
+    this.blob(g, cx, cy, 60, 66, 0x1a1c2c, 7, 0.55);
+    this.blob(g, cx, cy, 52, 58, 0x333c57, 7, 0.55);
+    for (let i = 0; i < 9; i++) {
+      const fog = this.add.ellipse(cx - 60 + (i % 3) * 60, cy - 50 + Math.floor(i / 3) * 50, 70, 26, 0xf4f4f4, 0.22);
+      this.tweens.add({ targets: fog, x: fog.x + 14, alpha: 0.08, duration: 2400 + i * 300, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+    }
+    const q = pixelText(this, cx, cy - 6, '?', { size: 28, color: COLORS.white, strokeThickness: 5 }).setOrigin(0.5).setAlpha(0.8);
+    this.tweens.add({ targets: q, y: q.y - 4, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+    pixelText(this, cx, cy + 34, t('map.soon'), { size: 8, color: COLORS.yellow }).setOrigin(0.5);
+  }
+
   /** Floresta Encantada: ilha verde cheia de árvores, lago, cogumelos e a Árvore Anciã no alto. */
   private drawForestIsland(g: Phaser.GameObjects.Graphics): void {
     this.blob(g, 868, 140, 64, 70, 0x1a1c2c, 5);
@@ -477,6 +495,7 @@ export class WorldMapScene extends Phaser.Scene {
     pixelText(this, 712, 214, worldName(5, WORLDS[4].name), { size: 8, color: COLORS.white }).setOrigin(0.5);
     this.drawForestIsland(g);
     pixelText(this, 868, 214, worldName(6, WORLDS[5].name), { size: 8, color: COLORS.white }).setOrigin(0.5);
+    this.drawMysteryIsland(MYSTERY.x, MYSTERY.y);
   }
 
   /**

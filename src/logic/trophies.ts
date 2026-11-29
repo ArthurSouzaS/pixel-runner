@@ -17,26 +17,48 @@ export interface Trophy {
   /** Desenho: troféu (taça) com a cor dada, ou uma textura do jogo. */
   icon: { cup: number } | { texture: string; frame?: number; scale?: number };
   check: (c: TrophyContext) => boolean;
+  /** Reservado para uma próxima atualização. */
+  soon?: boolean;
 }
 
+/** Um lugar reservado na prateleira para um troféu que chega numa próxima atualização. */
+const soon = (id: string): Trophy => ({ id, icon: { cup: 0x566c86 }, check: () => false, soon: true });
+
+/**
+ * Três prateleiras de 7: mundos, chefes e feitos especiais. Os lugares `soon` ficam
+ * reservados (aparecem como "Em breve") para os próximos mundos e chefes.
+ */
 export const TROPHIES: readonly Trophy[] = [
+  // Prateleira 1: mundos
   { id: 'world1', icon: { cup: 0x38b764 }, check: (c) => c.unlockedLevels > 5 },
   { id: 'world2', icon: { cup: 0x73eff7 }, check: (c) => c.unlockedLevels > 10 },
   { id: 'world3', icon: { cup: 0x5d275d }, check: (c) => c.stats.bossEclipse > 0 },
   { id: 'world4', icon: { cup: 0xef7d57 }, check: (c) => c.storySeen.includes('world4') },
   { id: 'world5', icon: { cup: 0xd9a0ff }, check: (c) => c.storySeen.includes('world5') },
   { id: 'world6', icon: { cup: 0xa7f070 }, check: (c) => c.storySeen.includes('world6') },
+  soon('world7'),
+  // Prateleira 2: chefes
   { id: 'core', icon: { texture: 'boss-icon-core' }, check: (c) => c.stats.bossCore > 0 },
   { id: 'storm', icon: { texture: 'boss-icon-storm' }, check: (c) => c.stats.bossStorm > 0 },
+  { id: 'eclipse', icon: { texture: 'boss-icon-eclipse' }, check: (c) => c.stats.bossEclipse > 0 },
   { id: 'colossus', icon: { texture: 'boss-icon-colossus' }, check: (c) => c.storySeen.includes('world5') },
   { id: 'tree', icon: { texture: 'boss-icon-tree' }, check: (c) => c.storySeen.includes('world6') },
+  soon('boss7'),
+  soon('boss8'),
+  // Prateleira 3: chefes secretos e feitos especiais
   { id: 'orelha', icon: { texture: 'bone', scale: 2 }, check: (c) => c.storySeen.includes('secret-cleared:orelha') },
   { id: 'vulto', icon: { texture: 'knife', scale: 2 }, check: (c) => c.storySeen.includes('secret-cleared:vulto') },
+  soon('secret3'),
   { id: 'abilities', icon: { texture: 'orb', scale: 1 }, check: (c) => c.abilities.length >= 3 },
   { id: 'achievements', icon: { texture: 'star', scale: 2 }, check: (c) => c.achievements.length >= 20 },
+  soon('extra1'),
+  soon('extra2'),
 ];
 
 /** Troféus já conquistados neste save. */
 export function earnedTrophies(c: TrophyContext): string[] {
   return TROPHIES.filter((t) => t.check(c)).map((t) => t.id);
 }
+
+/** Troféus que já existem no jogo (sem contar os lugares reservados). */
+export const AVAILABLE_TROPHIES = TROPHIES.filter((t) => !t.soon);

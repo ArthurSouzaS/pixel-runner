@@ -5,14 +5,14 @@ import { ensurePixSkin } from '../gfx/skins';
 import { CENTER_X, GAME_HEIGHT, GAME_WIDTH } from '../gfx/textures';
 import { t } from '../i18n';
 import { findSkin } from '../logic/shop';
-import { TROPHIES, type Trophy, earnedTrophies } from '../logic/trophies';
+import { AVAILABLE_TROPHIES, TROPHIES, type Trophy, earnedTrophies } from '../logic/trophies';
 import { saveManager } from '../systems/saveManager';
 import { pixelText } from '../ui/text';
 import { PixelButton } from '../ui/Button';
 
 const SLOT_W = 34;
 const SHELF_X = CENTER_X + 138;
-const SHELF_Y = [86, 136];
+const SHELF_Y = [64, 106, 148];
 const PER_SHELF = 7;
 
 /**
@@ -49,12 +49,12 @@ export class PixRoomScene extends Phaser.Scene {
     // Textos
     this.add.rectangle(0, 0, GAME_WIDTH, 20, COLORS.ink, 0.75).setOrigin(0).setDepth(10);
     pixelText(this, 8, 6, t('room.title'), { size: 8, color: COLORS.yellow }).setDepth(11);
-    pixelText(this, GAME_WIDTH - 8, 6, t('room.count', { n: this.earned.size, total: TROPHIES.length }), { size: 8, color: COLORS.cyan }).setOrigin(1, 0).setDepth(11);
+    pixelText(this, GAME_WIDTH - 8, 6, t('room.count', { n: this.earned.size, total: AVAILABLE_TROPHIES.length }), { size: 8, color: COLORS.cyan }).setOrigin(1, 0).setDepth(11);
     this.add.rectangle(0, GAME_HEIGHT - 40, GAME_WIDTH, 40, COLORS.ink, 0.85).setOrigin(0).setDepth(10);
     this.infoName = pixelText(this, GAME_WIDTH / 2, GAME_HEIGHT - 33, '', { size: 8, color: COLORS.yellow }).setOrigin(0.5, 0).setDepth(11);
     this.info = pixelText(this, GAME_WIDTH / 2, GAME_HEIGHT - 20, '', { size: 8, color: COLORS.white, align: 'center', wrap: GAME_WIDTH - 140 }).setOrigin(0.5, 0).setDepth(11);
     new PixelButton(this, 8, GAME_HEIGHT - 20, t('room.backButton'), () => this.leave(), { anchor: [0, 0.5], padY: 3 }).setDepth(12);
-    if (this.earned.size === 0) pixelText(this, SHELF_X + (SLOT_W * PER_SHELF) / 2, 172, t('room.empty'), { size: 8, color: COLORS.white, align: 'center', wrap: 200 }).setOrigin(0.5, 0).setDepth(6);
+    if (this.earned.size === 0) pixelText(this, SHELF_X + (SLOT_W * PER_SHELF) / 2, 184, t('room.empty'), { size: 8, color: COLORS.white, align: 'center', wrap: 200 }).setOrigin(0.5, 0).setDepth(6);
 
     const kb = this.input.keyboard;
     kb?.on('keydown-LEFT', () => this.select(this.index - 1));
@@ -140,6 +140,12 @@ export class PixRoomScene extends Phaser.Scene {
     hit.on('pointerdown', () => this.select(i));
     const g = this.add.graphics().setDepth(3);
     const style = trophyStyle(trophy.id);
+    if (trophy.soon) {
+      // Reservado para uma próxima atualização: placa "EM BREVE" no lugar da taça.
+      drawCup(g, x, base, { light: 0x333c57, mid: 0x29366f, dark: 0x1a1c2c }, 0.18);
+      pixelText(this, x, base - 16, '...', { size: 8, color: COLORS.gray, strokeThickness: 0 }).setOrigin(0.5).setAlpha(0.5).setDepth(4);
+      return;
+    }
     if (!has) {
       // Lugar vazio: a sombra da taça e um "?".
       drawCup(g, x, base, { light: 0x333c57, mid: 0x29366f, dark: 0x1a1c2c }, 0.35);
@@ -178,6 +184,11 @@ export class PixRoomScene extends Phaser.Scene {
     const { x, y } = this.slotPos(this.index);
     this.cursor.setPosition(x, y - 2);
     const has = this.earned.has(trophy.id);
+    if (trophy.soon) {
+      this.infoName.setText(t('room.soon'));
+      this.info.setText(t('room.soonDesc'));
+      return;
+    }
     this.infoName.setText(has ? t(`trophy.${trophy.id}.name`) : t('room.locked'));
     this.info.setText(t(`trophy.${trophy.id}.desc`));
   }
@@ -205,12 +216,13 @@ const AQUA: CupColors = { light: 0xf4f4f4, mid: 0x73eff7, dark: 0x3b5dc9 };
 function trophyStyle(id: string): CupColors & { emblem: Emblem } {
   const world = /^world(\d)$/.exec(id);
   if (world) {
-    const colors = [0x38b764, 0x73eff7, 0xd9a0ff, 0xef7d57, 0xc4cfdb, 0xa7f070];
+    const colors = [0x38b764, 0x73eff7, 0xd9a0ff, 0xef7d57, 0xc4cfdb, 0xa7f070, 0x94b0c2];
     return { ...GOLD, emblem: { number: Number(world[1]), color: colors[Number(world[1]) - 1] ?? 0xf4f4f4 } };
   }
   switch (id) {
     case 'core':
     case 'storm':
+    case 'eclipse':
     case 'colossus':
     case 'tree':
       return { ...SILVER, emblem: { texture: `boss-icon-${id}` } };

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { emptyStats } from '../src/logic/stats';
-import { TROPHIES, earnedTrophies } from '../src/logic/trophies';
+import { AVAILABLE_TROPHIES, TROPHIES, earnedTrophies } from '../src/logic/trophies';
 
 describe('prateleira de troféus', () => {
   const base = { stats: emptyStats(), unlockedLevels: 1, abilities: [], storySeen: [], achievements: [] };
@@ -9,6 +9,9 @@ describe('prateleira de troféus', () => {
     expect(earnedTrophies({ ...base, unlockedLevels: 6 })).toEqual(['world1']);
     const stats = { ...emptyStats(), bossCore: 1, bossStorm: 1, bossEclipse: 1 };
     const all = earnedTrophies({ stats, unlockedLevels: 25, abilities: ['a', 'b', 'c'], storySeen: ['world4', 'world5', 'world6', 'secret-cleared:orelha', 'secret-cleared:vulto'], achievements: Array.from({ length: 20 }, (_, i) => `a${i}`) });
-    expect(all).toHaveLength(TROPHIES.length);
+    expect(all).toHaveLength(AVAILABLE_TROPHIES.length);
+    // Três prateleiras de 7, com lugares reservados para as próximas atualizações.
+    expect(TROPHIES).toHaveLength(21);
+    expect(TROPHIES.some((t) => t.soon)).toBe(true);
   });
 });
