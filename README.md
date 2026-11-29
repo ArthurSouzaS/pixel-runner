@@ -50,12 +50,14 @@ Todo o visual e o som são gerados por código, sem arquivos de imagem ou áudio
 
 - **Sprites** desenhados como pixel art em texto (`src/gfx/sprites.ts`) e convertidos em texturas na inicialização.
 - **Tiles e cenários** com parallax gerados proceduralmente para cada um dos 20 temas.
-- **Efeitos sonoros e trilha sonora** sintetizados em tempo real com a **Web Audio API**: uma trilha própria para cada mundo (com baixo, melodia, arpejos, acordes e bateria), uma para cada chefe, além de vila, mapa e créditos. As músicas ficam em `src/audio/songs.ts`, numa notação simples de notas.
+- **Efeitos sonoros e trilha sonora** sintetizados em tempo real com a **Web Audio API**: uma trilha própria para cada mundo (com baixo, melodia, arpejos, acordes e bateria), uma para cada chefe, além de vila, mapa e créditos. As músicas ficam em `src/audio/songs.ts`, numa notação simples de notas, e o arranjo dinâmico (que muda conforme o que acontece no jogo) em `src/audio/arranger.ts`.
 - **Ícone do jogo** feito a partir da arte do Pix em `art/pix-icon-source.png`; os tamanhos (aba do navegador, PWA, Android e iPhone) são gerados por `scripts/generate-icons.py`.
 
 ## Atualização: Areias Douradas
 
 - 🏜️ **Mundo 8 — Areias Douradas**: 5 fases novas (36 a 40) com **areia movediça** (afunda devagar: pule várias vezes para sair), **tempestades de areia** que avisam e empurram todo mundo, **cactos**, um **oásis**, a **Grande Pirâmide**, uma **tumba escura** e o chefe **Escaravelho Dourado**, que faz rochas rolarem e se enterra para sair embaixo de você.
+- 🎵 **Música que reage ao jogo**: a mesma trilha fica mais suave com o Pix parado, completa correndo, ganha segunda voz, chimbal acelerado e viradas de bateria com inimigos por perto ou na tempestade, e chega ao máximo (melodia dobrada e pratos) na fuga da lava e no fim das lutas de chefe, que também **aceleram a música** a cada fase. Com **uma vida só**, entra uma batida de coração; **embaixo d'água** e na pausa a música fica abafada; ao cair, ela "afunda" até o Pix voltar. Instrumentos mais ricos (eco na melodia, vibrato, vozes dobradas, bumbo, caixa e pratos novos) e **músicas novas** para o menu, a vila, o mapa, os créditos e o final.
+- ✨ **Polimento visual**: telas de 2 jogadores e desafio diário refeitas, botão "Pular" nas cenas e textos sem sobreposição no PC e no celular.
 
 ## Atualização: Fortaleza Mecânica
 

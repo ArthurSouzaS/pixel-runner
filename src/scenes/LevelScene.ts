@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { type Intensity, bossIntensity, bossTempo } from '../audio/arranger';
 import { sfx } from '../audio/Sfx';
 import { COLORS } from '../gfx/palette';
 import { ensurePixSkin, ensurePlayer2Skin } from '../gfx/skins';
@@ -211,6 +212,10 @@ export class LevelScene extends Phaser.Scene {
   /** Relógio da fase em ms (para lasers), que para na pausa. */
   private clockMs = 0;
   private bossDefeated = false;
+  /** Música dinâmica: tempo parado (para o clima "calmo") e checagem a cada 200 ms. */
+  private idleMs = 0;
+  private moodMs = 0;
+  private bossStage = 0;
   /** Orbes de energia da luta contra o chefe (se a fase tiver). */
   private bossAssist: BossAssistSchedule | null = null;
   private assistOrb: Phaser.GameObjects.Container | null = null;
@@ -1190,6 +1195,7 @@ export class LevelScene extends Phaser.Scene {
       const b = p.body;
       this.trail.update({ x: p.x, y: p.y, visible: p.visible, dead: p.dead, onFloor: p.onGround, vx: b.velocity.x, vy: b.velocity.y * p.gravityDir, dashing: p.isDashing });
     }
+    this.updateMusicMood(dt);
     if (this.talking && this.dialogue) {
       // Gamepad e botão A da tela também avançam a conversa.
       if (this.players.some((p) => this.inputs.read(p.index).jumpPressed)) this.dialogue.advance();
@@ -1779,6 +1785,47 @@ export class LevelScene extends Phaser.Scene {
     for (const player of [...this.bossShields.keys()]) this.removeBossShield(player);
   }
 
+  /**
+   * Faz a música reagir ao jogo: calma com o Pix parado, normal correndo, mais cheia com
+   * inimigos perto ou tempestade, no máximo na fuga da lava e no último terço do chefe
+   * (que também acelera a música). Com uma vida só entra a batida de coração e, dentro
+   * d'água, a música fica abafada.
+   */
+  private updateMusicMood(dt: number): void {
+    const p = this.player;
+    const b = p.body;
+    if (p.onGround && Math.abs(b.velocity.x) < 8 && !p.dead) this.idleMs += dt;
+    else this.idleMs = 0;
+    this.moodMs -= dt;
+    if (this.moodMs > 0) return;
+    this.moodMs = 200;
+    const alive = this.alivePlayers();
+    const bossFight = !!this.boss && this.gateClosed && !this.bossDefeated && this.bossHud.max > 0;
+    let intensity: Intensity = 1;
+    if (bossFight) {
+      const ratio = this.bossHud.hp / this.bossHud.max;
+      intensity = bossIntensity(ratio);
+      const tempo = bossTempo(ratio);
+      const stage = tempo > 1.05 ? 2 : tempo > 1 ? 1 : 0;
+      if (stage > this.bossStage) sfx.musicStinger();
+      this.bossStage = stage;
+      sfx.setMusicTempo(tempo);
+    } else {
+      this.bossStage = 0;
+      sfx.setMusicTempo(1);
+      const near = (x: number, y: number, r: number) => alive.some((pl) => Math.abs(pl.x - x) < r && Math.abs(pl.y - y) < r * 0.7);
+      const threat = this.enemies.some((e) => !e.dead && e.active && near(e.x, e.y, 150));
+      const storm = !!this.level.sandstorm && sandstormAt(this.level.sandstorm, this.clockMs).phase !== 'calm';
+      if (this.chase && !this.finished && this.chase.x > this.chase.startX + 1) intensity = 3;
+      else if (threat || storm) intensity = 2;
+      else if (this.idleMs > 2500) intensity = 0;
+    }
+    const lives = this.mode === 'coop' ? Math.min(livesOf(this.run, 0), livesOf(this.run, 1)) : livesOf(this.run, 0);
+    const danger = !this.speedrun && this.mode !== 'race' && !this.infinite && lives <= 1;
+    sfx.setMusicMood({ intensity, danger });
+    sfx.setMusicMuffled(alive.length > 0 && alive.every((pl) => pl.env.inWater));
+  }
+
   private onBossDefeated(x: number, y: number): void {
     this.bossDefeated = true;
     this.clearBossShields();
@@ -1816,6 +1863,7 @@ export class LevelScene extends Phaser.Scene {
       return;
     }
     player.die();
+    if (this.alivePlayers().length === 0) sfx.duckMusic(true);
     this.rumble(0.9, 300);
     this.deathsThisLevel++;
     saveManager.stat('deaths');
@@ -1875,6 +1923,7 @@ export class LevelScene extends Phaser.Scene {
       this.chase.x = this.chase.startX;
       this.chase.wall.setX(this.chase.x);
     }
+    sfx.duckMusic(false);
     player.setVisible(true);
     player.revive();
     player.respawn(point.x, point.y);
@@ -2117,6 +2166,7 @@ export class LevelScene extends Phaser.Scene {
     saveManager.flush();
     this.inputs.reset();
     this.scene.pause();
+    sfx.setMusicMuffled(true);
     this.scene.launch('Pause', { levelIndex: this.levelIndex });
     this.scene.bringToTop('Pause');
   }

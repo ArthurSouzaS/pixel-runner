@@ -104,7 +104,7 @@ export class HubScene extends Phaser.Scene {
     this.markers = new Map();
     this.nearby = null;
     this.leaving = false;
-    sfx.playMusic('menu');
+    sfx.playMusic('village');
     const theme = LEVELS[0].theme;
     const keys = createBackgroundTextures(this, theme);
     this.drawSky();

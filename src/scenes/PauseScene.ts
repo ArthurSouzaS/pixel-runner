@@ -24,6 +24,7 @@ export class PauseScene extends Phaser.Scene {
 
     const resume = (): void => {
       resetAllTouch();
+      sfx.setMusicMuffled(false);
       this.scene.resume('Level');
       this.scene.stop();
     };

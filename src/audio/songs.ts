@@ -26,6 +26,8 @@ export interface Song {
   leadWave?: OscillatorType;
   bassWave?: OscillatorType;
   leadVolume?: number;
+  /** Acordes (um por compasso): o arranjo dinâmico usa para a segunda voz. */
+  chords?: string[];
 }
 
 export const STEPS_PER_BAR = 8;
@@ -130,6 +132,7 @@ export function compose(opts: { tempo: number; chords: string[]; melody: string;
     leadWave: opts.leadWave,
     bassWave: opts.bassWave,
     leadVolume: opts.leadVolume,
+    chords: [...chords],
   };
 }
 
@@ -368,7 +371,77 @@ const bossVulto = compose({
 });
 
 /** Trilhas novas, por chave do sequenciador. */
+// --- Telas fora das fases (antes eram laços de 2 compassos) ---------------------------
+
+/** Menu: tema principal, aventureiro e alegre. */
+const menu = compose({
+  tempo: 124,
+  chords: ['C', 'G', 'Am', 'F', 'C', 'G', 'F', 'G', 'Am', 'Em', 'F', 'C', 'Dm', 'G', 'C', 'G'],
+  melody: `
+    E5 - G5 - C6 - B5 A5 | G5 - - D5 G5 - A5 B5 | C6 - B5 A5 E5 - A5 - | F5 - E5 F5 A5 - G5 -
+    E5 - G5 - C6 - D6 E6 | D6 - B5 G5 D5 - G5 - | A5 - G5 F5 C5 - F5 A5 | G5 - - - . . D5 -
+    E5 - A5 - C6 - B5 A5 | G5 - E5 - B4 - E5 G5 | A5 - - G5 F5 - A5 - | G5 - E5 - C5 - E5 G5
+    F5 - A5 - D6 - C6 A5 | B5 - D6 - G5 - B5 D6 | C6 - - - G5 - E5 - | D5 - G5 - B5 - D6 -`,
+  style: { bass: 'R . 5 . O . 5 .', bassOctave: 2, arp: '0 1 2 3 2 1 2 1', arpOctave: 4, pad: true, padOctave: 3, kick: 'x . . . x . . .', snare: '. . x . . . x .', hat: '. x . x . x . x' },
+  leadVolume: 0.14,
+});
+
+/** Vila: aconchegante, mais lenta, com melodia em triângulo. */
+const village = compose({
+  tempo: 104,
+  chords: ['G', 'Em', 'C', 'D', 'G', 'Em', 'Am', 'D', 'C', 'D', 'Bm', 'Em', 'C', 'D', 'G', 'G'],
+  melody: `
+    B4 - D5 - G5 - F#5 G5 | E5 - - D5 B4 - G4 - | E5 - G5 - C5 - E5 - | D5 - - - F#5 - A5 -
+    G5 - B5 - A5 G5 F#5 G5 | E5 - G5 - B4 - E5 - | C5 - E5 - A5 - G5 E5 | F#5 - - - D5 - . .
+    E5 - G5 - E5 - C5 - | F#5 - A5 - F#5 - D5 - | D5 - F#5 - B5 - A5 F#5 | G5 - - - E5 - . .
+    C5 - E5 - G5 - E5 G5 | A5 - F#5 - D5 - F#5 A5 | G5 - - - D5 - B4 - | G4 - - - . . D5 -`,
+  style: { bass: 'R - 5 - O - 5 -', bassOctave: 2, arp: '0 . 2 . 3 . 2 .', arpOctave: 4, pad: true, padOctave: 3, kick: 'x . . . x . . .', snare: '. . . . x . . .', hat: '. . x . . . x .' },
+  leadWave: 'triangle',
+  leadVolume: 0.24,
+});
+
+/** Mapa: sensação de viagem. */
+const worldmap = compose({
+  tempo: 116,
+  chords: ['D', 'A', 'Bm', 'G', 'D', 'A', 'G', 'A'],
+  melody: `
+    F#5 - A5 - D6 - C#6 A5 | E5 - - - C#5 - E5 A5 | F#5 - D5 - B4 - D5 F#5 | G5 - - - B5 - A5 G5
+    F#5 - A5 - D6 - E6 F#6 | E6 - C#6 - A5 - E5 - | D5 - G5 - B5 - A5 G5 | A5 - - - E5 - C#5 -`,
+  style: { bass: 'R . R 5 R . 5 .', bassOctave: 2, arp: '0 1 2 1 0 1 2 1', arpOctave: 4, pad: true, padOctave: 3, kick: 'x . . . x . x .', snare: '. . x . . . x .', hat: 'x . x . x . x .' },
+  leadVolume: 0.14,
+});
+
+/** Créditos: calorosa e nostálgica. */
+const credits = compose({
+  tempo: 120,
+  chords: ['F', 'C', 'Dm', 'Bb', 'F', 'C', 'Bb', 'C', 'Dm', 'Am', 'Bb', 'F', 'Gm', 'C', 'F', 'C'],
+  melody: `
+    A5 - C6 - F5 - A5 C6 | G5 - - - E5 - C5 - | F5 - A5 - D6 - C6 A5 | Bb5 - - - D5 - F5 -
+    A5 - C6 - F6 - E6 D6 | C6 - G5 - E5 - G5 - | F5 - D5 - Bb4 - D5 F5 | E5 - - - G5 - - -
+    D5 - F5 - A5 - G5 F5 | E5 - A5 - C6 - A5 G5 | F5 - D5 - F5 - Bb5 - | A5 - - - F5 - C5 -
+    Bb4 - D5 - G5 - F5 D5 | E5 - G5 - C6 - Bb5 G5 | A5 - - - C6 - - - | G5 - E5 - C5 - E5 G5`,
+  style: { bass: 'R - 5 - R - O -', bassOctave: 2, arp: '0 1 2 3 0 1 2 3', arpOctave: 4, pad: true, padOctave: 3, kick: 'x . . . x . . .', snare: '. . x . . . x .', hat: '. x . x . x . x' },
+  leadWave: 'triangle',
+  leadVolume: 0.24,
+});
+
+/** Final: triunfante. */
+const ending = compose({
+  tempo: 108,
+  chords: ['C', 'F', 'G', 'C', 'Am', 'F', 'G', 'C'],
+  melody: `
+    G5 - - - E5 - G5 - | A5 - - - C6 - A5 - | B5 - - - D6 - B5 G5 | C6 - - - - - . .
+    E6 - - - C6 - A5 - | F5 - A5 - C6 - F6 - | E6 - D6 - B5 - D6 - | C6 - - - - - . .`,
+  style: { bass: 'R - - - 5 - - -', bassOctave: 2, arp: '0 1 2 3 2 1 2 3', arpOctave: 4, pad: true, padOctave: 3, kick: 'x . . . x . . .', snare: '. . . . x . . .', hat: '. . x . . . x .' },
+  leadVolume: 0.15,
+});
+
 export const WORLD_SONGS: Record<string, Song> = {
+  menu,
+  village,
+  worldmap,
+  credits,
+  ending,
   world1,
   world2,
   world3,
