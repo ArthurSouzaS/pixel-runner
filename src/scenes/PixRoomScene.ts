@@ -10,10 +10,10 @@ import { saveManager } from '../systems/saveManager';
 import { pixelText } from '../ui/text';
 import { PixelButton } from '../ui/Button';
 
-const SLOT_W = 34;
+const SLOT_W = 32;
 const SHELF_X = CENTER_X + 138;
 const SHELF_Y = [64, 106, 148];
-const PER_SHELF = 7;
+const PER_SHELF = 8;
 
 /**
  * Quarto do Pix (na casa dele, na vila): cama, escrivaninha, janela e uma prateleira de
@@ -216,7 +216,7 @@ const AQUA: CupColors = { light: 0xf4f4f4, mid: 0x73eff7, dark: 0x3b5dc9 };
 function trophyStyle(id: string): CupColors & { emblem: Emblem } {
   const world = /^world(\d)$/.exec(id);
   if (world) {
-    const colors = [0x38b764, 0x73eff7, 0xd9a0ff, 0xef7d57, 0xc4cfdb, 0xa7f070, 0x94b0c2];
+    const colors = [0x38b764, 0x73eff7, 0xd9a0ff, 0xef7d57, 0xc4cfdb, 0xa7f070, 0x94b0c2, 0xef7d57];
     return { ...GOLD, emblem: { number: Number(world[1]), color: colors[Number(world[1]) - 1] ?? 0xf4f4f4 } };
   }
   switch (id) {
@@ -226,6 +226,7 @@ function trophyStyle(id: string): CupColors & { emblem: Emblem } {
     case 'colossus':
     case 'tree':
     case 'titan':
+    case 'scarab':
       return { ...SILVER, emblem: { texture: `boss-icon-${id}` } };
     case 'orelha':
       return { ...CRYSTAL, emblem: { texture: 'bone' } };

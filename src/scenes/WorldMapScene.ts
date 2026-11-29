@@ -55,13 +55,19 @@ const NODES: { x: number; y: number }[] = [
   { x: 1042, y: 178 },
   { x: 1066, y: 142 },
   { x: 1060, y: 96 },
+  // Mundo 8: Areias Douradas (ilha de deserto)
+  { x: 1148, y: 180 },
+  { x: 1172, y: 146 },
+  { x: 1202, y: 178 },
+  { x: 1226, y: 142 },
+  { x: 1218, y: 96 },
 ];
 
 /** Largura total do mapa (a câmera rola para mostrar o Mundo 4). */
 /** Ilha misteriosa "em breve" depois do último mundo (espaço para as próximas atualizações). */
-const MYSTERY = { x: 1184, y: 140 };
+const MYSTERY = { x: 1344, y: 140 };
 
-const MAP_W = 1260;
+const MAP_W = 1420;
 /** Planeta anelado: esconde a fase secreta (só abre clicando ou tocando nele). */
 const PLANET = { x: 372, y: 82 };
 
@@ -189,6 +195,7 @@ export class WorldMapScene extends Phaser.Scene {
       [712, 142, 66, 70, 4, 0x1a1c2c],
       [868, 140, 64, 70, 5, 0x5e3a28],
       [1028, 140, 64, 70, 3, 0x1a1c2c],
+      [1188, 140, 64, 70, 2, 0x8b5a3c],
     ];
     for (const [cx, cy, rx, ry, seed] of islands) {
       this.blob(g, cx, cy + 4, rx + 14, ry + 12, 0x73eff7, seed, 0.18);
@@ -341,6 +348,41 @@ export class WorldMapScene extends Phaser.Scene {
     g.fillStyle(0xb13e53).fillRect(1056, 74, 10, 4);
     const lamp = this.add.circle(1061, 62, 3, 0xb13e53);
     this.tweens.add({ targets: lamp, alpha: 0.2, duration: 500, yoyo: true, repeat: -1 });
+  }
+
+  /** Areias Douradas: ilha de dunas com pirâmide, oásis, cactos e a esfinge do escaravelho. */
+  private drawDesertIsland(g: Phaser.GameObjects.Graphics): void {
+    this.blob(g, 1188, 140, 64, 70, 0x8b5a3c, 2);
+    this.blob(g, 1188, 140, 58, 64, 0xe8b07a, 2);
+    this.blob(g, 1184, 150, 46, 48, 0xffcd75, 3);
+    // Dunas (ondas mais escuras)
+    g.fillStyle(0xe8b07a);
+    for (const [x, y, w] of [[1160, 128, 30], [1200, 196, 34], [1150, 196, 24]] as const) g.fillEllipse(x, y, w, 7);
+    // Pirâmide com sombra
+    g.fillStyle(0x1a1c2c).fillTriangle(1144, 120, 1168, 86, 1192, 120);
+    g.fillStyle(0xffcd75).fillTriangle(1146, 119, 1168, 88, 1168, 119);
+    g.fillStyle(0xc99a5a).fillTriangle(1168, 88, 1168, 119, 1190, 119);
+    g.fillStyle(0x1a1c2c).fillRect(1165, 112, 6, 7);
+    // Oásis com palmeira
+    g.fillStyle(0x1a1c2c).fillEllipse(1206, 112, 24, 12);
+    g.fillStyle(0x41a6f6).fillEllipse(1206, 112, 20, 8);
+    g.fillStyle(0x8b5a3c).fillRect(1214, 100, 2, 10);
+    g.fillStyle(0x38b764).fillTriangle(1215, 100, 1207, 104, 1210, 98).fillTriangle(1215, 100, 1223, 104, 1220, 98);
+    // Cactos
+    for (const [x, y] of [[1146, 168], [1236, 166], [1186, 202]] as const) {
+      g.fillStyle(0x1a1c2c).fillRect(x - 2, y - 11, 5, 12);
+      g.fillStyle(0x38b764).fillRect(x - 1, y - 10, 3, 10).fillRect(x - 4, y - 7, 2, 4).fillRect(x + 3, y - 6, 2, 3);
+    }
+    // Esfinge do escaravelho perto da fase 40
+    g.fillStyle(0x1a1c2c).fillRect(1206, 70, 26, 18);
+    g.fillStyle(0xffcd75).fillRect(1207, 71, 24, 16);
+    g.fillStyle(0xef7d57).fillRect(1209, 79, 20, 2);
+    g.fillStyle(0x1a1c2c).fillRect(1212, 74, 3, 3).fillRect(1223, 74, 3, 3);
+    // Areia voando
+    for (let i = 0; i < 6; i++) {
+      const grain = this.add.rectangle(1140 + i * 18, 150 + (i % 3) * 14, 2, 1, 0xffcd75);
+      this.tweens.add({ targets: grain, x: grain.x + 24, alpha: 0, duration: 1600 + i * 200, repeat: -1, delay: i * 250 });
+    }
   }
 
   /** Ilha ainda desconhecida, coberta de névoa, com "?" e "Em breve": o próximo mundo chega numa atualização. */
@@ -548,6 +590,8 @@ export class WorldMapScene extends Phaser.Scene {
     pixelText(this, 868, 214, worldName(6, WORLDS[5].name), { size: 8, color: COLORS.white }).setOrigin(0.5);
     this.drawFortressIsland(g);
     pixelText(this, 1028, 214, worldName(7, WORLDS[6].name), { size: 8, color: COLORS.white }).setOrigin(0.5);
+    this.drawDesertIsland(g);
+    pixelText(this, 1188, 214, worldName(8, WORLDS[7].name), { size: 8, color: COLORS.white }).setOrigin(0.5);
     this.drawMysteryIsland(MYSTERY.x, MYSTERY.y);
   }
 

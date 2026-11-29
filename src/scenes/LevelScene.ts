@@ -53,7 +53,9 @@ import { CrystalPlatform, Stalactite } from '../objects/crystalHazards';
 import { ColossusBoss } from '../objects/ColossusBoss';
 import { AncientTreeBoss } from '../objects/AncientTreeBoss';
 import { TitanBoss } from '../objects/TitanBoss';
+import { ScarabBoss } from '../objects/ScarabBoss';
 import { Crusher } from '../objects/fortressHazards';
+import { sandstormAt } from '../logic/desert';
 import { generateDaily, generateRoom } from '../logic/procgen';
 import { type PowerUpId, powerUpEffects } from '../logic/powerups';
 import { todayString } from '../logic/daily';
@@ -198,6 +200,12 @@ export class LevelScene extends Phaser.Scene {
   private darkness: Phaser.GameObjects.Image | null = null;
   // Mundo 7: Fortaleza Mecânica
   private crushers: Crusher[] = [];
+  // Mundo 8: Areias Douradas
+  private sandRects: Phaser.Geom.Rectangle[] = [];
+  private sandStrips: Phaser.GameObjects.TileSprite[] = [];
+  private stormWind = 0;
+  private stormFx: { dust: Phaser.GameObjects.Particles.ParticleEmitter; tint: Phaser.GameObjects.Rectangle } | null = null;
+  private stormPhase = 'calm';
   /** Varreduras de laser do chefe final. */
   private beams: { rect: Phaser.Geom.Rectangle; gfx: Phaser.GameObjects.Rectangle; warnUntil: number; until: number }[] = [];
   /** Relógio da fase em ms (para lasers), que para na pausa. */
@@ -326,6 +334,11 @@ export class LevelScene extends Phaser.Scene {
     this.stalactites = [];
     this.darkness = null;
     this.crushers = [];
+    this.sandRects = [];
+    this.sandStrips = [];
+    this.stormWind = 0;
+    this.stormFx = null;
+    this.stormPhase = 'calm';
     this.beams = [];
     this.clockMs = 0;
   }
@@ -507,8 +520,11 @@ export class LevelScene extends Phaser.Scene {
     this.spikes = this.physics.add.staticGroup();
     for (const s of p.spikes) {
       const c = tileCenter(s);
-      const spike = this.spikes.create(c.x, c.y, 'spike') as Phaser.Physics.Arcade.Sprite;
-      (spike.body as Phaser.Physics.Arcade.StaticBody).setSize(12, 6).setOffset(2, 10);
+      // No deserto os espinhos viram cactos (com a caixa de colisão do tamanho do cacto).
+      const cactus = this.level.world === 8;
+      const spike = this.spikes.create(c.x, c.y, cactus ? 'cactus' : 'spike') as Phaser.Physics.Arcade.Sprite;
+      if (cactus) (spike.body as Phaser.Physics.Arcade.StaticBody).setSize(8, 12).setOffset(4, 3);
+      else (spike.body as Phaser.Physics.Arcade.StaticBody).setSize(12, 6).setOffset(2, 10);
     }
 
     // Moedas
@@ -634,6 +650,8 @@ export class LevelScene extends Phaser.Scene {
           gravity: () => this.player.gravityDir,
         };
         this.boss = new EclipseBoss(this, c.x, c.y, { minX: (gateX + 1) * TILE_SIZE, maxX: (p.width - 1) * TILE_SIZE, groundY: (p.height - 2) * TILE_SIZE, ceilY: TILE_SIZE }, eclipseHooks);
+      } else if (this.level.boss === 'scarab') {
+        this.boss = new ScarabBoss(this, c.x, c.y, arena, hooks);
       } else if (this.level.boss === 'titan') {
         this.boss = new TitanBoss(this, c.x, c.y, arena, { ...hooks, beam: (y: number, warnMs: number, onMs: number) => this.bossBeam(y, warnMs, onMs, arena.minX, arena.maxX) });
       } else if (this.level.boss === 'tree') {
@@ -753,6 +771,32 @@ export class LevelScene extends Phaser.Scene {
   private createCrystalWorld(): void {
     (this.level.crystals ?? []).forEach((c, i) => this.crystals.push(new CrystalPlatform(this, c, i)));
     (this.level.blooms ?? []).forEach((c, i) => this.crystals.push(new CrystalPlatform(this, c, i, 'bloom-platform')));
+    // Areia movediça: faixa animada por cima (o Pix some dentro dela ao afundar).
+    for (const q of this.level.quicksand ?? []) {
+      const rect = new Phaser.Geom.Rectangle(q.x * TILE_SIZE, q.y * TILE_SIZE, q.w * TILE_SIZE, q.h * TILE_SIZE);
+      this.sandRects.push(rect);
+      this.sandStrips.push(this.add.tileSprite(rect.x, rect.y + 3, rect.width, rect.height + 8, 'quicksand').setOrigin(0).setDepth(13).setAlpha(0.95));
+    }
+    if (this.level.sandstorm) {
+      // Areia voando pela tela e um véu alaranjado enquanto a tempestade sopra.
+      const tint = this.add.rectangle(0, 0, GAME_WIDTH, GAME_HEIGHT, 0xef7d57, 0).setOrigin(0).setScrollFactor(0).setDepth(59);
+      const dir = Math.sign(this.level.sandstorm.strength) || 1;
+      const dust = this.add
+        .particles(0, 0, 'px', {
+          x: dir > 0 ? { min: -20, max: 0 } : { min: GAME_WIDTH, max: GAME_WIDTH + 20 },
+          y: { min: 10, max: GAME_HEIGHT },
+          lifespan: 1600,
+          speedX: { min: dir * 180, max: dir * 320 },
+          speedY: { min: -10, max: 20 },
+          scale: { min: 1, max: 2 },
+          tint: [0xffcd75, 0xe8b07a, 0xef7d57],
+          frequency: 25,
+          emitting: false,
+        })
+        .setScrollFactor(0)
+        .setDepth(59);
+      this.stormFx = { dust, tint };
+    }
     for (const cd of this.level.crushers ?? []) {
       this.crushers.push(
         new Crusher(this, cd, (x, y) => {
@@ -814,6 +858,18 @@ export class LevelScene extends Phaser.Scene {
 
   private updateCrystalWorld(dt: number): void {
     for (const c of this.crystals) c.update(this.clockMs);
+    for (const s of this.sandStrips) s.tilePositionX += dt * 0.006;
+    if (this.level.sandstorm && this.stormFx) {
+      const st = sandstormAt(this.level.sandstorm, this.clockMs);
+      this.stormWind = st.wind;
+      if (st.phase !== this.stormPhase) {
+        this.stormPhase = st.phase;
+        this.stormFx.dust.emitting = st.phase !== 'calm';
+        this.stormFx.dust.frequency = st.phase === 'blowing' ? 12 : 70;
+        this.tweens.add({ targets: this.stormFx.tint, alpha: st.phase === 'blowing' ? 0.18 : st.phase === 'warning' ? 0.06 : 0, duration: 400 });
+        if (st.phase === 'warning' && !this.finished) this.floatingText(this.player.x, this.player.y - 30, t('level.sandstormWarn'), COLORS.yellow, 1200);
+      }
+    }
     for (const cr of this.crushers) {
       cr.update(this.clockMs);
       if (!cr.dangerous) continue;
@@ -1000,6 +1056,9 @@ export class LevelScene extends Phaser.Scene {
     env.windY = 0;
     // Esteira: empurra quem está em cima (como um vento no chão).
     for (const c of this.conveyors) if (c.carries(p.body)) env.windX += c.speed;
+    env.inSand = this.sandRects.some((r) => r.contains(p.x, p.body.bottom - 2));
+    // Tempestade de areia: empurra todo mundo (menos quem está dando dash).
+    if (this.stormWind !== 0 && !p.isDashing) env.windX += this.stormWind;
     for (const z of this.windZones) {
       if (z.rect.contains(p.x, p.y)) {
         env.windX += z.vx;
@@ -2090,6 +2149,7 @@ export class LevelScene extends Phaser.Scene {
     if (this.level.boss === 'colossus') return 'boss5';
     if (this.level.boss === 'tree') return 'boss6';
     if (this.level.boss === 'titan') return 'boss7';
+    if (this.level.boss === 'scarab') return 'boss8';
     if (this.level.boss === 'orelha') return 'bossOrelha';
     if (this.level.boss === 'vulto') return 'bossVulto';
     if (this.secret) return 'bossSecret';

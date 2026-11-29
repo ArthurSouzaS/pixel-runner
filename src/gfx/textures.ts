@@ -46,6 +46,11 @@ import {
   CONVEYOR_ART,
   GOAL_ICON_ART,
   ORELHA_FRAMES,
+  QUICKSAND_ART,
+  CACTUS_ART,
+  BOULDER_ART,
+  SCARAB_FRAMES,
+  BOSS_ICON_SCARAB,
   SAW_ART,
   CRUSHER_ART,
   MISSILE_ART,
@@ -127,6 +132,11 @@ export function createSpriteTextures(scene: Phaser.Scene): void {
   createSheet(scene, 'conveyor', [CONVEYOR_ART]);
   createSheet(scene, 'goal-icon', [GOAL_ICON_ART]);
   createSheet(scene, 'orelha', ORELHA_FRAMES, 2);
+  createSheet(scene, 'quicksand', [QUICKSAND_ART]);
+  createSheet(scene, 'cactus', [CACTUS_ART]);
+  createSheet(scene, 'boulder', [BOULDER_ART]);
+  createSheet(scene, 'scarab', SCARAB_FRAMES, 2);
+  createSheet(scene, 'boss-icon-scarab', [BOSS_ICON_SCARAB]);
   createSheet(scene, 'saw', [SAW_ART]);
   createSheet(scene, 'crusher', [CRUSHER_ART]);
   createSheet(scene, 'missile', [MISSILE_ART]);
@@ -416,6 +426,32 @@ const TILE_COLORS: Record<ThemeKey, TileColors> = {
     fill: PALETTE.d, fillDark: PALETTE.k, fillLight: PALETTE.G,
     block: PALETTE.p, blockLight: PALETTE.r, blockDark: PALETTE.k,
   },
+  // Mundo 8: Areias Douradas
+  dunes: {
+    top: PALETTE.y, topLight: PALETTE.w, topDark: PALETTE.o,
+    fill: '#e8b07a', fillDark: PALETTE.u, fillLight: PALETTE.y,
+    block: '#c99a5a', blockLight: PALETTE.y, blockDark: PALETTE.u,
+  },
+  oasis: {
+    top: PALETTE.t, topLight: PALETTE.l, topDark: PALETTE.T,
+    fill: '#e8b07a', fillDark: PALETTE.u, fillLight: PALETTE.y,
+    block: '#c99a5a', blockLight: PALETTE.y, blockDark: PALETTE.u,
+  },
+  pyramid: {
+    top: PALETTE.y, topLight: PALETTE.w, topDark: PALETTE.o,
+    fill: '#c99a5a', fillDark: PALETTE.U, fillLight: '#e8b07a',
+    block: PALETTE.o, blockLight: PALETTE.y, blockDark: PALETTE.U,
+  },
+  tomb: {
+    top: '#c99a5a', topLight: PALETTE.y, topDark: PALETTE.U,
+    fill: PALETTE.U, fillDark: PALETTE.k, fillLight: PALETTE.u,
+    block: PALETTE.u, blockLight: '#c99a5a', blockDark: PALETTE.k,
+  },
+  sanctum: {
+    top: PALETTE.y, topLight: PALETTE.w, topDark: PALETTE.o,
+    fill: PALETTE.p, fillDark: PALETTE.k, fillLight: '#7b3f7b',
+    block: PALETTE.o, blockLight: PALETTE.y, blockDark: PALETTE.r,
+  },
 };
 
 function px(ctx: CanvasRenderingContext2D, color: string, x: number, y: number, w = 1, h = 1): void {
@@ -602,6 +638,11 @@ const STYLE_BY_THEME: Record<ThemeKey, [SilhouetteStyle, SilhouetteStyle]> = {
   assembly: ['blocks', 'blocks'],
   circuit: ['towers', 'towers'],
   bastion: ['towers', 'blocks'],
+  dunes: ['round', 'round'],
+  oasis: ['round', 'peaks'],
+  pyramid: ['peaks', 'peaks'],
+  tomb: ['blocks', 'stalactites'],
+  sanctum: ['peaks', 'towers'],
 };
 
 function drawSilhouette(

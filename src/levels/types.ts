@@ -44,9 +44,15 @@ export type ThemeKey =
   | 'pipeline'
   | 'assembly'
   | 'circuit'
-  | 'bastion';
+  | 'bastion'
+  // Mundo 8: Areias Douradas
+  | 'dunes'
+  | 'oasis'
+  | 'pyramid'
+  | 'tomb'
+  | 'sanctum';
 
-export type BossKind = 'core' | 'storm' | 'eclipse' | 'colossus' | 'tree' | 'titan' | 'orelha' | 'vulto';
+export type BossKind = 'core' | 'storm' | 'eclipse' | 'colossus' | 'tree' | 'titan' | 'scarab' | 'orelha' | 'vulto';
 
 export interface LevelTheme {
   key: ThemeKey;
@@ -189,6 +195,18 @@ export interface LevelData {
   blooms?: CrystalData[];
   /** Prensas que descem do teto (Mundo 7). */
   crushers?: CrusherData[];
+  /** Areia movediça (Mundo 8): afunda devagar; quem afunda demais cai. */
+  quicksand?: TileRect[];
+  /** Tempestade de areia que vem de tempos em tempos e empurra todo mundo (Mundo 8). */
+  sandstorm?: SandstormData;
+}
+
+/** Tempestade de areia: a cada `period` ms sopra por `on` ms com força `strength` (px/s; negativa = para a esquerda), avisando antes. */
+export interface SandstormData {
+  period: number;
+  on: number;
+  strength: number;
+  offset?: number;
 }
 
 /**

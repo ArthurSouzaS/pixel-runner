@@ -52,6 +52,8 @@ export const PLAYER_TUNING = {
 export interface PlayerEnvironment {
   onIce: boolean;
   inWater: boolean;
+  /** Dentro da areia movediça (Mundo 8): afunda devagar, anda devagar e só dá pulinhos. */
+  inSand?: boolean;
   /** Deslocamento horizontal do vento (px/s). */
   windX: number;
   /** Aceleração vertical do vento (px/s², negativa = para cima). */
@@ -295,7 +297,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     // O Arcade limita a velocidade nos dois sentidos: o limite de queda só vale caindo.
     // Subindo (molas) o limite é maior, exceto nas correntes de ar, ajustadas com o limite antigo.
     const falling = body.velocity.y * g > 0;
-    body.setMaxVelocityY(env.inWater ? T.waterMaxFall : falling || env.windY !== 0 ? T.maxFall : T.maxRise);
+    body.setMaxVelocityY(env.inWater ? T.waterMaxFall : env.inSand && falling ? 26 : falling || env.windY !== 0 ? T.maxFall : T.maxRise);
     if (env.inWater) {
       this.canDoubleJump = true;
       this.canDash = true;
@@ -356,7 +358,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     }
 
     // Corrida horizontal com aceleração ------------------------------------
-    const speedScale = env.inWater ? T.waterSpeedScale : env.onIce && onGround ? 1.15 : 1;
+    const speedScale = env.inWater ? T.waterSpeedScale : env.inSand ? 0.5 : env.onIce && onGround ? 1.15 : 1;
     const target = dir * T.runSpeed * speedScale * this.speedScale + env.windX;
     const vx = body.velocity.x;
     let accel = dir !== 0 ? (onGround ? T.groundAccel : T.airAccel) : onGround ? T.groundDecel : T.airAccel * 0.4;
@@ -390,6 +392,13 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
       this.jumpBuffer = 0;
       this.jumping = false;
       this.playSound('swim');
+      this.onJump?.(false);
+    } else if (env.inSand && input.jumpPressed) {
+      // Areia movediça: só um pulinho fraco (repetindo dá para sair pela beirada).
+      body.setVelocityY(-g * T.jumpVelocity * 0.72);
+      this.jumpBuffer = 0;
+      this.jumping = false;
+      this.playSound('jump');
       this.onJump?.(false);
     } else if (this.onWall !== 0 && input.jumpPressed) {
       // Salto na parede: impulso para o lado oposto.

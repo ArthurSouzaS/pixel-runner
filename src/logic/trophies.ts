@@ -25,7 +25,7 @@ export interface Trophy {
 const soon = (id: string): Trophy => ({ id, icon: { cup: 0x566c86 }, check: () => false, soon: true });
 
 /**
- * Três prateleiras de 7: mundos, chefes e feitos especiais. Os lugares `soon` ficam
+ * Três prateleiras de 8: mundos, chefes e feitos especiais. Os lugares `soon` ficam
  * reservados (aparecem como "Em breve") para os próximos mundos e chefes.
  */
 export const TROPHIES: readonly Trophy[] = [
@@ -37,6 +37,7 @@ export const TROPHIES: readonly Trophy[] = [
   { id: 'world5', icon: { cup: 0xd9a0ff }, check: (c) => c.storySeen.includes('world5') },
   { id: 'world6', icon: { cup: 0xa7f070 }, check: (c) => c.storySeen.includes('world6') },
   { id: 'world7', icon: { cup: 0x94b0c2 }, check: (c) => c.storySeen.includes('world7') },
+  { id: 'world8', icon: { cup: 0xffcd75 }, check: (c) => c.storySeen.includes('world8') },
   // Prateleira 2: chefes
   { id: 'core', icon: { texture: 'boss-icon-core' }, check: (c) => c.stats.bossCore > 0 },
   { id: 'storm', icon: { texture: 'boss-icon-storm' }, check: (c) => c.stats.bossStorm > 0 },
@@ -44,7 +45,8 @@ export const TROPHIES: readonly Trophy[] = [
   { id: 'colossus', icon: { texture: 'boss-icon-colossus' }, check: (c) => c.storySeen.includes('world5') },
   { id: 'tree', icon: { texture: 'boss-icon-tree' }, check: (c) => c.storySeen.includes('world6') },
   { id: 'titan', icon: { texture: 'boss-icon-titan' }, check: (c) => c.storySeen.includes('world7') },
-  soon('boss8'),
+  { id: 'scarab', icon: { texture: 'boss-icon-scarab' }, check: (c) => c.storySeen.includes('world8') },
+  soon('boss9'),
   // Prateleira 3: chefes secretos e feitos especiais
   { id: 'orelha', icon: { texture: 'bone', scale: 2 }, check: (c) => c.storySeen.includes('secret-cleared:orelha') },
   { id: 'vulto', icon: { texture: 'knife', scale: 2 }, check: (c) => c.storySeen.includes('secret-cleared:vulto') },
@@ -53,6 +55,7 @@ export const TROPHIES: readonly Trophy[] = [
   { id: 'achievements', icon: { texture: 'star', scale: 2 }, check: (c) => c.achievements.length >= 20 },
   soon('extra1'),
   soon('extra2'),
+  soon('extra3'),
 ];
 
 /** Troféus já conquistados neste save. */

@@ -321,6 +321,30 @@ const boss7 = compose({
   bassWave: 'sawtooth',
 });
 
+/** Mundo 8 — Areias Douradas: misteriosa, com escala árabe (ré frígio dominante). */
+const world8 = compose({
+  tempo: 126,
+  chords: ['Dm', 'Dm', 'Gm', 'A', 'Dm', 'Bb', 'Gm', 'A', 'Bb', 'A', 'Gm', 'A', 'Dm', 'Bb', 'A', 'A'],
+  melody: `
+    D5 . Eb5 F#5 . G5 . A5 | Bb5 . A5 . G5 F#5 Eb5 D5 | G5 . Bb5 . D6 . C6 Bb5 | A5 - - - C#5 - E5 .
+    D6 . C6 Bb5 . A5 . G5 | F5 . G5 . Bb5 - A5 G5 | Bb5 . G5 . D5 . G5 Bb5 | A5 - C#6 - E6 - - .
+    F6 . E6 D6 . C#6 . D6 | E6 . C#6 . A5 - - . | D6 . Bb5 . G5 . Bb5 D6 | C#6 - A5 - E5 - C#5 .
+    D5 . F5 . A5 . D6 . | Bb5 . G5 . D5 - . . | A5 . C#6 . E6 - C#6 A5 | A5 - - - . . . .`,
+  style: { bass: 'R . . R 5 . R .', bassOctave: 2, arp: '0 1 2 1 0 1 2 3', arpOctave: 4, kick: 'x . . x . . x .', snare: '. . x . . . x .', hat: 'x . x x x . x x' },
+  leadWave: 'sawtooth',
+});
+
+/** Escaravelho Dourado (fase 40): rápida e pesada, em ré frígio. */
+const boss8 = compose({
+  tempo: 176,
+  chords: ['Dm', 'Eb', 'Dm', 'A', 'Dm', 'Eb', 'Gm', 'A'],
+  melody: `
+    D5 F5 A5 D6 . A5 F5 D5 | Eb5 G5 Bb5 Eb6 . Bb5 G5 Eb5 | D6 . C6 Bb5 A5 . G5 F5 | E5 - A5 - C#6 - E6 C#6
+    D6 . A5 . F5 . A5 D6 | Eb6 . Bb5 . G5 . Bb5 Eb6 | D6 . Bb5 . G5 . Bb5 D6 | C#6 - E6 - A6 - E6 C#6`,
+  style: { ...BOSS_STYLE, arp: '0 1 2 1 0 1 2 3', arpOctave: 4 },
+  bassWave: 'sawtooth',
+});
+
 /** Orelha, o Guardião: animada e saltitante, em sol maior. */
 const bossOrelha = compose({
   tempo: 176,
@@ -361,6 +385,13 @@ export const WORLD_SONGS: Record<string, Song> = {
   boss6,
   world7,
   boss7,
+  world8,
+  boss8,
+  dunes: world8,
+  oasis: world8,
+  pyramid: world8,
+  tomb: world8,
+  sanctum: world8,
   gearworks: world7,
   pipeline: world7,
   assembly: world7,
@@ -384,5 +415,5 @@ export const WORLD_SONGS: Record<string, Song> = {
 
 /** Música de uma fase oficial (uma por mundo). */
 export function worldSongKey(world: number): string {
-  return `world${Math.min(7, Math.max(1, world))}`;
+  return `world${Math.min(8, Math.max(1, world))}`;
 }

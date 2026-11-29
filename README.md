@@ -44,7 +44,7 @@ Funciona no computador e no celular, em **português e inglês**, e pode ser **i
 
 ## Sobre o jogo
 
-Você controla **Pix**, um pequeno robô corredor de capacete verde e cachecol laranja. Partindo da **Vila das Estrelas**, ele atravessa **7 mundos e 35 fases** — da terra firme ao espaço, ao coração de um vulcão, a um abismo de cristal, a uma floresta encantada e à fortaleza mecânica do Capitão Vulto — e enfrenta o **Núcleo Ancestral**, a **Tempestade Rubra**, o **Eclipse**, o **Colosso de Cristal**, a **Árvore Anciã** e o **Titã de Aço**. E dizem que um planeta do mapa esconde chefes secretos...
+Você controla **Pix**, um pequeno robô corredor de capacete verde e cachecol laranja. Partindo da **Vila das Estrelas**, ele atravessa **8 mundos e 40 fases** — da terra firme ao espaço, ao coração de um vulcão, a um abismo de cristal, a uma floresta encantada, à fortaleza mecânica do Capitão Vulto e a um deserto dourado — e enfrenta o **Núcleo Ancestral**, a **Tempestade Rubra**, o **Eclipse**, o **Colosso de Cristal**, a **Árvore Anciã**, o **Titã de Aço** e o **Escaravelho Dourado**. E dizem que um planeta do mapa esconde chefes secretos...
 
 Todo o visual e o som são gerados por código, sem arquivos de imagem ou áudio externos:
 
@@ -52,6 +52,10 @@ Todo o visual e o som são gerados por código, sem arquivos de imagem ou áudio
 - **Tiles e cenários** com parallax gerados proceduralmente para cada um dos 20 temas.
 - **Efeitos sonoros e trilha sonora** sintetizados em tempo real com a **Web Audio API**: uma trilha própria para cada mundo (com baixo, melodia, arpejos, acordes e bateria), uma para cada chefe, além de vila, mapa e créditos. As músicas ficam em `src/audio/songs.ts`, numa notação simples de notas.
 - **Ícone do jogo** feito a partir da arte do Pix em `art/pix-icon-source.png`; os tamanhos (aba do navegador, PWA, Android e iPhone) são gerados por `scripts/generate-icons.py`.
+
+## Atualização: Areias Douradas
+
+- 🏜️ **Mundo 8 — Areias Douradas**: 5 fases novas (36 a 40) com **areia movediça** (afunda devagar: pule várias vezes para sair), **tempestades de areia** que avisam e empurram todo mundo, **cactos**, um **oásis**, a **Grande Pirâmide**, uma **tumba escura** e o chefe **Escaravelho Dourado**, que faz rochas rolarem e se enterra para sair embaixo de você.
 
 ## Atualização: Fortaleza Mecânica
 
@@ -121,7 +125,7 @@ Todo o visual e o som são gerados por código, sem arquivos de imagem ou áudio
 ## Recursos
 
 - Correr, pular (altura variável, *coyote time* e *buffer* de pulo), **pulo duplo**, **dash** e as 3 habilidades
-- 35 fases: Campos Verdes, Caverna de Cristal, Fábrica Enferrujada, Picos Gelados, Fortaleza do Núcleo, Lago Congelado, Recife Submerso, Ruínas Desmoronando, Penhasco dos Ventos, Olho da Tempestade, Base Lunar, Estação Orbital, Nebulosa Invertida, Cinturão de Asteroides, Cidadela do Eclipse, Encosta de Cinzas, Forja Antiga, Rio de Magma, Cavernas de Obsidiana, Coração do Vulcão, Geodo Cintilante, Lago Subterrâneo, Mina Abandonada, Prisma Sombrio, Coração do Abismo, Bosque Encantado, Pântano Florido, Copas Gigantes, Toca Sombria, Coração da Floresta, Fábrica de Engrenagens, Corredor das Prensas, Linha de Montagem, Circuito Elétrico e Topo da Fortaleza
+- 40 fases: Campos Verdes, Caverna de Cristal, Fábrica Enferrujada, Picos Gelados, Fortaleza do Núcleo, Lago Congelado, Recife Submerso, Ruínas Desmoronando, Penhasco dos Ventos, Olho da Tempestade, Base Lunar, Estação Orbital, Nebulosa Invertida, Cinturão de Asteroides, Cidadela do Eclipse, Encosta de Cinzas, Forja Antiga, Rio de Magma, Cavernas de Obsidiana, Coração do Vulcão, Geodo Cintilante, Lago Subterrâneo, Mina Abandonada, Prisma Sombrio, Coração do Abismo, Bosque Encantado, Pântano Florido, Copas Gigantes, Toca Sombria, Coração da Floresta, Fábrica de Engrenagens, Corredor das Prensas, Linha de Montagem, Circuito Elétrico, Topo da Fortaleza, Dunas Douradas, Oásis Escondido, Grande Pirâmide, Tumba Escura e Santuário do Sol
 - 8 tipos de inimigo: gosma, saltador, morcego, torreta, peixe-espinho, gosma blindada, drone e brasa
 - 3 chefes com padrões de ataque diferentes, várias fases de ataque e música própria
 - **Orbes de energia** nas lutas das fases 10 e 15: aparecem de tempos em tempos numa plataforma da arena e, ao serem pegos, voam até o chefe causando o dano de um pisão
@@ -218,7 +222,7 @@ src/
 │                         # Pause, Tutorial, GameOver, Ending, Modes, Infinite, PowerUp, Daily, Speedrun,
 │                         # TwoPlayer, Editor, Shop, Achievements, Options, Accessibility, Remap, TouchLayout,
 │                         # SecretPlanet, Credits, Toast
-├── levels/               # As 35 fases em arquivos de dados + blocos do modo Infinito (chunks.ts)
+├── levels/               # As 40 fases em arquivos de dados + blocos do modo Infinito (chunks.ts)
 ├── logic/                # Lógica pura, sem Phaser (testada com Vitest)
 │   ├── score.ts          #   pontuação, vidas, combos, bônus e formatação de tempo
 │   ├── progress.ts       #   desbloqueio e sequência de fases

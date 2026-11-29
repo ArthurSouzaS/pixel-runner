@@ -38,10 +38,10 @@ describe('parseLevel', () => {
 });
 
 describe('fases do jogo', () => {
-  it('possui 35 fases (7 mundos) com ids sequenciais', () => {
-    expect(TOTAL_LEVELS).toBe(35);
-    expect(LEVELS.map((l) => l.id)).toEqual(Array.from({ length: 35 }, (_, i) => i + 1));
-    expect(LEVELS.map((l) => l.world)).toEqual(Array.from({ length: 35 }, (_, i) => Math.floor(i / 5) + 1));
+  it('possui 40 fases (8 mundos) com ids sequenciais', () => {
+    expect(TOTAL_LEVELS).toBe(40);
+    expect(LEVELS.map((l) => l.id)).toEqual(Array.from({ length: 40 }, (_, i) => i + 1));
+    expect(LEVELS.map((l) => l.world)).toEqual(Array.from({ length: 40 }, (_, i) => Math.floor(i / 5) + 1));
   });
 
   it.each(LEVELS.map((l) => [l.name, l] as const))('%s é válida', (_name, data) => {
@@ -69,11 +69,27 @@ describe('fases do jogo', () => {
     expect(avgPar(2)).toBeGreaterThan(avgPar(1));
   });
 
-  it('nos mundos 1, 2, 3, 5, 6 e 7, só a última fase tem chefe e portão (o Mundo 4 termina com a fuga da lava)', () => {
+  it('em todos os mundos menos o 4, só a última fase tem chefe e portão (o Mundo 4 termina com a fuga da lava)', () => {
     const bosses = LEVELS.map((l) => parseLevel(l.map).boss !== null);
     expect(bosses).toEqual(LEVELS.map((_, i) => i % 5 === 4 && i !== 19));
-    expect(LEVELS.filter((l) => l.boss).map((l) => l.boss)).toEqual(['core', 'storm', 'eclipse', 'colossus', 'tree', 'titan']);
-    for (const i of [4, 9, 14, 24, 29, 34]) expect(parseLevel(LEVELS[i].map).gate.length).toBeGreaterThan(0);
+    expect(LEVELS.filter((l) => l.boss).map((l) => l.boss)).toEqual(['core', 'storm', 'eclipse', 'colossus', 'tree', 'titan', 'scarab']);
+    for (const i of [4, 9, 14, 24, 29, 34, 39]) expect(parseLevel(LEVELS[i].map).gate.length).toBeGreaterThan(0);
+  });
+
+  it('o Mundo 8 apresenta as mecânicas do deserto', () => {
+    const w8 = LEVELS.filter((l) => l.world === 8);
+    expect(w8.map((l) => l.theme.key)).toEqual(['dunes', 'oasis', 'pyramid', 'tomb', 'sanctum']);
+    // Areia movediça já na primeira, tempestade de areia na segunda e na terceira, escuridão na quarta.
+    expect(w8[0].quicksand?.length).toBeGreaterThan(4);
+    expect(w8[1].sandstorm).toBeDefined();
+    expect(w8[2].sandstorm).toBeDefined();
+    expect(w8[3].darkness).toBeGreaterThan(60);
+    expect(w8[4].bossAssist?.spots.length).toBe(3);
+    for (const l of w8) {
+      const parsed = parseLevel(l.map);
+      // A areia movediça fica num buraco do chão (sem bloco embaixo), senão não dá para afundar.
+      for (const q of l.quicksand ?? []) for (let x = q.x; x < q.x + q.w; x++) expect(parsed.tiles[15][x]).toBeLessThan(0);
+    }
   });
 
   it('o Mundo 7 apresenta as mecânicas da fortaleza', () => {

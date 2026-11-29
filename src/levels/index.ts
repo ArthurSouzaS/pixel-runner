@@ -33,14 +33,19 @@ import { level32 } from './level32';
 import { level33 } from './level33';
 import { level34 } from './level34';
 import { level35 } from './level35';
+import { level36 } from './level36';
+import { level37 } from './level37';
+import { level38 } from './level38';
+import { level39 } from './level39';
+import { level40 } from './level40';
 import type { LevelData } from './types';
 
 /**
  * Todas as fases, em ordem. Cada mundo tem 5 fases. Nos mundos 1 a 3 a última tem chefe
  * (a 15 é o chefe final da história); no Mundo 4 a última é a fuga da lava e no Mundo 5
- * o Colosso de Cristal; no Mundo 6, a Árvore Anciã; no Mundo 7, o Titã de Aço.
+ * o Colosso de Cristal; no Mundo 6, a Árvore Anciã; no Mundo 7, o Titã de Aço; no Mundo 8, o Escaravelho Dourado.
  */
-export const LEVELS: readonly LevelData[] = [level1, level2, level3, level4, level5, level6, level7, level8, level9, level10, level11, level12, level13, level14, level15, level16, level17, level18, level19, level20, level21, level22, level23, level24, level25, level26, level27, level28, level29, level30, level31, level32, level33, level34, level35];
+export const LEVELS: readonly LevelData[] = [level1, level2, level3, level4, level5, level6, level7, level8, level9, level10, level11, level12, level13, level14, level15, level16, level17, level18, level19, level20, level21, level22, level23, level24, level25, level26, level27, level28, level29, level30, level31, level32, level33, level34, level35, level36, level37, level38, level39, level40];
 
 export const TOTAL_LEVELS = LEVELS.length;
 export const LEVELS_PER_WORLD = 5;
@@ -60,6 +65,7 @@ export const WORLDS: readonly WorldInfo[] = [
   { id: 5, name: 'Abismo de Cristal', firstLevel: 20 },
   { id: 6, name: 'Floresta Encantada', firstLevel: 25 },
   { id: 7, name: 'Fortaleza Mecânica', firstLevel: 30 },
+  { id: 8, name: 'Areias Douradas', firstLevel: 35 },
 ];
 
 export function worldOfLevel(levelIndex: number): WorldInfo {

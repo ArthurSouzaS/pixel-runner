@@ -2,7 +2,7 @@ import { LEVELS } from './index';
 import type { LevelTheme, ThemeKey } from './types';
 
 /** Temas disponíveis (na ordem em que aparecem no jogo) e seus nomes. */
-export const THEME_KEYS: readonly ThemeKey[] = ['grass', 'cave', 'factory', 'ice', 'castle', 'frost', 'reef', 'ruins', 'sky', 'storm', 'moon', 'station', 'nebula', 'belt', 'citadel', 'ash', 'forge', 'magma', 'obsidian', 'caldera', 'geode', 'lake', 'mine', 'prism', 'abyss', 'forest', 'swamp', 'canopy', 'hollow', 'grove', 'gearworks', 'pipeline', 'assembly', 'circuit', 'bastion'];
+export const THEME_KEYS: readonly ThemeKey[] = ['grass', 'cave', 'factory', 'ice', 'castle', 'frost', 'reef', 'ruins', 'sky', 'storm', 'moon', 'station', 'nebula', 'belt', 'citadel', 'ash', 'forge', 'magma', 'obsidian', 'caldera', 'geode', 'lake', 'mine', 'prism', 'abyss', 'forest', 'swamp', 'canopy', 'hollow', 'grove', 'gearworks', 'pipeline', 'assembly', 'circuit', 'bastion', 'dunes', 'oasis', 'pyramid', 'tomb', 'sanctum'];
 
 export const THEME_NAMES: Record<ThemeKey, string> = {
   grass: 'Campos',
@@ -42,6 +42,11 @@ export const THEME_NAMES: Record<ThemeKey, string> = {
   assembly: 'Linha de montagem',
   circuit: 'Circuito',
   bastion: 'Bastião',
+  dunes: 'Dunas',
+  oasis: 'Oásis',
+  pyramid: 'Pirâmide',
+  tomb: 'Tumba',
+  sanctum: 'Santuário',
 };
 
 /** Paleta completa de um tema, reaproveitando as cores das fases oficiais. */
