@@ -6,6 +6,7 @@ import { PETS, buy, deposit, equip, grantItem, isOwned, type ShopCategory } from
 import { type WorldStatKey, addWorldStat } from '../logic/worldStats';
 import { addHardClear, hardComplete } from '../logic/hardMode';
 import { offerRushTime } from '../logic/bossRush';
+import { buyDecor, placeDecor } from '../logic/decor';
 import { type QuestPeriod, type QuestState, claimQuest, rollQuests } from '../logic/quests';
 import { STAR_CLEAR, STAR_REWARDS, STAR_TIME, type StarReward, addStars, dueRewards, totalStars } from '../logic/stars';
 import { type Mission, type MissionEvent, accept, applyEvent, claim } from '../logic/missions';
@@ -76,6 +77,19 @@ class SaveManager {
     if (!coins) return 0;
     this.commit(deposit({ ...this.data, quests: state }, coins));
     return coins;
+  }
+
+  /** Compra um enfeite do quarto. */
+  buyDecor(id: string): 'ok' | 'owned' | 'funds' | 'unknown' {
+    const r = buyDecor(this.data.decor, this.data.wallet, id);
+    if (!r.ok) return r.reason;
+    this.commit({ ...this.data, decor: r.state, wallet: r.wallet, stats: addStat(this.data.stats, 'purchases') });
+    return 'ok';
+  }
+
+  /** Coloca (ou tira, com null) um enfeite num lugar do quarto. */
+  placeDecor(slot: string, id: string | null): void {
+    this.commit({ ...this.data, decor: placeDecor(this.data.decor, slot, id) });
   }
 
   /** Arena dos Chefes concluída: guarda o recorde e marca o feito. Devolve se foi recorde. */

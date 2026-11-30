@@ -18,6 +18,7 @@ import { type WorldStats, sanitizeWorldStats } from './worldStats';
 import { type HardState, emptyHard, sanitizeHard } from './hardMode';
 import { type RushRecords, sanitizeRush } from './bossRush';
 import { type QuestState, emptyQuests, sanitizeQuests } from './quests';
+import { type DecorState, emptyDecor, sanitizeDecor } from './decor';
 
 /** Mundos com estatísticas guardadas (folga para mundos futuros). */
 const MAX_WORLDS = 30;
@@ -64,6 +65,8 @@ export interface SaveData extends ShopState {
   bossRush: RushRecords;
   /** Missões diárias e semanais. */
   quests: QuestState;
+  /** Enfeites comprados e colocados no quarto do Pix. */
+  decor: DecorState;
 }
 
 export interface StorageLike {
@@ -72,7 +75,7 @@ export interface StorageLike {
 }
 
 export function defaultSave(): SaveData {
-  return { version: SAVE_VERSION, highScore: 0, unlockedLevels: 1, bestTimes: {}, muted: false, abilities: [], ...defaultShopState(), stats: emptyStats(), achievements: [], volumes: defaultVolumes(), storySeen: [], missions: emptyMissionState(), infinite: [], daily: emptyDaily(), playerName: 'PIX', speedrun: {}, access: defaultAccess(), lang: '', stars: emptyStars(), worldStats: {}, hard: emptyHard(), bossRush: {}, quests: emptyQuests() };
+  return { version: SAVE_VERSION, highScore: 0, unlockedLevels: 1, bestTimes: {}, muted: false, abilities: [], ...defaultShopState(), stats: emptyStats(), achievements: [], volumes: defaultVolumes(), storySeen: [], missions: emptyMissionState(), infinite: [], daily: emptyDaily(), playerName: 'PIX', speedrun: {}, access: defaultAccess(), lang: '', stars: emptyStars(), worldStats: {}, hard: emptyHard(), bossRush: {}, quests: emptyQuests(), decor: emptyDecor() };
 }
 
 function toNonNegative(value: unknown, fallback: number): number {
@@ -122,6 +125,7 @@ export function sanitizeSave(raw: unknown, totalLevels: number): SaveData {
     hard: sanitizeHard(data.hard, totalLevels),
     bossRush: sanitizeRush(data.bossRush),
     quests: sanitizeQuests(data.quests),
+    decor: sanitizeDecor(data.decor),
     playerName: typeof data.playerName === 'string' && data.playerName.trim() ? data.playerName.trim().slice(0, 8).toUpperCase() : 'PIX',
     storySeen: Array.isArray(data.storySeen) ? [...new Set(data.storySeen.filter((v): v is string => typeof v === 'string'))] : [],
   };

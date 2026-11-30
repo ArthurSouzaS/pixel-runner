@@ -2,7 +2,10 @@ import Phaser from 'phaser';
 import { sfx } from '../audio/Sfx';
 import { COLORS } from '../gfx/palette';
 import { ensurePixSkin } from '../gfx/skins';
-import { createCosmeticTextures } from '../gfx/cosmetics';
+import { Cosmetics, createCosmeticTextures, equippedCosmetics } from '../gfx/cosmetics';
+import { createDecorTextures } from '../gfx/decorArt';
+import { DECOR_SLOTS, slotOptions } from '../logic/decor';
+import { decorName } from '../i18n/data';
 import { CENTER_X, GAME_HEIGHT, GAME_WIDTH } from '../gfx/textures';
 import { t } from '../i18n';
 import { findSkin } from '../logic/shop';
@@ -26,6 +29,19 @@ export class PixRoomScene extends Phaser.Scene {
   private cursor!: Phaser.GameObjects.Rectangle;
   private info!: Phaser.GameObjects.Text;
   private infoName!: Phaser.GameObjects.Text;
+  private countText!: Phaser.GameObjects.Text;
+  private lamp!: Phaser.GameObjects.Graphics;
+  private pix!: Phaser.GameObjects.Sprite;
+  private cosmetics: Cosmetics | null = null;
+  private decorImages = new Map<string, Phaser.GameObjects.Image | Phaser.GameObjects.TileSprite>();
+  private decorMode = false;
+  private slotIndex = 0;
+  private optionIndex = 0;
+  private markers: Phaser.GameObjects.Rectangle[] = [];
+  private backBtn!: PixelButton;
+  private actionBtn!: PixelButton;
+  private prevBtn!: PixelButton;
+  private nextBtn!: PixelButton;
 
   constructor() {
     super('PixRoom');
@@ -46,27 +62,187 @@ export class PixRoomScene extends Phaser.Scene {
     // Pix no quarto
     const skin = findSkin(save.equippedSkin);
     const key = ensurePixSkin(this, skin.id, skin.colors);
-    this.add.sprite(CENTER_X + 96, 222, key, 0).setScale(2).setOrigin(0.5, 1).play(`${key}-idle`).setDepth(4);
+    // Centro do sprite (os cosméticos se posicionam pelo centro): pés no piso (y 222).
+    this.pix = this.add.sprite(CENTER_X + 96, 222 - 16, key, 0).setScale(2).play(`${key}-idle`).setDepth(4);
+    this.cosmetics = new Cosmetics(this, equippedCosmetics(save), this.pix, 4, 2);
+
+    // Enfeites do quarto
+    createDecorTextures(this);
+    this.decorImages = new Map();
+    this.decorMode = false;
+    this.slotIndex = 0;
+    this.markers = [];
+    this.renderDecor();
+    // Pisca-pisca: alterna as lâmpadas.
+    this.time.addEvent({
+      delay: 500,
+      loop: true,
+      callback: () => {
+        const c = this.decorImages.get('ceiling');
+        if (c instanceof Phaser.GameObjects.TileSprite && c.texture.key === 'decor-lights') c.setFrame(c.frame.name === '0' ? 1 : 0);
+      },
+    });
 
     // Textos
     this.add.rectangle(0, 0, GAME_WIDTH, 20, COLORS.ink, 0.75).setOrigin(0).setDepth(10);
     pixelText(this, 8, 6, t('room.title'), { size: 8, color: COLORS.yellow }).setDepth(11);
-    pixelText(this, GAME_WIDTH - 8, 6, t('room.count', { n: this.earned.size, total: AVAILABLE_TROPHIES.length }), { size: 8, color: COLORS.cyan }).setOrigin(1, 0).setDepth(11);
+    this.countText = pixelText(this, GAME_WIDTH - 8, 6, t('room.count', { n: this.earned.size, total: AVAILABLE_TROPHIES.length }), { size: 8, color: COLORS.cyan }).setOrigin(1, 0).setDepth(11);
     this.add.rectangle(0, GAME_HEIGHT - 40, GAME_WIDTH, 40, COLORS.ink, 0.85).setOrigin(0).setDepth(10);
     this.infoName = pixelText(this, GAME_WIDTH / 2, GAME_HEIGHT - 33, '', { size: 8, color: COLORS.yellow }).setOrigin(0.5, 0).setDepth(11);
     this.info = pixelText(this, GAME_WIDTH / 2, GAME_HEIGHT - 20, '', { size: 8, color: COLORS.white, align: 'center', wrap: GAME_WIDTH - 140 }).setOrigin(0.5, 0).setDepth(11);
-    new PixelButton(this, 8, GAME_HEIGHT - 20, t('room.backButton'), () => this.leave(), { anchor: [0, 0.5], padY: 3 }).setDepth(12);
-    if (this.earned.size === 0) pixelText(this, SHELF_X + (SLOT_W * PER_SHELF) / 2, 184, t('room.empty'), { size: 8, color: COLORS.white, align: 'center', wrap: 200 }).setOrigin(0.5, 0).setDepth(6);
+    this.backBtn = new PixelButton(this, 8, GAME_HEIGHT - 20, t('room.backButton'), () => (this.decorMode ? this.setDecorMode(false) : this.leave()), { anchor: [0, 0.5], padY: 3 }).setDepth(12);
+    // "Decorar" (e, decorando, o botão de comprar/colocar/tirar), do outro lado.
+    this.actionBtn = new PixelButton(this, GAME_WIDTH - 8, GAME_HEIGHT - 20, t('room.decorate'), () => (this.decorMode ? this.decorAction() : this.setDecorMode(true)), { anchor: [1, 0.5], padY: 3, variant: 'accent' }).setDepth(12);
+    // Trocar o enfeite do lugar escolhido (só decorando).
+    this.prevBtn = new PixelButton(this, GAME_WIDTH / 2 - 92, GAME_HEIGHT - 27, '<', () => this.cycleOption(-1), { size: 10, padX: 6, padY: 1 }).setDepth(12).setVisible(false);
+    this.nextBtn = new PixelButton(this, GAME_WIDTH / 2 + 92, GAME_HEIGHT - 27, '>', () => this.cycleOption(1), { size: 10, padX: 6, padY: 1 }).setDepth(12).setVisible(false);
+    // Acima da primeira prateleira (embaixo ficam os enfeites do chão).
+    if (this.earned.size === 0) pixelText(this, SHELF_X + (SLOT_W * PER_SHELF) / 2, 26, t('room.empty'), { size: 8, color: COLORS.white, align: 'center', wrap: 260 }).setOrigin(0.5, 0).setDepth(6);
 
     const kb = this.input.keyboard;
-    kb?.on('keydown-LEFT', () => this.select(this.index - 1));
-    kb?.on('keydown-RIGHT', () => this.select(this.index + 1));
-    kb?.on('keydown-UP', () => this.select(this.index - PER_SHELF));
-    kb?.on('keydown-DOWN', () => this.select(this.index + PER_SHELF));
-    kb?.on('keydown-ESC', () => this.leave());
-    kb?.on('keydown-ENTER', () => this.leave());
+    kb?.on('keydown-LEFT', () => (this.decorMode ? this.selectSlot(this.slotIndex - 1) : this.select(this.index - 1)));
+    kb?.on('keydown-RIGHT', () => (this.decorMode ? this.selectSlot(this.slotIndex + 1) : this.select(this.index + 1)));
+    kb?.on('keydown-UP', () => (this.decorMode ? this.cycleOption(-1) : this.select(this.index - PER_SHELF)));
+    kb?.on('keydown-DOWN', () => (this.decorMode ? this.cycleOption(1) : this.select(this.index + PER_SHELF)));
+    kb?.on('keydown-ESC', () => (this.decorMode ? this.setDecorMode(false) : this.leave()));
+    kb?.on('keydown-ENTER', () => (this.decorMode ? this.decorAction() : this.leave()));
+    kb?.on('keydown-D', () => !this.decorMode && this.setDecorMode(true));
     this.cameras.main.fadeIn(300, 26, 28, 44);
     this.refresh();
+  }
+
+  update(_t: number, delta: number): void {
+    const p = this.pix;
+    this.cosmetics?.update({ x: p.x, y: p.y, visible: true, onFloor: true, vx: 0, vy: 0, dashing: false }, delta);
+  }
+
+  // -------------------------------------------------------------------------
+  // Decoração
+  // -------------------------------------------------------------------------
+
+  /** Onde fica cada lugar de enfeite (x do centro, y da base). */
+  private decorPos(slot: string): { x: number; y: number } {
+    const floor: Record<string, number> = { floor1: 152, floor2: 218, floor3: 284, floor4: 350 };
+    if (slot in floor) return { x: CENTER_X + floor[slot], y: 217 };
+    if (slot === 'bed') return { x: CENTER_X + 52, y: 174 };
+    // À esquerda do abajur (o papel da mesa fica embaixo do enfeite).
+    if (slot === 'desk') return { x: CENTER_X + 453, y: 181 };
+    return { x: GAME_WIDTH / 2, y: 21 };
+  }
+
+  /** Desenha os enfeites colocados (e, decorando, a prévia do escolhido no lugar da vez). */
+  private renderDecor(preview?: { slot: string; id: string | null; owned: boolean }): void {
+    const placed = { ...saveManager.get().decor.placed };
+    if (preview) {
+      if (preview.id) placed[preview.slot] = preview.id;
+      else delete placed[preview.slot];
+    }
+    for (const img of this.decorImages.values()) img.destroy();
+    this.decorImages.clear();
+    for (const slot of DECOR_SLOTS) {
+      const id = placed[slot.id];
+      if (!id) continue;
+      const ghost = preview && preview.slot === slot.id && !preview.owned;
+      let obj: Phaser.GameObjects.Image | Phaser.GameObjects.TileSprite;
+      if (slot.kind === 'ceiling') {
+        // Mesma escala do Pix no quarto (2x).
+        obj = this.add.tileSprite(0, 20, GAME_WIDTH, this.textures.getFrame(`decor-${id}`).height * 2, `decor-${id}`, 0).setOrigin(0).setTileScale(2).setDepth(9);
+      } else {
+        const { x, y } = this.decorPos(slot.id);
+        obj = this.add.image(x, y, `decor-${id}`).setOrigin(0.5, 1).setScale(2).setDepth(slot.kind === 'floor' ? 3 : 2);
+      }
+      if (ghost) obj.setAlpha(0.55);
+      this.decorImages.set(slot.id, obj);
+    }
+    this.lamp.setVisible(!placed.desk);
+  }
+
+  private setDecorMode(on: boolean): void {
+    this.decorMode = on;
+    sfx.play(on ? 'confirm' : 'select');
+    this.cursor.setVisible(!on);
+    this.markers.forEach((m) => m.destroy());
+    this.markers = [];
+    this.prevBtn.setVisible(on);
+    this.nextBtn.setVisible(on);
+    this.backBtn.setLabel(on ? t('room.done') : t('room.backButton'));
+    this.info.setWordWrapWidth(on ? 150 : GAME_WIDTH - 140);
+    if (on) {
+      // Moldura tracejada em cada lugar (tocável).
+      DECOR_SLOTS.forEach((slot, i) => {
+        const { x, y } = this.decorPos(slot.id);
+        const size = slot.kind === 'ceiling' ? { w: GAME_WIDTH - 24, h: 16 } : slot.kind === 'floor' ? { w: 40, h: 40 } : { w: 30, h: 26 };
+        const cy = slot.kind === 'ceiling' ? y + 9 : y - size.h / 2;
+        const m = this.add.rectangle(x, cy, size.w, size.h).setStrokeStyle(1, COLORS.white, 0.7).setDepth(8).setInteractive({ useHandCursor: true });
+        m.on('pointerdown', () => this.selectSlot(i));
+        this.markers.push(m);
+      });
+      this.selectSlot(this.slotIndex, true);
+    } else {
+      this.renderDecor();
+      this.countText.setText(t('room.count', { n: this.earned.size, total: AVAILABLE_TROPHIES.length })).setColor('#73eff7');
+      this.actionBtn.setLabel(t('room.decorate')).setVariant('accent').setEnabled(true);
+      this.refresh();
+    }
+  }
+
+  private selectSlot(i: number, force = false): void {
+    const next = Phaser.Math.Wrap(i, 0, DECOR_SLOTS.length);
+    if (next === this.slotIndex && !force) return;
+    if (!force) sfx.play('select');
+    this.slotIndex = next;
+    const slot = DECOR_SLOTS[next];
+    const placed = saveManager.get().decor.placed[slot.id] ?? null;
+    this.optionIndex = Math.max(0, slotOptions(slot).findIndex((o) => (o?.id ?? null) === placed));
+    this.refreshDecor();
+  }
+
+  private cycleOption(dir: number): void {
+    if (!this.decorMode) return;
+    const options = slotOptions(DECOR_SLOTS[this.slotIndex]);
+    this.optionIndex = Phaser.Math.Wrap(this.optionIndex + dir, 0, options.length);
+    sfx.play('select');
+    this.refreshDecor();
+  }
+
+  private refreshDecor(): void {
+    const save = saveManager.get();
+    const slot = DECOR_SLOTS[this.slotIndex];
+    const option = slotOptions(slot)[this.optionIndex];
+    const owned = !option || save.decor.owned.includes(option.id);
+    const placedHere = (save.decor.placed[slot.id] ?? null) === (option?.id ?? null);
+    this.markers.forEach((m, i) => m.setStrokeStyle(i === this.slotIndex ? 2 : 1, i === this.slotIndex ? COLORS.yellow : COLORS.white, i === this.slotIndex ? 1 : 0.5));
+    this.renderDecor({ slot: slot.id, id: option?.id ?? null, owned });
+    this.countText.setText(`${t('room.wallet', { n: save.wallet })}`).setColor('#ffcd75');
+    this.infoName.setText(`${t(`room.slot.${slot.kind}`)}: ${option ? decorName(option.id, option.name) : t('room.emptySlot')}`);
+    let info = '';
+    if (!option) info = placedHere ? '' : t('room.removeHint');
+    else if (!owned) info = t('room.price', { n: option.price });
+    else info = placedHere ? t('room.placed') : t('room.owned');
+    this.info.setText(info);
+    if (!option) this.actionBtn.setLabel(t('room.remove')).setVariant('secondary').setEnabled(!placedHere);
+    else if (!owned) this.actionBtn.setLabel(t('room.buy', { n: option.price })).setVariant(save.wallet >= option.price ? 'accent' : 'danger').setEnabled(save.wallet >= option.price);
+    else this.actionBtn.setLabel(placedHere ? t('room.placedBtn') : t('room.place')).setVariant(placedHere ? 'secondary' : 'primary').setEnabled(!placedHere);
+  }
+
+  /** Comprar (e já colocar), colocar ou tirar o enfeite escolhido. */
+  private decorAction(): void {
+    const slot = DECOR_SLOTS[this.slotIndex];
+    const option = slotOptions(slot)[this.optionIndex];
+    const save = saveManager.get();
+    if (option && !save.decor.owned.includes(option.id)) {
+      if (saveManager.buyDecor(option.id) !== 'ok') {
+        sfx.play('hurt');
+        this.cameras.main.shake(120, 0.004);
+        return;
+      }
+      sfx.play('extraLife');
+      this.cameras.main.flash(160, 255, 205, 117);
+    } else sfx.play('confirm');
+    saveManager.placeDecor(slot.id, option?.id ?? null);
+    const { x, y } = this.decorPos(slot.id);
+    if (option) this.add.particles(x, y - 12, 'px4', { speed: { min: 20, max: 60 }, lifespan: 500, quantity: 10, emitting: false, tint: [0xffcd75, 0xf4f4f4] }).setDepth(9).explode(10);
+    this.refreshDecor();
   }
 
   private slotPos(i: number): { x: number; y: number } {
@@ -114,8 +290,10 @@ export class PixRoomScene extends Phaser.Scene {
     // Escrivaninha com abajur
     const dx = CENTER_X + 392;
     g.fillStyle(0x5e3a28).fillRect(dx, 180, 76, 6).fillRect(dx + 4, 186, 6, 30).fillRect(dx + 66, 186, 6, 30);
-    g.fillStyle(0x566c86).fillRect(dx + 54, 166, 3, 14);
-    g.fillStyle(0xffcd75).fillTriangle(dx + 46, 168, dx + 64, 168, dx + 55, 158);
+    // Abajur: some quando há um enfeite na mesa (ele fica no mesmo canto, longe da prateleira).
+    this.lamp = this.add.graphics();
+    this.lamp.fillStyle(0x566c86).fillRect(dx + 54, 166, 3, 14);
+    this.lamp.fillStyle(0xffcd75).fillTriangle(dx + 46, 168, dx + 64, 168, dx + 55, 158);
     g.fillStyle(0xf4f4f4).fillRect(dx + 12, 174, 22, 6);
     // Prateleiras
     const sw = SLOT_W * PER_SHELF + 12;
@@ -238,6 +416,12 @@ function trophyStyle(id: string): CupColors & { emblem: Emblem } {
       return { ...CRYSTAL, emblem: { texture: 'knife' } };
     case 'abilities':
       return { ...AQUA, emblem: { texture: 'orb' } };
+    case 'hard':
+      return { ...GOLD, emblem: { texture: 'hat-crown' } };
+    case 'stars':
+      return { ...AQUA, emblem: { texture: 'star-big' } };
+    case 'rush':
+      return { ...SILVER, emblem: { texture: 'boss-icon-eclipse' } };
     default:
       return { ...GOLD, emblem: { texture: 'star', scale: 2 } };
   }

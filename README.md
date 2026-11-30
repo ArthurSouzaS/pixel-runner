@@ -53,6 +53,19 @@ Todo o visual e o som são gerados por código, sem arquivos de imagem ou áudio
 - **Efeitos sonoros e trilha sonora** sintetizados em tempo real com a **Web Audio API**: uma trilha própria para cada mundo (com baixo, melodia, arpejos, acordes e bateria), uma para cada chefe, além de vila, mapa e créditos. As músicas ficam em `src/audio/songs.ts`, numa notação simples de notas, e o arranjo dinâmico (que muda conforme o que acontece no jogo) em `src/audio/arranger.ts`.
 - **Ícone do jogo** feito a partir da arte do Pix em `art/pix-icon-source.png`; os tamanhos (aba do navegador, PWA, Android e iPhone) são gerados por `scripts/generate-icons.py`.
 
+## Atualização: Estrelas, modo difícil e muito mais
+
+- ⭐ **Estrelas por fase**: cada fase vale até 3 estrelas — concluir, fase perfeita (todas as moedas ou todos os inimigos) e terminar dentro do tempo-alvo. Aparecem no fim da fase e no mapa (total na barra de cima), e juntar estrelas dá prêmios: moedas, o bichinho Fantasminha (60) e a Auréola (todas as 150).
+- 🎩 **Loja maior**: além de skins e rastros, **chapéus** (boné, festa, flor, fones, mago, viking, cartola), **efeitos de pulo** (corações, notas, estrelas, nuvens, faíscas) e **bichinhos que seguem o Pix** (pintinho, gatinho, morceguinho, robozinho, Fantasminha e o **Mini Orelha**, ganho ao vencer o chefe secreto Orelha).
+- 🔥 **Modo difícil** (depois de zerar): chave no mapa. Inimigos mais rápidos, 3 vidas, sem escudo extra e chefes com armadura. Zerar tudo no difícil dá a **Coroa**.
+- ⚔️ **Arena dos Chefes** (em Modos): os chefes que você já venceu, um atrás do outro, contra o relógio, com recorde.
+- 📅 **Missões diárias e semanais**: 3 de cada, renovadas todo dia/semana, com moedas de prêmio (botão "Diárias" no quadro de missões da vila).
+- 🏠 **Casa do Pix decorável**: botão "Decorar" no quarto — compre e coloque bandeirinhas ou pisca-pisca no teto, pelúcias na cama, aquário ou computador na mesa e vaso, globo, pufe, robô, foguete ou fliperama no chão.
+- 📊 **Estatísticas por mundo** (aba Mundos): gráficos de barras de tempo, mortes, moedas, fases e estrelas de cada mundo. O mapa mostra também o tempo-alvo de cada fase.
+- 🔗 **Fases do editor por código**: "Copiar código da fase" gera um código curto (PR1-...) para mandar a um amigo, que usa "Colar código de fase".
+- 🎓 **Tutorial interativo** na primeira vez na fase 1: uma tarefa por vez, que se marca sozinha.
+- 🏆 Novas conquistas e troféus: estrelas, modo difícil e Arena dos Chefes.
+
 ## Atualização: Reino Doce
 
 - 🍮 **Mundo 10 — Reino Doce**: 5 fases novas (46 a 50). O Capitão Vulto rouba a chave do Portal do Vazio e foge para um reino onde tudo é doce. Mecânicas: **blocos de gelatina** que fazem o Pix quicar (segurando o pulo, ele quica bem mais alto) e **nuvens de algodão-doce** que afundam devagar enquanto você está em cima. Tem rio de chocolate, montanha de gelatina, caverna de caramelo e o chefe **Rei Pudim**, que pula atrás de você soltando balas de goma e dá saltos enormes, caindo onde está a sombra. No fim ele devolve a chave.

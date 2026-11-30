@@ -21,3 +21,6 @@ export const themeName = (key: string, fallback: string): string => tOr(`theme.$
 
 /** Nome traduzido de um item da loja (chapéu, efeito, bichinho...). */
 export const shopItemName = (category: string, id: string, fallback: string): string => tOr(`${category}.${id}`, fallback);
+
+/** Nome traduzido de um enfeite do quarto. */
+export const decorName = (id: string, fallback: string): string => tOr(`decor.${id}`, fallback);
