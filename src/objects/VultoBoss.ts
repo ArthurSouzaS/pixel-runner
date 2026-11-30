@@ -122,8 +122,10 @@ export class VultoBoss extends Phaser.Physics.Arcade.Sprite implements BossLike 
     this.body.checkCollision.none = true;
     // Sem colisão ele atravessaria o chão: fica parado, de pé no piso.
     this.body.setAllowGravity(false);
-    this.setAlpha(1).setVisible(true).setCrop();
-    this.scene.tweens.add({ targets: this, y: this.arena.groundY - 16, duration: 250 });
+    // Na frente das saídas de ar (senão a grade cobria os pés e ele parecia afundado no chão).
+    this.setAlpha(1).setVisible(true).setCrop().setDepth(8);
+    // O desenho tem 44 px de altura (22 x 2) com origem no centro: os pés ficam em y + 22.
+    this.scene.tweens.add({ targets: this, y: this.arena.groundY - 22, duration: 250 });
     this.scene.time.delayedCall(900, () => {
       this.setFrame(0);
       const flee = (): void => this.flee();
@@ -144,6 +146,8 @@ export class VultoBoss extends Phaser.Physics.Arcade.Sprite implements BossLike 
 
   private flee(): void {
     this.mode = 'fleeing';
+    // Volta para trás da grade: ele entra pela saída de ar.
+    this.setDepth(6);
     const vent = this.nearestVent(this.x);
     this.face(vent.x);
     this.scene.tweens.add({
