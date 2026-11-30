@@ -17,6 +17,7 @@ import { type StarsState, emptyStars, sanitizeStars } from './stars';
 import { type WorldStats, sanitizeWorldStats } from './worldStats';
 import { type HardState, emptyHard, sanitizeHard } from './hardMode';
 import { type RushRecords, sanitizeRush } from './bossRush';
+import { type QuestState, emptyQuests, sanitizeQuests } from './quests';
 
 /** Mundos com estatísticas guardadas (folga para mundos futuros). */
 const MAX_WORLDS = 30;
@@ -61,6 +62,8 @@ export interface SaveData extends ShopState {
   hard: HardState;
   /** Recordes da Arena dos Chefes, por quantidade de chefes. */
   bossRush: RushRecords;
+  /** Missões diárias e semanais. */
+  quests: QuestState;
 }
 
 export interface StorageLike {
@@ -69,7 +72,7 @@ export interface StorageLike {
 }
 
 export function defaultSave(): SaveData {
-  return { version: SAVE_VERSION, highScore: 0, unlockedLevels: 1, bestTimes: {}, muted: false, abilities: [], ...defaultShopState(), stats: emptyStats(), achievements: [], volumes: defaultVolumes(), storySeen: [], missions: emptyMissionState(), infinite: [], daily: emptyDaily(), playerName: 'PIX', speedrun: {}, access: defaultAccess(), lang: '', stars: emptyStars(), worldStats: {}, hard: emptyHard(), bossRush: {} };
+  return { version: SAVE_VERSION, highScore: 0, unlockedLevels: 1, bestTimes: {}, muted: false, abilities: [], ...defaultShopState(), stats: emptyStats(), achievements: [], volumes: defaultVolumes(), storySeen: [], missions: emptyMissionState(), infinite: [], daily: emptyDaily(), playerName: 'PIX', speedrun: {}, access: defaultAccess(), lang: '', stars: emptyStars(), worldStats: {}, hard: emptyHard(), bossRush: {}, quests: emptyQuests() };
 }
 
 function toNonNegative(value: unknown, fallback: number): number {
@@ -118,6 +121,7 @@ export function sanitizeSave(raw: unknown, totalLevels: number): SaveData {
     worldStats: sanitizeWorldStats(data.worldStats, MAX_WORLDS),
     hard: sanitizeHard(data.hard, totalLevels),
     bossRush: sanitizeRush(data.bossRush),
+    quests: sanitizeQuests(data.quests),
     playerName: typeof data.playerName === 'string' && data.playerName.trim() ? data.playerName.trim().slice(0, 8).toUpperCase() : 'PIX',
     storySeen: Array.isArray(data.storySeen) ? [...new Set(data.storySeen.filter((v): v is string => typeof v === 'string'))] : [],
   };

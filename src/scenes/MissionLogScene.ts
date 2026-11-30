@@ -6,6 +6,7 @@ import { t, tk } from '../i18n';
 import { MISSIONS, type Mission, missionStatus, objectiveTarget } from '../logic/missions';
 import { NPCS } from '../story/story';
 import { saveManager } from '../systems/saveManager';
+import { claimableCount } from '../logic/quests';
 import { pixelText } from '../ui/text';
 import { PixelButton } from '../ui/Button';
 
@@ -37,12 +38,20 @@ export class MissionLogScene extends Phaser.Scene {
 
   create(data: { from?: string } = {}): void {
     const back = data.from ?? 'Hub';
+    saveManager.quests();
     const save = saveManager.get();
     this.rows = [];
     this.index = 0;
     this.add.rectangle(0, 0, GAME_WIDTH, GAME_HEIGHT, 0x5e3a28).setOrigin(0);
     this.add.rectangle(8, 8, GAME_WIDTH - 16, GAME_HEIGHT - 16, 0xffcd75).setOrigin(0).setStrokeStyle(3, COLORS.ink);
     pixelText(this, GAME_WIDTH / 2, 22, t('mission.log.title'), { size: 14, color: COLORS.ink, strokeThickness: 0 }).setOrigin(0.5);
+    // Diárias e semanais (com "!" quando há prêmio para pegar).
+    const ready = claimableCount(saveManager.quests(), saveManager.get().stats);
+    new PixelButton(this, GAME_WIDTH - 16, 22, `${ready > 0 ? '! ' : ''}${t('quests.button')}`, () => this.scene.start('Quests', { from: back }), { anchor: [1, 0.5], size: 8, padY: 2, variant: ready > 0 ? 'accent' : 'secondary' });
+    this.input.keyboard?.on('keydown-TAB', (e: KeyboardEvent) => {
+      e.preventDefault();
+      this.scene.start('Quests', { from: back });
+    });
 
     // Ordem: pronta para entregar, em andamento, disponível e, por último, as já concluídas.
     const order: Record<string, number> = { done: 0, active: 1, available: 2, claimed: 3 };

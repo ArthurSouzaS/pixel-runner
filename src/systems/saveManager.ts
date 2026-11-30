@@ -6,6 +6,7 @@ import { PETS, buy, deposit, equip, grantItem, isOwned, type ShopCategory } from
 import { type WorldStatKey, addWorldStat } from '../logic/worldStats';
 import { addHardClear, hardComplete } from '../logic/hardMode';
 import { offerRushTime } from '../logic/bossRush';
+import { type QuestPeriod, type QuestState, claimQuest, rollQuests } from '../logic/quests';
 import { STAR_CLEAR, STAR_REWARDS, STAR_TIME, type StarReward, addStars, dueRewards, totalStars } from '../logic/stars';
 import { type Mission, type MissionEvent, accept, applyEvent, claim } from '../logic/missions';
 import { type InfiniteEntry, addInfiniteEntry } from '../logic/powerups';
@@ -60,6 +61,21 @@ class SaveManager {
       if (pet.boss && data.storySeen.includes(`secret-cleared:${pet.boss}`) && !isOwned(data, 'pet', pet.id)) data = { ...data, ownedPets: [...data.ownedPets, pet.id] };
     }
     if (data !== this.data) this.data = data;
+  }
+
+  /** Missões diárias/semanais em dia (sorteia as novas se o dia ou a semana mudou). */
+  quests(): QuestState {
+    const next = rollQuests(this.data.quests, this.data.stats, todayString());
+    if (next !== this.data.quests) this.commit({ ...this.data, quests: next });
+    return this.data.quests;
+  }
+
+  /** Pega o prêmio de uma missão diária/semanal concluída. Devolve as moedas. */
+  claimQuest(period: QuestPeriod, index: number): number {
+    const { state, coins } = claimQuest(this.data.quests, period, index, this.data.stats);
+    if (!coins) return 0;
+    this.commit(deposit({ ...this.data, quests: state }, coins));
+    return coins;
   }
 
   /** Arena dos Chefes concluída: guarda o recorde e marca o feito. Devolve se foi recorde. */
