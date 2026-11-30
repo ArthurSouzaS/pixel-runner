@@ -5,13 +5,23 @@ import { COLORS, hex } from '../gfx/palette';
 import { GAME_HEIGHT, GAME_WIDTH, CENTER_X } from '../gfx/textures';
 import { ACHIEVEMENTS, achievementProgress } from '../logic/achievements';
 import { STAT_LABELS, formatStat } from '../logic/stats';
+import { barFractions, worldStat } from '../logic/worldStats';
+import { countStars } from '../logic/stars';
+import { LEVELS_PER_WORLD, WORLDS } from '../levels';
+import { isLevelUnlocked } from '../logic/progress';
 import { saveManager } from '../systems/saveManager';
 import { pixelText } from '../ui/text';
 import { PixelButton, drawPanel } from '../ui/Button';
-import { achievementDesc, achievementName, statLabel } from '../i18n/data';
+import { achievementDesc, achievementName, statLabel, worldName } from '../i18n/data';
 import { createMenuBackdrop } from './menuBackdrop';
 
-type Tab = 'achievements' | 'stats';
+type Tab = 'achievements' | 'stats' | 'worlds';
+const TABS: Tab[] = ['achievements', 'stats', 'worlds'];
+
+/** Métricas do gráfico de mundos (← → trocam). */
+type WorldMetric = 'time' | 'deaths' | 'coins' | 'clears' | 'stars';
+const METRICS: WorldMetric[] = ['time', 'deaths', 'coins', 'clears', 'stars'];
+const METRIC_COLORS: Record<WorldMetric, number> = { time: COLORS.cyan, deaths: COLORS.red, coins: COLORS.yellow, clears: COLORS.lightGreen, stars: COLORS.orange };
 
 const COLS = 2;
 /** Conquistas por página (2 colunas x 5 linhas). */
@@ -30,6 +40,7 @@ const TOP = 50;
 export class AchievementsScene extends Phaser.Scene {
   private tick: () => void = () => {};
   private tab: Tab = 'achievements';
+  private metric = 0;
   private page = 0;
   /** Índice dentro da página. */
   private index = 0;
@@ -53,10 +64,13 @@ export class AchievementsScene extends Phaser.Scene {
     this.index = 0;
     this.add.rectangle(0, 0, GAME_WIDTH, GAME_HEIGHT, COLORS.ink, 0.78).setOrigin(0);
     this.add.rectangle(0, 0, GAME_WIDTH, 24, COLORS.ink, 0.9).setOrigin(0);
-    [t('ach.tab.ach'), t('ach.tab.stats')].forEach((label, i) => {
-      const tab = pixelText(this, 14 + i * 150, 7, label, { size: 10 }).setInteractive({ useHandCursor: true });
-      tab.on('pointerdown', () => this.setTab(i === 0 ? 'achievements' : 'stats'));
+    // Abas lado a lado, com a mesma folga entre elas.
+    let tabX = 14;
+    [t('ach.tab.ach'), t('ach.tab.stats'), t('ach.tab.worlds')].forEach((label, i) => {
+      const tab = pixelText(this, tabX, 7, label, { size: 10 }).setInteractive({ useHandCursor: true });
+      tab.on('pointerdown', () => this.setTab(TABS[i]));
       this.tabs.push(tab);
+      tabX += tab.width + 22;
     });
     new PixelButton(this, GAME_WIDTH - 8, 12, t('common.backButton'), () => this.scene.start('Menu'), { anchor: [1, 0.5], padY: 2 });
 
@@ -83,13 +97,18 @@ export class AchievementsScene extends Phaser.Scene {
     kb?.on('keydown-PAGE_DOWN', () => this.turn(1));
     kb?.on('keydown-TAB', (e: KeyboardEvent) => {
       e.preventDefault();
-      this.setTab(this.tab === 'achievements' ? 'stats' : 'achievements');
+      this.cycleTab();
     });
     kb?.on('keydown-Q', () => this.setTab('achievements'));
     kb?.on('keydown-E', () => this.setTab('stats'));
+    kb?.on('keydown-R', () => this.setTab('worlds'));
     kb?.on('keydown-ESC', () => this.scene.start('Menu'));
-    kb?.on('keydown-ENTER', () => this.setTab(this.tab === 'achievements' ? 'stats' : 'achievements'));
+    kb?.on('keydown-ENTER', () => this.cycleTab());
     this.setTab('achievements', true);
+  }
+
+  private cycleTab(): void {
+    this.setTab(TABS[(TABS.indexOf(this.tab) + 1) % TABS.length]);
   }
 
   private get perPage(): number {
@@ -97,6 +116,7 @@ export class AchievementsScene extends Phaser.Scene {
   }
 
   private get total(): number {
+    if (this.tab === 'worlds') return this.perPage;
     return this.tab === 'achievements' ? ACHIEVEMENTS.length : STAT_LABELS.length;
   }
 
@@ -110,11 +130,18 @@ export class AchievementsScene extends Phaser.Scene {
     this.tab = tab;
     this.page = 0;
     this.index = 0;
-    this.tabs.forEach((t, i) => t.setColor(hex((i === 0) === (tab === 'achievements') ? COLORS.yellow : COLORS.gray)));
+    this.tabs.forEach((t, i) => t.setColor(hex(TABS[i] === tab ? COLORS.yellow : COLORS.gray)));
     this.build();
   }
 
   private turn(dir: number): void {
+    if (this.tab === 'worlds') {
+      // No gráfico de mundos as setas trocam a métrica.
+      this.metric = Phaser.Math.Wrap(this.metric + dir, 0, METRICS.length);
+      sfx.play('select');
+      this.build();
+      return;
+    }
     const next = Phaser.Math.Wrap(this.page + dir, 0, this.pages);
     if (next === this.page) return;
     this.page = next;
@@ -132,6 +159,11 @@ export class AchievementsScene extends Phaser.Scene {
     this.cards = [];
     this.pageText.setText(`${this.page + 1}/${this.pages}`);
     const save = saveManager.get();
+    if (this.tab === 'worlds') {
+      this.buildWorlds();
+      this.refresh();
+      return;
+    }
     if (this.tab === 'achievements') {
       const { done, total } = achievementProgress(save.achievements);
       this.content.add(pixelText(this, LEFT, 31, t('ach.unlocked', { done, total }), { size: 8, color: COLORS.lightGreen }));
@@ -176,7 +208,7 @@ export class AchievementsScene extends Phaser.Scene {
 
   /** Setas: andam pela grade; passando da borda esquerda/direita, troca de página. */
   private move(dx: number, dy: number): void {
-    if (this.tab === 'stats') {
+    if (this.tab !== 'achievements') {
       if (dx !== 0) this.turn(dx);
       return;
     }
@@ -196,6 +228,7 @@ export class AchievementsScene extends Phaser.Scene {
   }
 
   private refresh(): void {
+    if (this.tab === 'worlds') return;
     if (this.tab !== 'achievements') {
       this.descName.setText(t('ach.tab.stats'));
       this.descText.setText(tk('ach.statsHint'));
@@ -215,6 +248,74 @@ export class AchievementsScene extends Phaser.Scene {
     const unlocked = save.achievements.includes(a.id);
     this.descName.setText(unlocked ? achievementName(a.id, a.name) : t('ach.locked'));
     this.descText.setText(achievementDesc(a.id, a.description));
+  }
+
+  /** Valor de uma métrica num mundo (estrelas vêm das fases do mundo). */
+  private metricValue(metric: WorldMetric, world: number): number {
+    const save = saveManager.get();
+    if (metric === 'stars') {
+      const first = WORLDS[world - 1].firstLevel;
+      let n = 0;
+      for (let i = first; i < first + LEVELS_PER_WORLD; i++) n += countStars(save.stars.levels[i] ?? 0);
+      return n;
+    }
+    return worldStat(save.worldStats, world)[metric];
+  }
+
+  private formatMetric(metric: WorldMetric, value: number): string {
+    if (metric === 'time') return formatStat('playSeconds', value);
+    if (metric === 'clears') return String(Math.floor(value));
+    if (metric === 'stars') return `${value}/${LEVELS_PER_WORLD * 3}`;
+    return String(Math.floor(value));
+  }
+
+  /** Gráfico de barras: um mundo por linha, na métrica escolhida. */
+  private buildWorlds(): void {
+    const save = saveManager.get();
+    const metric = METRICS[this.metric];
+    const color = METRIC_COLORS[metric];
+    this.pageText.setText(`${this.metric + 1}/${METRICS.length}`);
+    this.content.add(pixelText(this, Math.round((GAME_WIDTH - Math.min(GAME_WIDTH - 24, 600)) / 2), 31, t(`ach.metric.${metric}`), { size: 8, color }));
+    const values = WORLDS.map((w) => this.metricValue(metric, w.id));
+    // Estrelas: barra em relação ao máximo possível (15), não ao melhor mundo.
+    const fractions = metric === 'stars' ? values.map((v) => v / (LEVELS_PER_WORLD * 3)) : barFractions(values);
+    // Largura toda da tela (até 600) nas telas largas; colunas medidas pelo maior nome/valor.
+    const w = Math.min(GAME_WIDTH - 24, 600);
+    const left = Math.round((GAME_WIDTH - w) / 2);
+    const rowH = Math.min(16, Math.floor((GAME_HEIGHT - 50 - (TOP + 4) - 2) / WORLDS.length));
+    const names = WORLDS.map((world) => (isLevelUnlocked(world.firstLevel, save.unlockedLevels) ? `${world.id} ${worldName(world.id, world.name)}` : `${world.id} ???`));
+    const texts = values.map((v) => this.formatMetric(metric, v));
+    const measure = (str: string): number => {
+      const probe = pixelText(this, 0, 0, str, { size: 8 });
+      const width = probe.width;
+      probe.destroy();
+      return width;
+    };
+    const labelW = Math.min(190, Math.max(...names.map(measure)) + 14);
+    const valueW = Math.max(...texts.map(measure)) + 14;
+    const barX = left + labelW;
+    const barW = w - labelW - valueW;
+    WORLDS.forEach((world, k) => {
+      const y = TOP + 4 + k * rowH;
+      const open = isLevelUnlocked(world.firstLevel, save.unlockedLevels);
+      this.content.add(this.add.rectangle(left, y, w, rowH - 2, k % 2 ? 0x29366f : 0x333c57, 0.6).setOrigin(0));
+      this.content.add(pixelText(this, left + 6, y + (rowH - 2) / 2, names[k], { size: 8, color: open ? COLORS.white : COLORS.gray }).setOrigin(0, 0.5));
+      this.content.add(this.add.rectangle(barX, y + (rowH - 2) / 2, barW, 6, COLORS.ink, 0.8).setOrigin(0, 0.5));
+      const fill = this.add.rectangle(barX, y + (rowH - 2) / 2, Math.max(fractions[k] > 0 ? 2 : 0, Math.round(barW * fractions[k])), 6, color).setOrigin(0, 0.5);
+      this.content.add(fill);
+      // As barras crescem ao abrir/trocar a métrica.
+      fill.scaleX = 0;
+      this.tweens.add({ targets: fill, scaleX: 1, duration: 320, delay: k * 25, ease: 'Quad.easeOut' });
+      this.content.add(pixelText(this, left + w - 6, y + (rowH - 2) / 2, texts[k], { size: 8, color: values[k] > 0 ? color : COLORS.gray }).setOrigin(1, 0.5));
+    });
+    const total = values.reduce((a, b) => a + b, 0);
+    const best = values.indexOf(Math.max(...values));
+    this.descName.setText(t(`ach.metric.${metric}`));
+    this.descText.setText(
+      total > 0
+        ? t('ach.worlds.summary', { total: this.formatMetric(metric, total).replace(`/${LEVELS_PER_WORLD * 3}`, `/${LEVELS_PER_WORLD * 3 * WORLDS.length}`), world: worldName(WORLDS[best].id, WORLDS[best].name) })
+        : tk('ach.worlds.hint'),
+    );
   }
 
   update(): void {

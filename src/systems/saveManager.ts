@@ -3,6 +3,7 @@ import { LEVELS, TOTAL_LEVELS } from '../levels';
 import type { AbilityId } from '../logic/abilities';
 import { type Achievement, type AchievementContext, findAchievement, newlyUnlocked } from '../logic/achievements';
 import { PETS, buy, deposit, equip, grantItem, isOwned, type ShopCategory } from '../logic/shop';
+import { type WorldStatKey, addWorldStat } from '../logic/worldStats';
 import { STAR_CLEAR, STAR_REWARDS, STAR_TIME, type StarReward, addStars, dueRewards } from '../logic/stars';
 import { type Mission, type MissionEvent, accept, applyEvent, claim } from '../logic/missions';
 import { type InfiniteEntry, addInfiniteEntry } from '../logic/powerups';
@@ -106,6 +107,12 @@ class SaveManager {
     this.data = { ...this.data, stats: addStat(this.data.stats, key, amount) };
     this.dirty = true;
     if (check) this.checkAchievements();
+  }
+
+  /** Soma uma estatística do mundo (gravada junto com as outras, no próximo `flush`). */
+  worldStat(world: number, key: WorldStatKey, amount = 1): void {
+    this.data = { ...this.data, worldStats: addWorldStat(this.data.worldStats, world, key, amount) };
+    this.dirty = true;
   }
 
   statMax(key: StatKey, value: number): void {

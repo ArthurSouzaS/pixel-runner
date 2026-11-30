@@ -1177,4 +1177,13 @@ export const en: Dictionary = {
   "map.stars": "{n}/{total}",
   "map.starsLine": "Stars: {n}/3",
   "level.perfect.line": "Perfect level: +1 life",
+  "ach.tab.worlds": "WORLDS",
+  "ach.metric.time": "Time played per world",
+  "ach.metric.deaths": "Deaths per world",
+  "ach.metric.coins": "Coins per world",
+  "ach.metric.clears": "Levels cleared per world",
+  "ach.metric.stars": "Stars per world",
+  "ach.worlds.summary": "Total: {total}  ·  Top: {world}",
+  "ach.worlds.hint": "Play levels to fill the chart  ·  < >: switch",
+  "map.target": "Target {time}",
 };

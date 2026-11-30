@@ -12,7 +12,7 @@ import { findSkin } from '../logic/shop';
 import { formatScore, formatTime } from '../logic/score';
 import { saveManager } from '../systems/saveManager';
 import { announceStarRewards } from '../systems/starRewards';
-import { STAR_BITS, countStars, totalStars } from '../logic/stars';
+import { STAR_BITS, STAR_TIME, countStars, totalStars } from '../logic/stars';
 import { pixelText } from '../ui/text';
 import { PixelButton } from '../ui/Button';
 import { abilityText, levelName, worldName } from '../i18n/data';
@@ -854,9 +854,12 @@ export class WorldMapScene extends Phaser.Scene {
     }
     const best = save.bestTimes[this.index];
     const extras = [best !== undefined ? t('map.best', { time: formatTime(best) }) : t('map.notCleared')];
-    if (best !== undefined) extras.unshift(t('map.starsLine', { n: countStars(save.stars.levels[this.index] ?? 0) }));
+    // Tempo-alvo da estrela de tempo, enquanto ela não foi ganha.
+    if (level.par > 0 && !((save.stars.levels[this.index] ?? 0) & STAR_TIME)) extras.push(t('map.target', { time: formatTime(level.par) }));
     if (level.ability) extras.push(t('map.orb', { name: abilityText(level.ability, 'name', ABILITIES[level.ability].name) }));
     if (level.boss) extras.push(t('map.boss'));
+    // As estrelas já aparecem sob a bolinha: são as primeiras a sair se a linha não couber.
+    if (best !== undefined) extras.push(t('map.starsLine', { n: countStars(save.stars.levels[this.index] ?? 0) }));
     // Na tela estreita (480) a linha de detalhes não pode passar por baixo dos botões:
     // aperta o separador e, se ainda não couber, tira primeiro o "ainda não concluída".
     const head = t('map.level', { n: level.id, name: levelName(level) });
@@ -864,7 +867,11 @@ export class WorldMapScene extends Phaser.Scene {
     const fits = (): boolean => this.info.getBounds().right <= room;
     this.info.setText(`${head}\n${extras.join('  ·  ')}`).setColor(hex(COLORS.white));
     if (!fits()) this.info.setText(`${head}\n${extras.join(' · ')}`);
-    if (!fits() && extras.length > 1) this.info.setText(`${head}\n${extras.slice(1).join(' · ')}`);
+    // Ainda não coube: tira itens do fim (orbe/chefe já aparecem no mapa) até caber.
+    while (!fits() && extras.length > 1) {
+      extras.pop();
+      this.info.setText(`${head}\n${extras.join(' · ')}`);
+    }
     this.hint.setLabel(t('map.playButton')).setVariant('primary');
   }
 

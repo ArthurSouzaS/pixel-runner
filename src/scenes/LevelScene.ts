@@ -8,6 +8,7 @@ import { COLORS } from '../gfx/palette';
 import { ensurePixSkin, ensurePlayer2Skin } from '../gfx/skins';
 import { PETS, findSkin, findTrail } from '../logic/shop';
 import { starsFor } from '../logic/stars';
+import type { WorldStatKey } from '../logic/worldStats';
 import { announceStarRewards } from '../systems/starRewards';
 import { TrailFx } from '../gfx/trails';
 import { Cosmetics, equippedCosmetics } from '../gfx/cosmetics';
@@ -460,9 +461,16 @@ export class LevelScene extends Phaser.Scene {
   }
 
   /** Soma o tempo de jogo acumulado nas estatísticas (evita mexer no save a cada quadro). */
+  /** Estatística do mundo desta fase (só nas fases da história). */
+  private worldStat(key: WorldStatKey, amount = 1): void {
+    if (this.custom || this.infinite || this.secret) return;
+    saveManager.worldStat(worldOfLevel(this.levelIndex).id, key, amount);
+  }
+
   private commitPlayTime(): void {
     if (this.playTime <= 0) return;
     saveManager.stat('playSeconds', this.playTime, false);
+    this.worldStat('time', this.playTime);
     this.playTime = 0;
   }
 
@@ -2042,6 +2050,7 @@ export class LevelScene extends Phaser.Scene {
     this.rumble(0.9, 300);
     this.deathsThisLevel++;
     saveManager.stat('deaths');
+    this.worldStat('deaths');
     saveManager.flush();
     if (fell) player.setVisible(false).setVelocity(0, 0);
     sfx.play('hurt');
@@ -2113,6 +2122,7 @@ export class LevelScene extends Phaser.Scene {
     if (this.deposited || this.custom || this.speedrun) return;
     this.deposited = true;
     saveManager.depositCoins(this.coinsCollected);
+    this.worldStat('coins', this.coinsCollected);
   }
 
   private gameOver(): void {
@@ -2356,6 +2366,7 @@ export class LevelScene extends Phaser.Scene {
     }
     saveManager.missionEvent({ type: 'levelClear', level: this.levelIndex, seconds: this.elapsed, deaths: this.deathsThisLevel });
     saveManager.stat('levelsCleared');
+    this.worldStat('clears');
     if (this.parsed.coins.length > 0 && this.coinsCollected >= this.parsed.coins.length) saveManager.stat('perfectLevels');
     if (this.deathsThisLevel === 0) saveManager.stat('flawlessLevels');
     if (this.elapsed <= this.level.par / 2) saveManager.stat('fastClears');

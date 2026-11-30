@@ -777,4 +777,13 @@ export const pt: Dictionary = {
   "map.stars": "{n}/{total}",
   "map.starsLine": "Estrelas: {n}/3",
   "level.perfect.line": "Fase perfeita: +1 vida",
+  "ach.tab.worlds": "MUNDOS",
+  "ach.metric.time": "Tempo jogado por mundo",
+  "ach.metric.deaths": "Mortes por mundo",
+  "ach.metric.coins": "Moedas por mundo",
+  "ach.metric.clears": "Fases concluídas por mundo",
+  "ach.metric.stars": "Estrelas por mundo",
+  "ach.worlds.summary": "Total: {total}  ·  Destaque: {world}",
+  "ach.worlds.hint": "Jogue as fases para encher o gráfico  ·  < >: trocar",
+  "map.target": "Alvo {time}",
 };
