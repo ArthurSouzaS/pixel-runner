@@ -8,6 +8,7 @@ import { COLORS } from '../gfx/palette';
 import { ensurePixSkin, ensurePlayer2Skin } from '../gfx/skins';
 import { PETS, findSkin, findTrail } from '../logic/shop';
 import { starsFor } from '../logic/stars';
+import { BossArmor, HARD, hardUnlocked } from '../logic/hardMode';
 import type { WorldStatKey } from '../logic/worldStats';
 import { announceStarRewards } from '../systems/starRewards';
 import { TrailFx } from '../gfx/trails';
@@ -184,6 +185,10 @@ export class LevelScene extends Phaser.Scene {
   private shield = false;
   private magnet = false;
   private enemyScale = 1;
+  /** Modo difícil nesta fase (ligado no mapa, só nas fases da história). */
+  private hard = false;
+  private armor = new BossArmor();
+  private armorCooldownUntil = 0;
 
   private players: Player[] = [];
   private respawnPoints: { x: number; y: number }[] = [];
@@ -324,11 +329,17 @@ export class LevelScene extends Phaser.Scene {
     this.magnet = fx.magnet;
     this.enemyScale = fx.enemyScale;
     this.mode = data.mode ?? 'single';
-    this.run = data.run ? { ...data.run, levelIndex: this.levelIndex } : createRun(this.levelIndex);
+    const save = saveManager.get();
+    this.hard = save.hard.on && hardUnlocked(save.bestTimes, TOTAL_LEVELS) && !this.custom && !this.infinite && !this.speedrun && this.mode !== 'race';
+    if (this.hard) this.enemyScale *= HARD.enemyScale;
+    this.armor = new BossArmor();
+    this.armorCooldownUntil = 0;
+    this.run = data.run ? { ...data.run, levelIndex: this.levelIndex } : createRun(this.levelIndex, this.hard ? HARD.startLives : undefined);
     if (this.mode === 'coop') {
       // Cooperativo: vidas separadas. Quem terminou a fase anterior sem vidas volta com uma.
       if (this.run.lives2 === undefined) this.run = data.run ? { ...this.run, lives2: this.run.lives } : createCoopRun(this.levelIndex);
       this.run = reviveOutPlayers(this.run).run;
+      if (this.hard && !data.run) this.run = { ...this.run, lives: HARD.startLives, lives2: HARD.startLives };
     }
     this.runAtStart = { ...this.run };
     this.players = [];
@@ -710,7 +721,8 @@ export class LevelScene extends Phaser.Scene {
       // Lugares dos escudos extras: dois no chão da arena e as plataformas dos orbes.
       this.shieldDrop = null;
       this.shieldPickup = null;
-      if (shieldDropsEnabled(worldOfLevel(this.levelIndex).id, !!this.secret)) {
+      // Modo difícil: sem escudo extra nas lutas.
+      if (!this.hard && shieldDropsEnabled(worldOfLevel(this.levelIndex).id, !!this.secret)) {
         const span = arena.maxX - arena.minX;
         this.shieldDropSpots = [
           { x: arena.minX + span * 0.22, y: arena.groundY - 10 },
@@ -1597,6 +1609,22 @@ export class LevelScene extends Phaser.Scene {
   }
 
   private hitBoss(boss: BossLike): void {
+    // Modo difícil: a cada três pisões, o primeiro só quebra a armadura.
+    if (this.hard && boss.isVulnerable && boss.hp > 0) {
+      if (this.time.now < this.armorCooldownUntil) return;
+      if (this.armor.up) {
+        this.armor.stomp();
+        this.armorCooldownUntil = this.time.now + 500;
+        this.fx.sparkle.explode(14, boss.x, boss.y - 8);
+        boss.setTintFill(0x94b0c2);
+        this.time.delayedCall(120, () => boss.active && boss.clearTint());
+        sfx.play('stomp');
+        this.rumble(0.25, 80);
+        this.floatingText(boss.x, boss.y - 30, t('hard.armor'), COLORS.gray, 900);
+        return;
+      }
+      this.armor.stomp();
+    }
     if (!boss.hit()) return;
     this.rumble(0.4, 120);
     // Golpe final: some com os tiros para ninguém morrer durante a explosão do chefe.
@@ -2093,6 +2121,7 @@ export class LevelScene extends Phaser.Scene {
       // Não depende do estado do chefe: o Capitão Vulto escondido num cano não conta como "ativo".
       if (this.boss?.active && this.gateClosed && !this.bossDefeated) {
         this.boss.reset();
+        this.armor.reset();
         this.clearBossShields();
         this.clearBossAssist();
         this.clearShieldDrop();
@@ -2239,6 +2268,10 @@ export class LevelScene extends Phaser.Scene {
       parSeconds: this.level.par,
     });
     const starGained = saveManager.recordStars(this.levelIndex, starMask);
+    if (this.hard && saveManager.hardCleared(this.levelIndex)) {
+      const toast = this.scene.get('Toast') as { notify?: (title: string, text: string, icon?: string) => void } | null;
+      toast?.notify?.(t('hard.complete.title'), t('hard.complete'), 'star');
+    }
     const stars: PanelStars = { mask: starMask, best: saveManager.get().stars.levels[this.levelIndex] ?? starMask, gained: starGained, par: this.level.par };
     announceStarRewards(this);
 
@@ -2500,7 +2533,7 @@ export class LevelScene extends Phaser.Scene {
     return this.players.map((p) => p.texture.key);
   }
 
-  getLevelInfo(): { number: number; name: string; subtitle: string; mode: GameMode; custom: boolean; label: string; powerup: PowerUpId | null } {
+  getLevelInfo(): { number: number; name: string; subtitle: string; mode: GameMode; custom: boolean; label: string; powerup: PowerUpId | null; hard: boolean } {
     const inf = this.infinite;
     const label = this.speedrun ? 'SPEEDRUN' : this.secret ? t('hud.secret') : this.custom ? t('hud.test') : inf ? (inf.daily ? t('daily.label') : t('infinite.label', { n: inf.room + 1 })) : t('hud.level', { n: this.level.id });
     return {
@@ -2512,6 +2545,7 @@ export class LevelScene extends Phaser.Scene {
       custom: this.custom !== null && !this.secret,
       label,
       powerup: inf?.powerup ?? null,
+      hard: this.hard,
     };
   }
 }

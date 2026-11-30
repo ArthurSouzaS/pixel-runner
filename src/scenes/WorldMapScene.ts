@@ -13,6 +13,7 @@ import { formatScore, formatTime } from '../logic/score';
 import { saveManager } from '../systems/saveManager';
 import { announceStarRewards } from '../systems/starRewards';
 import { STAR_BITS, STAR_TIME, countStars, totalStars } from '../logic/stars';
+import { hardUnlocked } from '../logic/hardMode';
 import { pixelText } from '../ui/text';
 import { PixelButton } from '../ui/Button';
 import { abilityText, levelName, worldName } from '../i18n/data';
@@ -95,6 +96,7 @@ export class WorldMapScene extends Phaser.Scene {
   private info!: Phaser.GameObjects.Text;
   private hint!: PixelButton;
   private backBtn!: PixelButton;
+  private hardBtn: PixelButton | null = null;
   private starting = false;
   private selRing!: Phaser.GameObjects.Arc;
   /** Arraste do mapa com o dedo ou o mouse (para ver os outros mundos sem escolher fase). */
@@ -147,10 +149,19 @@ export class WorldMapScene extends Phaser.Scene {
     fixed(pixelText(this, 8, 6, t('map.title'), { size: 8, color: COLORS.yellow }).setDepth(31));
     fixed(pixelText(this, GAME_WIDTH / 2, 6, t('menu.record', { score: formatScore(save.highScore) }), { size: 8, color: COLORS.cyan }).setOrigin(0.5, 0).setDepth(31));
     // Total de estrelas, ao lado das moedas.
-    fixed(this.add.image(GAME_WIDTH - 128, 10, 'star').setDepth(31));
-    fixed(pixelText(this, GAME_WIDTH - 121, 6, t('map.stars', { n: totalStars(save.stars), total: LEVELS.length * 3 }), { size: 8, color: COLORS.yellow }).setDepth(31));
-    fixed(this.add.image(GAME_WIDTH - 60, 10, 'coin', 0).setDepth(31));
-    fixed(pixelText(this, GAME_WIDTH - 52, 6, String(save.wallet), { size: 8, color: COLORS.yellow }).setDepth(31));
+    // Da direita para a esquerda: moedas, ícone, estrelas, ícone (larguras medidas, sem encostar).
+    const wallet = fixed(pixelText(this, GAME_WIDTH - 8, 6, String(save.wallet), { size: 8, color: COLORS.yellow }).setOrigin(1, 0).setDepth(31));
+    const coinX = wallet.x - wallet.width - 8;
+    fixed(this.add.image(coinX, 10, 'coin', 0).setDepth(31));
+    const starText = fixed(pixelText(this, coinX - 12, 6, t('map.stars', { n: totalStars(save.stars), total: LEVELS.length * 3 }), { size: 8, color: COLORS.yellow }).setOrigin(1, 0).setDepth(31));
+    fixed(this.add.image(starText.x - starText.width - 7, 10, 'star').setDepth(31));
+
+    // Modo difícil (depois de zerar): chave ao lado do título.
+    if (hardUnlocked(save.bestTimes, LEVELS.length)) {
+      const hardBtn = fixed(new PixelButton(this, 50, 10, '', () => this.toggleHard(), { size: 8, padX: 5, padY: 1, anchor: [0, 0.5], minWidth: 56 }).setDepth(31));
+      this.hardBtn = hardBtn;
+      this.paintHard();
+    } else this.hardBtn = null;
 
     // Painel inferior
     fixed(this.add.rectangle(0, GAME_HEIGHT - 48, GAME_WIDTH, 48, COLORS.ink, 0.85).setOrigin(0).setDepth(30).setInteractive());
@@ -175,6 +186,7 @@ export class WorldMapScene extends Phaser.Scene {
     kb?.on('keydown-W', () => this.switchWorld(1));
     kb?.on('keydown-DOWN', () => this.switchWorld(-1));
     kb?.on('keydown-S', () => this.switchWorld(-1));
+    kb?.on('keydown-H', () => this.toggleHard());
     kb?.on('keydown-ENTER', () => this.play());
     kb?.on('keydown-SPACE', () => this.play());
     kb?.on('keydown-ESC', () => this.back());
@@ -790,6 +802,11 @@ export class WorldMapScene extends Phaser.Scene {
     c.add(this.add.circle(0, 0, r, fill).setStrokeStyle(2, COLORS.ink));
     if (unlocked) c.add(pixelText(this, 0, 1, String(i + 1), { size: 8, color: COLORS.ink, strokeThickness: 0 }).setOrigin(0.5));
     else c.add(this.add.image(0, 0, 'lock'));
+    // Concluída no modo difícil: marquinha vermelha no canto.
+    if (save.hard.levels.includes(i)) {
+      c.add(this.add.circle(-r + 1, -r + 1, 3.5, COLORS.ink));
+      c.add(this.add.circle(-r + 1, -r + 1, 2.5, COLORS.red));
+    }
     // Três estrelinhas embaixo da bolinha (cheias as já ganhas).
     if (unlocked) {
       const mask = save.stars.levels[i] ?? 0;
@@ -873,6 +890,24 @@ export class WorldMapScene extends Phaser.Scene {
       this.info.setText(`${head}\n${extras.join(' · ')}`);
     }
     this.hint.setLabel(t('map.playButton')).setVariant('primary');
+  }
+
+  private toggleHard(): void {
+    if (!this.hardBtn) return;
+    const on = !saveManager.get().hard.on;
+    saveManager.setHard(on);
+    sfx.play(on ? 'confirm' : 'select');
+    if (on) {
+      this.cameras.main.shake(140, 0.004);
+      const toast = this.scene.get('Toast') as { notify?: (title: string, text: string, icon?: string) => void } | null;
+      toast?.notify?.(t('map.hard.on'), t('map.hard.toast'), 'heart');
+    }
+    this.paintHard();
+  }
+
+  private paintHard(): void {
+    const on = saveManager.get().hard.on;
+    this.hardBtn?.setLabel(on ? t('map.hard.on') : t('map.hard.off')).setVariant(on ? 'danger' : 'secondary');
   }
 
   private play(): void {

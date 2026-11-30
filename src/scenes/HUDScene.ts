@@ -90,6 +90,8 @@ export class HUDScene extends Phaser.Scene {
     this.createBossBar();
     if (race) this.createRaceBar();
     else if (info.mode === 'coop') pixelText(this, GAME_WIDTH / 2, 24, t('hud.coop'), { size: 8, color: COLORS.lightGreen }).setOrigin(0.5, 0).setAlpha(0.8);
+    // À esquerda, sob vidas e moedas (o canto direito é dos avisos de conquista).
+    if (info.hard) pixelText(this, 8, 24, t('hud.hard'), { size: 8, color: COLORS.red }).setAlpha(0.9);
     this.level.events.on('panel', this.showPanel, this);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.level.events.off('panel', this.showPanel, this));
     this.showLevelCard(info.custom ? t('hud.custom') : info.label, info.name, info.subtitle);

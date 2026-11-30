@@ -4,7 +4,8 @@ import type { AbilityId } from '../logic/abilities';
 import { type Achievement, type AchievementContext, findAchievement, newlyUnlocked } from '../logic/achievements';
 import { PETS, buy, deposit, equip, grantItem, isOwned, type ShopCategory } from '../logic/shop';
 import { type WorldStatKey, addWorldStat } from '../logic/worldStats';
-import { STAR_CLEAR, STAR_REWARDS, STAR_TIME, type StarReward, addStars, dueRewards } from '../logic/stars';
+import { addHardClear, hardComplete } from '../logic/hardMode';
+import { STAR_CLEAR, STAR_REWARDS, STAR_TIME, type StarReward, addStars, dueRewards, totalStars } from '../logic/stars';
 import { type Mission, type MissionEvent, accept, applyEvent, claim } from '../logic/missions';
 import { type InfiniteEntry, addInfiniteEntry } from '../logic/powerups';
 import { addAttempt, addDailyEntry, rollDaily, todayString } from '../logic/daily';
@@ -60,10 +61,34 @@ class SaveManager {
     if (data !== this.data) this.data = data;
   }
 
+  /** Liga/desliga o modo difícil (no mapa). */
+  setHard(on: boolean): void {
+    this.commit({ ...this.data, hard: { ...this.data.hard, on } });
+  }
+
+  /**
+   * Fase concluída no modo difícil. Devolve true quando isso completa todas as fases
+   * (marca o feito e dá a Coroa, já equipada).
+   */
+  hardCleared(levelIndex: number): boolean {
+    const hard = addHardClear(this.data.hard, levelIndex);
+    if (hard === this.data.hard) return false;
+    let data: SaveData = { ...this.data, hard };
+    if (!data.storySeen.includes('hard-first')) data = { ...data, storySeen: [...data.storySeen, 'hard-first'] };
+    const done = hardComplete(hard, TOTAL_LEVELS) && !data.storySeen.includes('hard-complete');
+    if (done) data = grantItem({ ...data, storySeen: [...data.storySeen, 'hard-complete'] }, 'hat', 'crown');
+    this.commit(data);
+    return done;
+  }
+
   /** Junta as estrelas da conclusão; devolve os bits novos. */
   recordStars(levelIndex: number, mask: number): number {
     const { state, gained } = addStars(this.data.stars, levelIndex, mask);
-    if (gained) this.commit({ ...this.data, stars: state });
+    if (!gained) return 0;
+    // Marcas para conquistas/troféu de estrelas.
+    const total = totalStars(state);
+    const marks = [total >= 75 ? 'stars-75' : '', total >= TOTAL_LEVELS * 3 ? 'stars-all' : ''].filter((m) => m && !this.data.storySeen.includes(m));
+    this.commit({ ...this.data, stars: state, storySeen: marks.length ? [...this.data.storySeen, ...marks] : this.data.storySeen });
     return gained;
   }
 

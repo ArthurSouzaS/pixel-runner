@@ -49,3 +49,25 @@ describe('estrelas', () => {
     expect(sanitizeStars({ levels: { 0: 7, 1: 9, 70: 3, x: 1, 2: -1 }, claimed: 99 }, 50)).toEqual({ levels: { 0: 7, 1: 1 }, claimed: STAR_REWARDS.length });
   });
 });
+
+describe('modo difícil', async () => {
+  const { BossArmor, addHardClear, emptyHard, hardComplete, hardUnlocked, sanitizeHard } = await import('../src/logic/hardMode');
+  it('libera depois da última fase', () => {
+    expect(hardUnlocked({ 48: 10 }, 50)).toBe(false);
+    expect(hardUnlocked({ 49: 10 }, 50)).toBe(true);
+  });
+  it('armadura: um pisão em cada três não fere (50% a mais)', () => {
+    const a = new BossArmor();
+    expect([a.stomp(), a.stomp(), a.stomp(), a.stomp()]).toEqual(['armor', 'hit', 'hit', 'armor']);
+    a.reset();
+    expect(a.up).toBe(true);
+  });
+  it('conta fases concluídas e valida o save', () => {
+    let h = addHardClear(emptyHard(), 3);
+    h = addHardClear(h, 1);
+    expect(addHardClear(h, 3)).toBe(h);
+    expect(h.levels).toEqual([1, 3]);
+    expect(hardComplete({ on: true, levels: [0, 1] }, 2)).toBe(true);
+    expect(sanitizeHard({ on: 'x', levels: [1, 1, -2, 99, 2] }, 50)).toEqual({ on: false, levels: [1, 2] });
+  });
+});

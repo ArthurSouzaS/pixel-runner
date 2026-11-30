@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { sfx } from '../audio/Sfx';
 import { COLORS } from '../gfx/palette';
 import { ensurePixSkin } from '../gfx/skins';
+import { createCosmeticTextures } from '../gfx/cosmetics';
 import { CENTER_X, GAME_HEIGHT, GAME_WIDTH } from '../gfx/textures';
 import { t } from '../i18n';
 import { findSkin } from '../logic/shop';
@@ -34,6 +35,7 @@ export class PixRoomScene extends Phaser.Scene {
     this.index = 0;
     const save = saveManager.get();
     this.earned = new Set(earnedTrophies({ stats: save.stats, unlockedLevels: save.unlockedLevels, abilities: save.abilities, storySeen: save.storySeen, achievements: save.achievements }));
+    createCosmeticTextures(this);
     this.drawRoom();
 
     // Prateleiras e troféus
