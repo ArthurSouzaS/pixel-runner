@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { sfx } from '../audio/Sfx';
 import { COLORS } from '../gfx/palette';
 import { ensurePixSkin } from '../gfx/skins';
+import { Cosmetics, equippedCosmetics } from '../gfx/cosmetics';
 import { createBackgroundTextures, createTileset, GAME_HEIGHT, GAME_WIDTH } from '../gfx/textures';
 import { t } from '../i18n';
 import { InputHub } from '../input/controls';
@@ -57,6 +58,7 @@ interface Interactable {
 /** Vila central: NPCs para conversar, a loja e os portais dos 3 mundos. */
 export class HubScene extends Phaser.Scene {
   private player!: Player;
+  private cosmetics: Cosmetics | null = null;
   private inputs!: InputHub;
   private layer!: Phaser.Tilemaps.TilemapLayer;
   private items: Interactable[] = [];
@@ -183,6 +185,7 @@ export class HubScene extends Phaser.Scene {
     const startX = (this.registry.get('hub-x') as number | undefined) ?? 10 * TILE_SIZE;
     this.player = new Player(this, startX, 13 * TILE_SIZE, ensurePixSkin(this, skin.id, skin.colors));
     this.physics.add.collider(this.player, this.layer);
+    this.cosmetics = new Cosmetics(this, equippedCosmetics(save), this.player, this.player.depth + 1);
     this.physics.world.gravity.y = 950;
     this.physics.world.setBounds(0, 0, W * TILE_SIZE, 17 * TILE_SIZE);
     const cam = this.cameras.main;
@@ -625,6 +628,8 @@ export class HubScene extends Phaser.Scene {
     const frozen = this.dialogue.open || this.leaving;
     this.player.frozen = frozen;
     this.player.update({ ...input, dashPressed: false, chargeHeld: false, jumpPressed: frozen ? false : input.jumpPressed }, dt);
+    const pb = this.player.body;
+    this.cosmetics?.update({ x: this.player.x, y: this.player.y, visible: this.player.visible, onFloor: this.player.onGround, vx: pb.velocity.x, vy: pb.velocity.y, dashing: false }, dt);
 
     // Interação mais próxima
     const p = this.player;

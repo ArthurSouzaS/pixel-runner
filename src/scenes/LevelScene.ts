@@ -7,8 +7,9 @@ import { drawPanel } from '../ui/Button';
 import { reportFps, resetFpsWatch } from '../systems/performance';
 import { COLORS } from '../gfx/palette';
 import { ensurePixSkin, ensurePlayer2Skin } from '../gfx/skins';
-import { findSkin, findTrail } from '../logic/shop';
+import { PETS, findSkin, findTrail } from '../logic/shop';
 import { TrailFx } from '../gfx/trails';
+import { Cosmetics, equippedCosmetics } from '../gfx/cosmetics';
 import { createBackgroundTextures, createMoverTexture, createTileset, GAME_HEIGHT, GAME_WIDTH } from '../gfx/textures';
 import { InputHub, type GameMode } from '../input/controls';
 import { GamepadSource, gamepads } from '../input/gamepad';
@@ -76,7 +77,7 @@ import { GhostPlayback, GhostRecorder } from '../logic/ghost';
 import { categoryFor, splitDelta } from '../logic/speedrun';
 import { ghostStore } from '../systems/ghostStore';
 import { t, tOr } from '../i18n';
-import { hintText, hintTouchText, levelName, levelSubtitle, skinName } from '../i18n/data';
+import { hintText, hintTouchText, levelName, levelSubtitle, shopItemName, skinName } from '../i18n/data';
 import { pixelText } from '../ui/text';
 
 export interface LevelSceneData {
@@ -263,6 +264,7 @@ export class LevelScene extends Phaser.Scene {
   private envEmitters: { emitter: Phaser.GameObjects.Particles.ParticleEmitter; rect: Phaser.Geom.Rectangle }[] = [];
   private frame = 0;
   private trail: TrailFx | null = null;
+  private cosmetics: Cosmetics | null = null;
   private bossHud = { hp: BOSS_MAX_HP, max: BOSS_MAX_HP, visible: false, name: '' };
 
   private bg!: {
@@ -343,6 +345,7 @@ export class LevelScene extends Phaser.Scene {
     this.envEmitters = [];
     this.frame = 0;
     this.trail = null;
+    this.cosmetics = null;
     this.bossHud = { hp: BOSS_MAX_HP, max: BOSS_MAX_HP, visible: false, name: '' };
     this.springs = [];
     this.abilityOrb = null;
@@ -545,6 +548,7 @@ export class LevelScene extends Phaser.Scene {
     };
     if (index === 0) {
       this.trail = new TrailFx(this, findTrail(saveManager.get().equippedTrail), player, 9);
+      this.cosmetics = new Cosmetics(this, equippedCosmetics(saveManager.get()), player, 9);
     }
     if (this.mode !== 'single') {
       const tag = pixelText(this, x, y - 16, `P${index + 1}`, { size: 8, color: index === 0 ? COLORS.lightGreen : COLORS.cyan }).setOrigin(0.5).setDepth(31);
@@ -1276,7 +1280,9 @@ export class LevelScene extends Phaser.Scene {
     if (this.trail) {
       const p = this.player;
       const b = p.body;
-      this.trail.update({ x: p.x, y: p.y, visible: p.visible, dead: p.dead, onFloor: p.onGround, vx: b.velocity.x, vy: b.velocity.y * p.gravityDir, dashing: p.isDashing });
+      const body = { x: p.x, y: p.y, visible: p.visible, dead: p.dead, onFloor: p.onGround, vx: b.velocity.x, vy: b.velocity.y * p.gravityDir, dashing: p.isDashing };
+      this.trail.update(body);
+      this.cosmetics?.update(body, dt);
     }
     this.updateMusicMood(dt);
     this.watchFps(delta);
@@ -2149,6 +2155,13 @@ export class LevelScene extends Phaser.Scene {
           saveManager.grantSkin(reward);
           const toast = this.scene.get('Toast') as { notify?: (title: string, text: string, icon?: string) => void } | null;
           toast?.notify?.(t('secret.newSkin.title'), t('secret.newSkin', { name: skinName(reward, findSkin(reward).name) }));
+        }
+        // Bichinho exclusivo do chefe secreto (ex.: Mini Orelha).
+        const pet = PETS.find((p) => p.boss === this.secret);
+        if (pet && !saveManager.get().ownedPets.includes(pet.id)) {
+          saveManager.grantItem('pet', pet.id);
+          const toast = this.scene.get('Toast') as { notify?: (title: string, text: string, icon?: string) => void } | null;
+          toast?.notify?.(t('secret.newPet.title'), t('secret.newPet', { name: shopItemName('pet', pet.id, pet.name) }));
         }
       }
       this.time.delayedCall(3000, () => this.fadeTo(() => this.scene.start(this.customReturn)));

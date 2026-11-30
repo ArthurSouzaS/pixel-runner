@@ -18,3 +18,6 @@ export const trailName = (id: string, fallback: string): string => tOr(`trail.${
 export const statLabel = (key: string, fallback: string): string => tOr(`stat.${key}`, fallback);
 export const toolLabel = (char: string, fallback: string): string => tOr(`tool.${char === '.' ? 'erase' : char === '#' ? 'ground' : char === '-' ? 'platform' : char === '^' ? 'spikes' : char}`, fallback);
 export const themeName = (key: string, fallback: string): string => tOr(`theme.${key}`, fallback);
+
+/** Nome traduzido de um item da loja (chapéu, efeito, bichinho...). */
+export const shopItemName = (category: string, id: string, fallback: string): string => tOr(`${category}.${id}`, fallback);

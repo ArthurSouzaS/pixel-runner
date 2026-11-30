@@ -13,6 +13,9 @@ import {
   isEquipped,
   isOwned,
   sanitizeShop,
+  PETS,
+  SHOP_CATEGORIES,
+  catalog,
 } from '../src/logic/shop';
 import { defaultSave, sanitizeSave } from '../src/logic/save';
 
@@ -87,7 +90,7 @@ describe('loja: save', () => {
 
   it('corrige dados inválidos da loja', () => {
     const shop = sanitizeShop({ wallet: -10, ownedSkins: ['gold', 'xyz', 4], equippedSkin: 'ruby', ownedTrails: 'fire', equippedTrail: 'fire' });
-    expect(shop).toEqual({ wallet: 0, ownedSkins: ['classic', 'gold'], equippedSkin: 'classic', ownedTrails: ['none'], equippedTrail: 'none' });
+    expect(shop).toMatchObject({ wallet: 0, ownedSkins: ['classic', 'gold'], equippedSkin: 'classic', ownedTrails: ['none'], equippedTrail: 'none' });
   });
 
   it('mantém compras válidas ao ler o save', () => {
@@ -109,5 +112,37 @@ describe('skins dos chefes secretos', () => {
       expect(slot.skin).toBe(id);
       expect(secretBossReady(slot)).toBe(true);
     }
+  });
+});
+
+describe('chapéus, efeitos e bichinhos', () => {
+  it('save antigo ganha os campos novos com "nenhum" equipado', () => {
+    const s = sanitizeShop({ wallet: 50, ownedSkins: ['classic'], equippedSkin: 'classic' });
+    expect(s.ownedHats).toEqual(['none']);
+    expect(s.equippedHat).toBe('none');
+    expect(s.equippedEffect).toBe('none');
+    expect(s.equippedPet).toBe('none');
+  });
+
+  it('compra e equipa um chapéu, rejeitando itens exclusivos', () => {
+    let s = deposit(defaultShopState(), 1000);
+    const r = buy(s, 'hat', 'wizard');
+    expect(r.ok).toBe(true);
+    s = equip(r.state, 'hat', 'wizard');
+    expect(s.equippedHat).toBe('wizard');
+    expect(buy(s, 'hat', 'crown').reason).toBe('exclusive');
+    expect(buy(s, 'pet', 'pup').reason).toBe('exclusive');
+  });
+
+  it('descarta ids desconhecidos e equipados que não foram comprados', () => {
+    const s = sanitizeShop({ ownedPets: ['none', 'cat', 'dragao'], equippedPet: 'bat', ownedEffects: ['hearts'], equippedEffect: 'hearts' });
+    expect(s.ownedPets).toEqual(['none', 'cat']);
+    expect(s.equippedPet).toBe('none');
+    expect(s.equippedEffect).toBe('hearts');
+  });
+
+  it('o Mini Orelha vem do chefe secreto Orelha', () => {
+    expect(PETS.find((p) => p.boss === 'orelha')?.id).toBe('pup');
+    for (const c of SHOP_CATEGORIES) expect(catalog(c)[0].price).toBe(0);
   });
 });

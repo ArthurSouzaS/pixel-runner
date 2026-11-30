@@ -226,7 +226,12 @@ class SaveManager {
   /** Marca uma cena de história como vista. */
   /** Dá uma skin de presente (chefes secretos) e já equipa. */
   grantSkin(id: string): void {
-    this.commit(grantItem(this.data, 'skin', id));
+    this.grantItem('skin', id);
+  }
+
+  /** Dá um item de presente (chefes secretos, estrelas, modo difícil) e já equipa. */
+  grantItem(category: ShopCategory, id: string): void {
+    this.commit(grantItem(this.data, category, id));
   }
 
   markStory(id: string): void {

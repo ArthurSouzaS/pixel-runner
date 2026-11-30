@@ -1,9 +1,13 @@
 /**
- * Loja: skins de cores do Pix e rastros de partícula, comprados com moedas.
+ * Loja: skins de cores do Pix, rastros de partícula, chapéus, efeitos de pulo e bichinhos,
+ * comprados com moedas (alguns só se ganham: missões, chefes secretos, estrelas, modo difícil).
  * Módulo puro (sem Phaser).
  */
 
-export type ShopCategory = 'skin' | 'trail';
+export type ShopCategory = 'skin' | 'trail' | 'hat' | 'effect' | 'pet';
+
+/** Ordem das abas da loja. */
+export const SHOP_CATEGORIES: readonly ShopCategory[] = ['skin', 'trail', 'hat', 'effect', 'pet'];
 
 export interface SkinItem {
   id: string;
@@ -27,6 +31,75 @@ export interface TrailItem {
   /** Partícula sobe (bolhas) ou cai (fogo/folhas). */
   gravity: number;
 }
+
+/** Chapéu/acessório desenhado por cima da cabeça do Pix (arte em `gfx/cosmetics`). */
+export interface HatItem {
+  id: string;
+  name: string;
+  price: number;
+  exclusive?: boolean;
+  boss?: string;
+  /** Ganho ao juntar este total de estrelas. */
+  stars?: number;
+  /** Ganho ao zerar o modo difícil. */
+  hard?: boolean;
+}
+
+/** Efeito ao pular: um punhado de partículas com o desenho e as cores do efeito. */
+export interface EffectItem {
+  id: string;
+  name: string;
+  price: number;
+  tints: number[];
+  /** Textura das partículas (desenhos em `gfx/cosmetics`). */
+  texture: string;
+}
+
+/** Bichinho que segue o Pix nas fases e na vila (arte em `gfx/cosmetics`). */
+export interface PetItem {
+  id: string;
+  name: string;
+  price: number;
+  exclusive?: boolean;
+  /** Ganho ao derrotar o chefe secreto deste portal. */
+  boss?: string;
+  /** Ganho ao juntar este total de estrelas. */
+  stars?: number;
+  /** Voa (segue no ar) em vez de andar no chão. */
+  flies?: boolean;
+}
+
+export const HATS: readonly HatItem[] = [
+  { id: 'none', name: 'Nenhum', price: 0 },
+  { id: 'cap', name: 'Boné', price: 120 },
+  { id: 'party', name: 'Festa', price: 150 },
+  { id: 'flower', name: 'Flor', price: 140 },
+  { id: 'headphones', name: 'Fones', price: 220 },
+  { id: 'wizard', name: 'Mago', price: 300 },
+  { id: 'viking', name: 'Viking', price: 280 },
+  { id: 'tophat', name: 'Cartola', price: 350 },
+  { id: 'crown', name: 'Coroa', price: 0, exclusive: true, hard: true },
+  { id: 'halo', name: 'Auréola', price: 0, exclusive: true, stars: 150 },
+];
+
+export const EFFECTS: readonly EffectItem[] = [
+  { id: 'none', name: 'Nenhum', price: 0, tints: [], texture: 'px' },
+  { id: 'hearts', name: 'Corações', price: 150, tints: [0xb13e53, 0xff9ecb], texture: 'fx-heart' },
+  { id: 'notes', name: 'Notas', price: 180, tints: [0x73eff7, 0xffcd75, 0xa7f070], texture: 'fx-note' },
+  { id: 'stars', name: 'Estrelas', price: 220, tints: [0xffcd75, 0xf4f4f4], texture: 'fx-star' },
+  { id: 'clouds', name: 'Nuvens', price: 200, tints: [0xf4f4f4, 0x94b0c2], texture: 'fx-cloud' },
+  { id: 'sparks', name: 'Faíscas', price: 260, tints: [0xef7d57, 0xffcd75, 0xb13e53], texture: 'px4' },
+];
+
+export const PETS: readonly PetItem[] = [
+  { id: 'none', name: 'Nenhum', price: 0 },
+  { id: 'chick', name: 'Pintinho', price: 200 },
+  { id: 'cat', name: 'Gatinho', price: 300 },
+  { id: 'bat', name: 'Morceguinho', price: 350, flies: true },
+  { id: 'robot', name: 'Robozinho', price: 450, flies: true },
+  { id: 'ghost', name: 'Fantasminha', price: 0, exclusive: true, stars: 60, flies: true },
+  { id: 'pup', name: 'Mini Orelha', price: 0, exclusive: true, boss: 'orelha' },
+];
 
 export const SKINS: readonly SkinItem[] = [
   { id: 'classic', name: 'Clássico', price: 0, colors: {} },
@@ -58,6 +131,9 @@ export const TRAILS: readonly TrailItem[] = [
 
 export const DEFAULT_SKIN = 'classic';
 export const DEFAULT_TRAIL = 'none';
+export const DEFAULT_HAT = 'none';
+export const DEFAULT_EFFECT = 'none';
+export const DEFAULT_PET = 'none';
 
 export interface ShopState {
   wallet: number;
@@ -65,17 +141,51 @@ export interface ShopState {
   equippedSkin: string;
   ownedTrails: string[];
   equippedTrail: string;
+  ownedHats: string[];
+  equippedHat: string;
+  ownedEffects: string[];
+  equippedEffect: string;
+  ownedPets: string[];
+  equippedPet: string;
 }
+
+type AnyItem = SkinItem | TrailItem | HatItem | EffectItem | PetItem;
 
 export function defaultShopState(): ShopState {
-  return { wallet: 0, ownedSkins: [DEFAULT_SKIN], equippedSkin: DEFAULT_SKIN, ownedTrails: [DEFAULT_TRAIL], equippedTrail: DEFAULT_TRAIL };
+  return {
+    wallet: 0,
+    ownedSkins: [DEFAULT_SKIN],
+    equippedSkin: DEFAULT_SKIN,
+    ownedTrails: [DEFAULT_TRAIL],
+    equippedTrail: DEFAULT_TRAIL,
+    ownedHats: [DEFAULT_HAT],
+    equippedHat: DEFAULT_HAT,
+    ownedEffects: [DEFAULT_EFFECT],
+    equippedEffect: DEFAULT_EFFECT,
+    ownedPets: [DEFAULT_PET],
+    equippedPet: DEFAULT_PET,
+  };
 }
 
-export function catalog(category: ShopCategory): readonly (SkinItem | TrailItem)[] {
-  return category === 'skin' ? SKINS : TRAILS;
+const CATALOGS: Record<ShopCategory, readonly AnyItem[]> = { skin: SKINS, trail: TRAILS, hat: HATS, effect: EFFECTS, pet: PETS };
+
+export function catalog(category: ShopCategory): readonly AnyItem[] {
+  return CATALOGS[category];
 }
 
-export function findItem(category: ShopCategory, id: string): SkinItem | TrailItem | undefined {
+export function findHat(id: string): HatItem {
+  return HATS.find((h) => h.id === id) ?? HATS[0];
+}
+
+export function findEffect(id: string): EffectItem {
+  return EFFECTS.find((e) => e.id === id) ?? EFFECTS[0];
+}
+
+export function findPet(id: string): PetItem {
+  return PETS.find((p) => p.id === id) ?? PETS[0];
+}
+
+export function findItem(category: ShopCategory, id: string): AnyItem | undefined {
   return catalog(category).find((item) => item.id === id);
 }
 
@@ -87,12 +197,22 @@ export function findTrail(id: string): TrailItem {
   return TRAILS.find((t) => t.id === id) ?? TRAILS[0];
 }
 
-function ownedKey(category: ShopCategory): 'ownedSkins' | 'ownedTrails' {
-  return category === 'skin' ? 'ownedSkins' : 'ownedTrails';
+type OwnedKey = 'ownedSkins' | 'ownedTrails' | 'ownedHats' | 'ownedEffects' | 'ownedPets';
+type EquippedKey = 'equippedSkin' | 'equippedTrail' | 'equippedHat' | 'equippedEffect' | 'equippedPet';
+const KEYS: Record<ShopCategory, [OwnedKey, EquippedKey, string]> = {
+  skin: ['ownedSkins', 'equippedSkin', DEFAULT_SKIN],
+  trail: ['ownedTrails', 'equippedTrail', DEFAULT_TRAIL],
+  hat: ['ownedHats', 'equippedHat', DEFAULT_HAT],
+  effect: ['ownedEffects', 'equippedEffect', DEFAULT_EFFECT],
+  pet: ['ownedPets', 'equippedPet', DEFAULT_PET],
+};
+
+function ownedKey(category: ShopCategory): OwnedKey {
+  return KEYS[category][0];
 }
 
-function equippedKey(category: ShopCategory): 'equippedSkin' | 'equippedTrail' {
-  return category === 'skin' ? 'equippedSkin' : 'equippedTrail';
+function equippedKey(category: ShopCategory): EquippedKey {
+  return KEYS[category][1];
 }
 
 export function isOwned(state: ShopState, category: ShopCategory, id: string): boolean {
@@ -146,9 +266,13 @@ export function sanitizeShop(raw: Partial<Record<keyof ShopState, unknown>>): Sh
     const ids = Array.isArray(value) ? value.filter((v): v is string => typeof v === 'string' && !!findItem(category, v)) : [];
     return [...new Set([fallback, ...ids])];
   };
-  const ownedSkins = list(raw.ownedSkins, 'skin', DEFAULT_SKIN);
-  const ownedTrails = list(raw.ownedTrails, 'trail', DEFAULT_TRAIL);
-  const equippedSkin = typeof raw.equippedSkin === 'string' && ownedSkins.includes(raw.equippedSkin) ? raw.equippedSkin : base.equippedSkin;
-  const equippedTrail = typeof raw.equippedTrail === 'string' && ownedTrails.includes(raw.equippedTrail) ? raw.equippedTrail : base.equippedTrail;
-  return { wallet, ownedSkins, equippedSkin, ownedTrails, equippedTrail };
+  const out = { ...base, wallet } as ShopState;
+  for (const category of SHOP_CATEGORIES) {
+    const [owned, equipped, fallback] = KEYS[category];
+    const ids = list(raw[owned], category, fallback);
+    out[owned] = ids;
+    const e = raw[equipped];
+    out[equipped] = typeof e === 'string' && ids.includes(e) ? e : fallback;
+  }
+  return out;
 }
