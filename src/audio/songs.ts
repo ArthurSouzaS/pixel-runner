@@ -371,6 +371,31 @@ const bossVulto = compose({
 });
 
 /** Trilhas novas, por chave do sequenciador. */
+/** Mundo 9 — Vale Assombrado: valsa sombria em mi menor, com órgão de fundo. */
+const world9 = compose({
+  tempo: 112,
+  chords: ['Em', 'Em', 'C', 'B', 'Em', 'Am', 'B', 'B', 'C', 'D', 'Bm', 'Em', 'Am', 'B', 'Em', 'B'],
+  melody: `
+    E5 . G5 . B5 - A5 G5 | F#5 - G5 . E5 - - . | C6 . B5 . A5 . G5 . | F#5 - D#5 - B4 - - .
+    E5 . G5 . B5 . E6 . | C6 - B5 A5 E5 - A5 . | B5 . A5 . F#5 . D#5 . | B4 - - - D#5 - F#5 -
+    E5 . G5 . C6 - B5 A5 | F#5 . A5 . D6 - C6 A5 | B5 . F#5 . D5 - F#5 . | E5 - - - G5 - B5 -
+    C6 . A5 . E5 . A5 C6 | B5 . F#5 . D#5 . F#5 B5 | E6 - B5 - G5 - E5 . | D#5 - F#5 - B5 - - .`,
+  style: { bass: 'R . 5 . R . 5 .', bassOctave: 2, arp: '0 1 2 1 0 1 2 1', arpOctave: 4, pad: true, padOctave: 3, kick: 'x . . . x . . .', snare: '. . . . x . . .', hat: '. . x . . . x .' },
+  leadWave: 'triangle',
+  leadVolume: 0.22,
+});
+
+/** Barão Espectral (fase 45): rápida e assustadora, em mi menor. */
+const boss9 = compose({
+  tempo: 168,
+  chords: ['Em', 'C', 'Am', 'B', 'Em', 'C', 'D', 'B'],
+  melody: `
+    E5 G5 B5 E6 . B5 G5 E5 | C6 . B5 A5 G5 . E5 G5 | A5 C6 E6 . C6 A5 E5 C5 | B4 - D#5 - F#5 - B5 A5
+    G5 . B5 . E6 . D6 B5 | C6 . G5 . E5 . G5 C6 | D6 . A5 . F#5 . A5 D6 | D#6 - B5 - F#5 - D#5 -`,
+  style: { ...BOSS_STYLE, arp: '0 2 1 3 0 2 1 3', arpOctave: 4, pad: true, padOctave: 3 },
+  bassWave: 'sawtooth',
+});
+
 // --- Telas fora das fases (antes eram laços de 2 compassos) ---------------------------
 
 /** Menu: tema principal, aventureiro e alegre. */
@@ -459,6 +484,13 @@ export const WORLD_SONGS: Record<string, Song> = {
   world7,
   boss7,
   world8,
+  world9,
+  boss9,
+  graveyard: world9,
+  manor: world9,
+  marsh: world9,
+  catacomb: world9,
+  belfry: world9,
   boss8,
   dunes: world8,
   oasis: world8,
@@ -488,5 +520,5 @@ export const WORLD_SONGS: Record<string, Song> = {
 
 /** Música de uma fase oficial (uma por mundo). */
 export function worldSongKey(world: number): string {
-  return `world${Math.min(8, Math.max(1, world))}`;
+  return `world${Math.min(9, Math.max(1, world))}`;
 }

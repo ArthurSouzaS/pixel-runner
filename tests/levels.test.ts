@@ -38,10 +38,10 @@ describe('parseLevel', () => {
 });
 
 describe('fases do jogo', () => {
-  it('possui 40 fases (8 mundos) com ids sequenciais', () => {
-    expect(TOTAL_LEVELS).toBe(40);
-    expect(LEVELS.map((l) => l.id)).toEqual(Array.from({ length: 40 }, (_, i) => i + 1));
-    expect(LEVELS.map((l) => l.world)).toEqual(Array.from({ length: 40 }, (_, i) => Math.floor(i / 5) + 1));
+  it('possui 45 fases (9 mundos) com ids sequenciais', () => {
+    expect(TOTAL_LEVELS).toBe(45);
+    expect(LEVELS.map((l) => l.id)).toEqual(Array.from({ length: 45 }, (_, i) => i + 1));
+    expect(LEVELS.map((l) => l.world)).toEqual(Array.from({ length: 45 }, (_, i) => Math.floor(i / 5) + 1));
   });
 
   it.each(LEVELS.map((l) => [l.name, l] as const))('%s é válida', (_name, data) => {
@@ -72,8 +72,25 @@ describe('fases do jogo', () => {
   it('em todos os mundos menos o 4, só a última fase tem chefe e portão (o Mundo 4 termina com a fuga da lava)', () => {
     const bosses = LEVELS.map((l) => parseLevel(l.map).boss !== null);
     expect(bosses).toEqual(LEVELS.map((_, i) => i % 5 === 4 && i !== 19));
-    expect(LEVELS.filter((l) => l.boss).map((l) => l.boss)).toEqual(['core', 'storm', 'eclipse', 'colossus', 'tree', 'titan', 'scarab']);
-    for (const i of [4, 9, 14, 24, 29, 34, 39]) expect(parseLevel(LEVELS[i].map).gate.length).toBeGreaterThan(0);
+    expect(LEVELS.filter((l) => l.boss).map((l) => l.boss)).toEqual(['core', 'storm', 'eclipse', 'colossus', 'tree', 'titan', 'scarab', 'baron']);
+    for (const i of [4, 9, 14, 24, 29, 34, 39, 44]) expect(parseLevel(LEVELS[i].map).gate.length).toBeGreaterThan(0);
+  });
+
+  it('o Mundo 9 apresenta os blocos que trocam e os fantasminhas', () => {
+    const w9 = LEVELS.filter((l) => l.world === 9);
+    expect(w9.map((l) => l.theme.key)).toEqual(['graveyard', 'manor', 'marsh', 'catacomb', 'belfry']);
+    // Blocos que trocam em todas, das duas cores; fantasminhas em todas; escuridão na quarta.
+    for (const l of w9) {
+      expect(l.switchBlocks?.some((b) => b.phase === 0), l.name).toBe(true);
+      expect(l.switchBlocks?.some((b) => b.phase === 1), l.name).toBe(true);
+      expect(parseLevel(l.map).enemies.some((e) => e.kind === 'wisp'), l.name).toBe(true);
+      const parsed = parseLevel(l.map);
+      // Os blocos que trocam não ficam em cima de blocos fixos do mapa (senão nunca "somem").
+      for (const b of l.switchBlocks ?? []) for (let x = b.x; x < b.x + b.width; x++) for (let y = b.y; y < b.y + (b.height ?? 1); y++) expect(parsed.tiles[y][x], `${l.name} ${x},${y}`).toBeLessThan(0);
+    }
+    expect(w9[2].water?.length).toBeGreaterThan(1);
+    expect(w9[3].darkness).toBeGreaterThan(60);
+    expect(w9[4].bossAssist?.spots.length).toBe(3);
   });
 
   it('o Mundo 8 apresenta as mecânicas do deserto', () => {
@@ -148,7 +165,7 @@ describe('fases do jogo', () => {
 
   it('usa vários tipos de inimigo ao longo do jogo', () => {
     const kinds = new Set(LEVELS.flatMap((l) => parseLevel(l.map).enemies.map((e) => e.kind)));
-    expect([...kinds].sort()).toEqual(['armored', 'bat', 'drone', 'ember', 'fish', 'hopper', 'plant', 'turret', 'walker']);
+    expect([...kinds].sort()).toEqual(['armored', 'bat', 'drone', 'ember', 'fish', 'hopper', 'plant', 'turret', 'walker', 'wisp']);
   });
 
   it('o Mundo 4 apresenta as mecânicas vulcânicas', () => {

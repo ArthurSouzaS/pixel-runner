@@ -5,7 +5,7 @@
 
 export type NpcId = 'elder' | 'lumi' | 'captain' | 'astro';
 /** `vulto`: o Capitão Vulto, que só fala ao fim da luta no planeta secreto. */
-export type Speaker = NpcId | 'pix' | 'vulto';
+export type Speaker = NpcId | 'pix' | 'vulto' | 'baron';
 
 /** Cores do retrato do Capitão Vulto (feito a partir do desenho do Pix). */
 export const VULTO_PORTRAIT_COLORS: Record<string, string> = { l: 'T', t: 'T', T: 'd', o: 'p', G: 'd' };
@@ -32,7 +32,7 @@ export const NPCS: Record<NpcId, NpcInfo> = {
   astro: { id: 'astro', nameKey: 'npc.astro', texture: 'npc-astro' },
 };
 
-export type CutsceneId = 'intro' | 'world1' | 'world2' | 'world3' | 'world4' | 'abyss' | 'world5' | 'forest' | 'world6' | 'fortress' | 'world7' | 'desert' | 'world8';
+export type CutsceneId = 'intro' | 'world1' | 'world2' | 'world3' | 'world4' | 'abyss' | 'world5' | 'forest' | 'world6' | 'fortress' | 'world7' | 'desert' | 'world8' | 'haunted' | 'world9';
 
 export interface Cutscene {
   id: CutsceneId;
@@ -211,6 +211,32 @@ export const CUTSCENES: Record<CutsceneId, Cutscene> = {
       line('astro', 'story.world8.5'),
     ],
   },
+  // Depois do Mundo 8: o Portal do Vazio pulsou e uma névoa cobriu o vale ao norte.
+  haunted: {
+    id: 'haunted',
+    backdrop: 40,
+    cast: ['pix', 'astro', 'captain', 'lumi', 'elder'],
+    lines: [
+      line('astro', 'story.haunted.1'),
+      line('captain', 'story.haunted.2'),
+      line('lumi', 'story.haunted.3'),
+      line('pix', 'story.haunted.4'),
+      line('elder', 'story.haunted.5'),
+    ],
+  },
+  // Fim do Mundo 9: o Barão Espectral entrega a chave do Portal do Vazio.
+  world9: {
+    id: 'world9',
+    backdrop: 44,
+    cast: ['pix', 'elder', 'astro', 'captain', 'lumi'],
+    lines: [
+      line('elder', 'story.world9.1'),
+      line('astro', 'story.world9.2'),
+      line('captain', 'story.world9.3'),
+      line('pix', 'story.world9.4'),
+      line('lumi', 'story.world9.5'),
+    ],
+  },
 };
 
 // (mais cenas abaixo: abertura e final do Mundo 5)
@@ -224,6 +250,7 @@ export function cutsceneAfterLevel(levelIndex: number): CutsceneId | null {
   if (levelIndex === 29) return 'world6';
   if (levelIndex === 34) return 'world7';
   if (levelIndex === 39) return 'world8';
+  if (levelIndex === 44) return 'world9';
   return null;
 }
 
@@ -231,9 +258,9 @@ export function cutsceneAfterLevel(levelIndex: number): CutsceneId | null {
  * Fala de um NPC na vila conforme o progresso (fases liberadas).
  * Cada NPC tem falas por etapa: antes do Mundo 2, antes do Mundo 3 e depois.
  */
-export function hubChatter(npc: NpcId, unlockedLevels: number, finished: boolean, volcanoDone = false, abyssDone = false, forestDone = false, fortressDone = false, desertDone = false): DialogueLine[] {
+export function hubChatter(npc: NpcId, unlockedLevels: number, finished: boolean, volcanoDone = false, abyssDone = false, forestDone = false, fortressDone = false, desertDone = false, hauntedDone = false): DialogueLine[] {
   // Estágio 4: depois do Mundo 4 os NPCs dão pistas do planeta secreto. Estágio 5: depois do Mundo 5.
-  const stage = desertDone ? 8 : fortressDone ? 7 : forestDone ? 6 : abyssDone ? 5 : volcanoDone ? 4 : finished ? 3 : unlockedLevels > 10 ? 2 : unlockedLevels > 5 ? 1 : 0;
+  const stage = hauntedDone ? 9 : desertDone ? 8 : fortressDone ? 7 : forestDone ? 6 : abyssDone ? 5 : volcanoDone ? 4 : finished ? 3 : unlockedLevels > 10 ? 2 : unlockedLevels > 5 ? 1 : 0;
   return [line(npc, `story.hub.${npc}.${stage}`)];
 }
 

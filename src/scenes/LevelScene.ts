@@ -57,10 +57,13 @@ import { chaseWallX, tideSurfaceY } from '../logic/volcano';
 import { worldSongKey } from '../audio/songs';
 import { Conveyor, Geyser } from '../objects/volcanoHazards';
 import { CrystalPlatform, Stalactite } from '../objects/crystalHazards';
+import { SwitchBlocks } from '../objects/hauntedHazards';
+import { switchState } from '../logic/haunted';
 import { ColossusBoss } from '../objects/ColossusBoss';
 import { AncientTreeBoss } from '../objects/AncientTreeBoss';
 import { TitanBoss } from '../objects/TitanBoss';
 import { ScarabBoss } from '../objects/ScarabBoss';
+import { BaronBoss } from '../objects/BaronBoss';
 import { Crusher } from '../objects/fortressHazards';
 import { sandstormAt } from '../logic/desert';
 import { generateDaily, generateRoom } from '../logic/procgen';
@@ -203,6 +206,9 @@ export class LevelScene extends Phaser.Scene {
   private chase: { wall: Phaser.GameObjects.Container; startX: number; since: number; x: number } | null = null;
   // Mundo 5: Abismo de Cristal
   private crystals: CrystalPlatform[] = [];
+  /** Blocos que trocam a cada pulo (Mundo 9) e quantos pulos já foram dados. */
+  private switchBlocks: SwitchBlocks[] = [];
+  private switchJumps = 0;
   private stalactites: Stalactite[] = [];
   private darkness: Phaser.GameObjects.Image | null = null;
   // Mundo 7: Fortaleza Mecânica
@@ -350,6 +356,8 @@ export class LevelScene extends Phaser.Scene {
     this.tideY = Number.POSITIVE_INFINITY;
     this.chase = null;
     this.crystals = [];
+    this.switchBlocks = [];
+    this.switchJumps = 0;
     this.stalactites = [];
     this.darkness = null;
     this.crushers = [];
@@ -511,6 +519,11 @@ export class LevelScene extends Phaser.Scene {
     player.onJump = (double) => {
       this.fx.dust.explode(double ? 10 : 5, player.x, player.body.bottom);
       saveManager.stat(double ? 'doubleJumps' : 'jumps');
+      // Blocos do Mundo 9: cada pulo (fora da água) troca quais estão sólidos.
+      if (this.switchBlocks.length > 0 && !player.env.inWater) {
+        this.switchJumps++;
+        sfx.play('clank');
+      }
     };
     player.onDash = () => {
       this.fx.dust.explode(8, player.x, player.y);
@@ -686,6 +699,8 @@ export class LevelScene extends Phaser.Scene {
         this.boss = new EclipseBoss(this, c.x, c.y, { minX: (gateX + 1) * TILE_SIZE, maxX: (p.width - 1) * TILE_SIZE, groundY: (p.height - 2) * TILE_SIZE, ceilY: TILE_SIZE }, eclipseHooks);
       } else if (this.level.boss === 'scarab') {
         this.boss = new ScarabBoss(this, c.x, c.y, arena, hooks);
+      } else if (this.level.boss === 'baron') {
+        this.boss = new BaronBoss(this, c.x, c.y, arena, hooks);
       } else if (this.level.boss === 'titan') {
         this.boss = new TitanBoss(this, c.x, c.y, arena, { ...hooks, beam: (y: number, warnMs: number, onMs: number) => this.bossBeam(y, warnMs, onMs, arena.minX, arena.maxX) });
       } else if (this.level.boss === 'tree') {
@@ -805,6 +820,7 @@ export class LevelScene extends Phaser.Scene {
   private createCrystalWorld(): void {
     (this.level.crystals ?? []).forEach((c, i) => this.crystals.push(new CrystalPlatform(this, c, i)));
     (this.level.blooms ?? []).forEach((c, i) => this.crystals.push(new CrystalPlatform(this, c, i, 'bloom-platform')));
+    (this.level.switchBlocks ?? []).forEach((d) => this.switchBlocks.push(new SwitchBlocks(this, d)));
     // Areia movediça: faixa animada por cima (o Pix some dentro dela ao afundar).
     for (const q of this.level.quicksand ?? []) {
       const rect = new Phaser.Geom.Rectangle(q.x * TILE_SIZE, q.y * TILE_SIZE, q.w * TILE_SIZE, q.h * TILE_SIZE);
@@ -892,6 +908,11 @@ export class LevelScene extends Phaser.Scene {
 
   private updateCrystalWorld(dt: number): void {
     for (const c of this.crystals) c.update(this.clockMs);
+    if (this.switchBlocks.length > 0) {
+      const state = switchState(this.switchJumps);
+      const bodies = this.alivePlayers().map((p) => new Phaser.Geom.Rectangle(p.body.x, p.body.y, p.body.width, p.body.height));
+      for (const s of this.switchBlocks) s.update(state, (r) => bodies.some((b) => Phaser.Geom.Rectangle.Overlaps(r, b)));
+    }
     for (const s of this.sandStrips) s.tilePositionX += dt * 0.006;
     if (this.level.sandstorm && this.stormFx) {
       const st = sandstormAt(this.level.sandstorm, this.clockMs);
@@ -1125,8 +1146,10 @@ export class LevelScene extends Phaser.Scene {
   private createColliders(): void {
     const solidEnemies = this.enemies.filter((e) => e.solid);
     this.physics.add.collider(solidEnemies, this.layer);
+    for (const s of this.switchBlocks) this.physics.add.collider(solidEnemies, s.sprite);
     this.physics.add.collider(this.bullets, this.layer, (bullet) => this.popBullet(bullet as Phaser.Physics.Arcade.Image));
-    if (this.boss) this.physics.add.collider(this.boss, this.layer);
+    // O Barão Espectral flutua: atravessa o cenário (senão pousava nas plataformas da arena).
+    if (this.boss && this.level.boss !== 'baron') this.physics.add.collider(this.boss, this.layer);
 
     if (this.ghost) {
       this.physics.add.collider(this.ghost, this.layer);
@@ -1136,6 +1159,7 @@ export class LevelScene extends Phaser.Scene {
       this.physics.add.collider(player, this.layer);
       for (const c of this.conveyors) this.physics.add.collider(player, c.sprite);
       for (const c of this.crystals) this.physics.add.collider(player, c.sprite);
+      for (const s of this.switchBlocks) this.physics.add.collider(player, s.sprite);
       this.physics.add.collider(player, this.movers);
       this.physics.add.collider(player, this.fallers, (_p, f) => {
         const faller = f as FallingPlatform;
@@ -2029,6 +2053,8 @@ export class LevelScene extends Phaser.Scene {
       this.chase.wall.setX(this.chase.x);
     }
     sfx.duckMusic(false);
+    // Os blocos que trocam voltam ao começo (como estavam ao chegar no checkpoint).
+    if (this.alivePlayers().length === 0) this.switchJumps = 0;
     player.setVisible(true);
     player.revive();
     player.respawn(point.x, point.y);
@@ -2338,6 +2364,7 @@ export class LevelScene extends Phaser.Scene {
     if (this.level.boss === 'tree') return 'boss6';
     if (this.level.boss === 'titan') return 'boss7';
     if (this.level.boss === 'scarab') return 'boss8';
+    if (this.level.boss === 'baron') return 'boss9';
     if (this.level.boss === 'orelha') return 'bossOrelha';
     if (this.level.boss === 'vulto') return 'bossVulto';
     if (this.secret) return 'bossSecret';

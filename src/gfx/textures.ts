@@ -50,6 +50,14 @@ import {
   CACTUS_ART,
   BOULDER_ART,
   SCARAB_FRAMES,
+  SWITCH_BLUE_ART,
+  SWITCH_ORANGE_ART,
+  SWITCH_BLUE_OFF_ART,
+  SWITCH_ORANGE_OFF_ART,
+  WISP_FRAMES,
+  GHOSTFIRE_ART,
+  BARON_FRAMES,
+  BOSS_ICON_BARON,
   BOSS_ICON_SCARAB,
   SAW_ART,
   CRUSHER_ART,
@@ -137,6 +145,14 @@ export function createSpriteTextures(scene: Phaser.Scene): void {
   createSheet(scene, 'boulder', [BOULDER_ART]);
   createSheet(scene, 'scarab', SCARAB_FRAMES, 2);
   createSheet(scene, 'boss-icon-scarab', [BOSS_ICON_SCARAB]);
+  createSheet(scene, 'switch-blue', [SWITCH_BLUE_ART]);
+  createSheet(scene, 'switch-orange', [SWITCH_ORANGE_ART]);
+  createSheet(scene, 'switch-blue-off', [SWITCH_BLUE_OFF_ART]);
+  createSheet(scene, 'switch-orange-off', [SWITCH_ORANGE_OFF_ART]);
+  createSheet(scene, 'wisp', WISP_FRAMES);
+  createSheet(scene, 'ghostfire', [GHOSTFIRE_ART]);
+  createSheet(scene, 'baron', BARON_FRAMES, 2);
+  createSheet(scene, 'boss-icon-baron', [BOSS_ICON_BARON]);
   createSheet(scene, 'saw', [SAW_ART]);
   createSheet(scene, 'crusher', [CRUSHER_ART]);
   createSheet(scene, 'missile', [MISSILE_ART]);
@@ -452,6 +468,32 @@ const TILE_COLORS: Record<ThemeKey, TileColors> = {
     fill: PALETTE.p, fillDark: PALETTE.k, fillLight: '#7b3f7b',
     block: PALETTE.o, blockLight: PALETTE.y, blockDark: PALETTE.r,
   },
+  // Mundo 9: Vale Assombrado
+  graveyard: {
+    top: '#4a6b4f', topLight: '#6f8f6a', topDark: PALETTE.T,
+    fill: PALETTE.d, fillDark: PALETTE.k, fillLight: PALETTE.G,
+    block: PALETTE.G, blockLight: PALETTE.g, blockDark: PALETTE.d,
+  },
+  manor: {
+    top: PALETTE.p, topLight: '#7b3f7b', topDark: PALETTE.k,
+    fill: PALETTE.U, fillDark: PALETTE.k, fillLight: PALETTE.u,
+    block: PALETTE.u, blockLight: '#c99a5a', blockDark: PALETTE.U,
+  },
+  marsh: {
+    top: PALETTE.T, topLight: PALETTE.t, topDark: PALETTE.n,
+    fill: PALETTE.n, fillDark: PALETTE.k, fillLight: PALETTE.T,
+    block: PALETTE.G, blockLight: PALETTE.g, blockDark: PALETTE.n,
+  },
+  catacomb: {
+    top: PALETTE.g, topLight: PALETTE.w, topDark: PALETTE.G,
+    fill: PALETTE.d, fillDark: PALETTE.k, fillLight: PALETTE.G,
+    block: '#c2c3c7', blockLight: PALETTE.w, blockDark: PALETTE.G,
+  },
+  belfry: {
+    top: PALETTE.G, topLight: PALETTE.g, topDark: PALETTE.d,
+    fill: PALETTE.n, fillDark: PALETTE.k, fillLight: PALETTE.p,
+    block: PALETTE.p, blockLight: '#7b3f7b', blockDark: PALETTE.k,
+  },
 };
 
 function px(ctx: CanvasRenderingContext2D, color: string, x: number, y: number, w = 1, h = 1): void {
@@ -643,6 +685,11 @@ const STYLE_BY_THEME: Record<ThemeKey, [SilhouetteStyle, SilhouetteStyle]> = {
   pyramid: ['peaks', 'peaks'],
   tomb: ['blocks', 'stalactites'],
   sanctum: ['peaks', 'towers'],
+  graveyard: ['round', 'towers'],
+  manor: ['towers', 'towers'],
+  marsh: ['round', 'round'],
+  catacomb: ['blocks', 'stalactites'],
+  belfry: ['peaks', 'towers'],
 };
 
 function drawSilhouette(

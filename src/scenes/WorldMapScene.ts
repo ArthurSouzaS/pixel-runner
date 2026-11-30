@@ -62,13 +62,19 @@ const NODES: { x: number; y: number }[] = [
   { x: 1202, y: 178 },
   { x: 1226, y: 142 },
   { x: 1218, y: 96 },
+  // Mundo 9: Vale Assombrado (ilha sombria com a mansão)
+  { x: 1308, y: 180 },
+  { x: 1332, y: 146 },
+  { x: 1362, y: 178 },
+  { x: 1386, y: 142 },
+  { x: 1378, y: 96 },
 ];
 
 /** Largura total do mapa (a câmera rola para mostrar o Mundo 4). */
 /** Ilha misteriosa "em breve" depois do último mundo (espaço para as próximas atualizações). */
-const MYSTERY = { x: 1344, y: 140 };
+const MYSTERY = { x: 1504, y: 140 };
 
-const MAP_W = 1420;
+const MAP_W = 1580;
 /** Planeta anelado: esconde a fase secreta (só abre clicando ou tocando nele). */
 const PLANET = { x: 372, y: 82 };
 
@@ -202,6 +208,7 @@ export class WorldMapScene extends Phaser.Scene {
       [868, 140, 64, 70, 5, 0x5e3a28],
       [1028, 140, 64, 70, 3, 0x1a1c2c],
       [1188, 140, 64, 70, 2, 0x8b5a3c],
+      [1348, 140, 64, 70, 4, 0x1a1c2c],
     ];
     for (const [cx, cy, rx, ry, seed] of islands) {
       this.blob(g, cx, cy + 4, rx + 14, ry + 12, 0x73eff7, seed, 0.18);
@@ -389,6 +396,41 @@ export class WorldMapScene extends Phaser.Scene {
       const grain = this.add.rectangle(1140 + i * 18, 150 + (i % 3) * 14, 2, 1, 0xffcd75);
       this.tweens.add({ targets: grain, x: grain.x + 24, alpha: 0, duration: 1600 + i * 200, repeat: -1, delay: i * 250 });
     }
+  }
+
+  private drawHauntedIsland(g: Phaser.GameObjects.Graphics): void {
+    this.blob(g, 1348, 140, 64, 70, 0x1a1c2c, 4);
+    this.blob(g, 1348, 140, 58, 64, 0x333c57, 4);
+    this.blob(g, 1344, 150, 46, 48, 0x257179, 5);
+    // Lua cheia atrás da mansão
+    g.fillStyle(0xf4f4f4, 0.9).fillCircle(1392, 66, 9);
+    g.fillStyle(0x94b0c2, 0.6).fillCircle(1395, 64, 2).fillCircle(1389, 69, 1.5);
+    // Mansão com torre do relógio e janelas acesas
+    g.fillStyle(0x1a1c2c).fillRect(1300, 90, 40, 30).fillTriangle(1298, 91, 1320, 72, 1342, 91);
+    g.fillStyle(0x5d275d).fillRect(1302, 92, 36, 27);
+    g.fillStyle(0x1a1c2c).fillRect(1326, 64, 12, 30).fillTriangle(1324, 65, 1332, 54, 1340, 65);
+    g.fillStyle(0x333c57).fillRect(1328, 66, 8, 26);
+    g.fillStyle(0xf4f4f4).fillCircle(1332, 72, 3);
+    g.fillStyle(0x1a1c2c).fillRect(1332, 70, 1, 3).fillRect(1332, 72, 2, 1);
+    g.fillStyle(0xffcd75);
+    for (const [x, y] of [[1306, 98], [1316, 98], [1306, 108], [1316, 108]] as const) g.fillRect(x, y, 4, 5);
+    g.fillStyle(0x1a1c2c).fillRect(1309, 112, 6, 7);
+    // Árvores secas
+    for (const [x, y] of [[1290, 164], [1394, 176], [1372, 120]] as const) {
+      g.fillStyle(0x1a1c2c).fillRect(x - 1, y - 16, 3, 16).fillRect(x - 6, y - 14, 6, 2).fillRect(x + 2, y - 11, 6, 2).fillRect(x - 6, y - 16, 2, 3).fillRect(x + 6, y - 13, 2, 3);
+    }
+    // Lápides
+    for (const [x, y] of [[1350, 120], [1360, 124], [1300, 140], [1318, 200]] as const) {
+      g.fillStyle(0x1a1c2c).fillRoundedRect(x - 4, y - 8, 9, 9, { tl: 4, tr: 4, bl: 0, br: 0 });
+      g.fillStyle(0x94b0c2).fillRoundedRect(x - 3, y - 7, 7, 8, { tl: 3, tr: 3, bl: 0, br: 0 });
+    }
+    // Névoa passando e fantasminha
+    for (let i = 0; i < 4; i++) {
+      const fog = this.add.ellipse(1310 + i * 22, 150 + (i % 2) * 30, 34, 8, 0xc2c3c7, 0.18);
+      this.tweens.add({ targets: fog, x: fog.x + 20, alpha: 0.05, duration: 2400 + i * 300, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+    }
+    const ghost = this.add.image(1372, 160, 'wisp', 0).setAlpha(0.8);
+    this.tweens.add({ targets: ghost, x: 1392, y: 154, alpha: 0.4, duration: 1800, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
   }
 
   /** Ilha ainda desconhecida, coberta de névoa, com "?" e "Em breve": o próximo mundo chega numa atualização. */
@@ -597,6 +639,8 @@ export class WorldMapScene extends Phaser.Scene {
     this.drawFortressIsland(g);
     pixelText(this, 1028, 214, worldName(7, WORLDS[6].name), { size: 8, color: COLORS.white }).setOrigin(0.5);
     this.drawDesertIsland(g);
+    this.drawHauntedIsland(g);
+    pixelText(this, 1348, 214, worldName(9, WORLDS[8].name), { size: 8, color: COLORS.white }).setOrigin(0.5);
     pixelText(this, 1188, 214, worldName(8, WORLDS[7].name), { size: 8, color: COLORS.white }).setOrigin(0.5);
     this.drawMysteryIsland(MYSTERY.x, MYSTERY.y);
   }

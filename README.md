@@ -49,9 +49,13 @@ Você controla **Pix**, um pequeno robô corredor de capacete verde e cachecol l
 Todo o visual e o som são gerados por código, sem arquivos de imagem ou áudio externos:
 
 - **Sprites** desenhados como pixel art em texto (`src/gfx/sprites.ts`) e convertidos em texturas na inicialização.
-- **Tiles e cenários** com parallax gerados proceduralmente para cada um dos 20 temas.
+- **Tiles e cenários** com parallax gerados proceduralmente para cada um dos 45 temas.
 - **Efeitos sonoros e trilha sonora** sintetizados em tempo real com a **Web Audio API**: uma trilha própria para cada mundo (com baixo, melodia, arpejos, acordes e bateria), uma para cada chefe, além de vila, mapa e créditos. As músicas ficam em `src/audio/songs.ts`, numa notação simples de notas, e o arranjo dinâmico (que muda conforme o que acontece no jogo) em `src/audio/arranger.ts`.
 - **Ícone do jogo** feito a partir da arte do Pix em `art/pix-icon-source.png`; os tamanhos (aba do navegador, PWA, Android e iPhone) são gerados por `scripts/generate-icons.py`.
+
+## Atualização: Vale Assombrado
+
+- 👻 **Mundo 9 — Vale Assombrado**: 5 fases novas (41 a 45) com **blocos que trocam a cada pulo** (cada pulo inverte quais ficam sólidos: os azuis da lua ou os laranjas da chama), **fantasminhas** que atravessam paredes, um cemitério enevoado, uma mansão, um pântano, catacumbas escuras e o chefe **Barão Espectral**, que flutua no alto da torre do relógio, lança chamas fantasmas, some e reaparece em cima de você e mergulha até o chão (é aí que dá para pisar nele). No fim ele entrega a chave do Portal do Vazio.
 
 ## Atualização: Areias Douradas
 

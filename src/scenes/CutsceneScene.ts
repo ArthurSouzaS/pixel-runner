@@ -44,6 +44,8 @@ export class CutsceneScene extends Phaser.Scene {
         sprite = this.add.sprite(x, groundY, key, 0).play(`${key}-idle`);
       } else if (speaker === 'vulto') {
         sprite = this.add.sprite(x, groundY, 'vulto', 0).setFlipX(true);
+      } else if (speaker === 'baron') {
+        sprite = this.add.sprite(x, groundY, 'baron', 0).setScale(0.5);
       } else {
         sprite = this.add.sprite(x, groundY, NPCS[speaker].texture, 0).play(`npc-${speaker}-idle`).setFlipX(true);
       }

@@ -19,7 +19,7 @@ export const TileIndex = {
 /** Índices de tiles sólidos (usados para colisão). */
 export const SOLID_TILES: readonly number[] = [TileIndex.Top, TileIndex.Fill, TileIndex.Block, TileIndex.Platform, TileIndex.Ice, TileIndex.Breakable];
 
-export type EnemyKind = 'walker' | 'hopper' | 'bat' | 'turret' | 'fish' | 'armored' | 'drone' | 'ember' | 'plant';
+export type EnemyKind = 'walker' | 'hopper' | 'bat' | 'turret' | 'fish' | 'armored' | 'drone' | 'ember' | 'plant' | 'wisp';
 
 export interface GridPoint {
   x: number;
@@ -66,6 +66,7 @@ const ENEMY_CHARS: Record<string, EnemyKind> = {
   d: 'drone',
   e: 'ember',
   c: 'plant',
+  g: 'wisp',
 };
 
 const isGround = (ch: string | undefined): boolean => ch === '#';

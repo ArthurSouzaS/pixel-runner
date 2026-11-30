@@ -50,9 +50,14 @@ export type ThemeKey =
   | 'oasis'
   | 'pyramid'
   | 'tomb'
-  | 'sanctum';
+  | 'sanctum'
+  | 'graveyard'
+  | 'manor'
+  | 'marsh'
+  | 'catacomb'
+  | 'belfry';
 
-export type BossKind = 'core' | 'storm' | 'eclipse' | 'colossus' | 'tree' | 'titan' | 'scarab' | 'orelha' | 'vulto';
+export type BossKind = 'core' | 'storm' | 'eclipse' | 'colossus' | 'tree' | 'titan' | 'scarab' | 'baron' | 'orelha' | 'vulto';
 
 export interface LevelTheme {
   key: ThemeKey;
@@ -199,6 +204,8 @@ export interface LevelData {
   quicksand?: TileRect[];
   /** Tempestade de areia que vem de tempos em tempos e empurra todo mundo (Mundo 8). */
   sandstorm?: SandstormData;
+  /** Blocos que trocam a cada pulo (Mundo 9): uns ficam sólidos e os outros vazados. */
+  switchBlocks?: SwitchBlockData[];
 }
 
 /** Tempestade de areia: a cada `period` ms sopra por `on` ms com força `strength` (px/s; negativa = para a esquerda), avisando antes. */
@@ -227,6 +234,18 @@ export interface CrusherData {
  * ciclo (`period` ms) e some na segunda, piscando antes de sumir. `offset` desloca o ciclo
  * (use metade do período para alternar duas fileiras).
  */
+/**
+ * Faixa de blocos que troca a cada pulo do jogador. Os de fase 0 (roxos) começam sólidos;
+ * os de fase 1 (verdes) começam vazados. Cada pulo inverte todos.
+ */
+export interface SwitchBlockData {
+  x: number;
+  y: number;
+  width: number;
+  height?: number;
+  phase: 0 | 1;
+}
+
 export interface CrystalData {
   x: number;
   y: number;

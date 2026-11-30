@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { wispOffset } from '../logic/haunted';
 import type { EnemyKind } from '../logic/levelParser';
 import { sfx } from '../audio/Sfx';
 import type { Player } from './Player';
@@ -377,6 +378,45 @@ export class Plant extends Enemy {
   }
 }
 
+/**
+ * Fantasminha (Mundo 9): flutua de um lado para o outro atravessando paredes e balança
+ * para cima e para baixo. Fica meio transparente; pode ser pisado ou atingido pelo dash.
+ */
+export class Wisp extends Enemy {
+  readonly kind = 'wisp';
+  override readonly solid = false;
+  private t = 0;
+  private readonly phase: number;
+  private readonly homeX: number;
+  private readonly homeY: number;
+
+  constructor(scene: Phaser.Scene, x: number, y: number) {
+    super(scene, x, y, 'wisp');
+    this.homeX = x;
+    this.homeY = y;
+    // Fantasminhas vizinhos não andam juntos.
+    this.phase = ((x * 7 + y * 13) % 628) / 100;
+    this.body.setAllowGravity(false);
+    this.body.setSize(10, 10).setOffset(1, 1);
+    this.setAlpha(0.85);
+    this.anims.play('wisp-float');
+  }
+
+  think(_ctx: EnemyContext, delta: number): void {
+    if (this.dead) return;
+    this.t += delta;
+    this.setAlpha(0.7 + Math.sin(this.t / 260) * 0.15);
+  }
+
+  override physicsStep(h: number): void {
+    if (this.dead) return;
+    const o = wispOffset(this.t + h * 1000, this.phase);
+    // Velocidade até a próxima posição da trajetória (não teleporta em telas rápidas).
+    this.body.setVelocity((this.homeX + o.dx - this.x) / Math.max(h, 0.001), (this.homeY + o.dy - this.y) / Math.max(h, 0.001));
+    this.setFlipX(o.facing > 0);
+  }
+}
+
 export function createEnemy(scene: Phaser.Scene, kind: EnemyKind, x: number, y: number): Enemy {
   switch (kind) {
     case 'walker':
@@ -397,5 +437,7 @@ export function createEnemy(scene: Phaser.Scene, kind: EnemyKind, x: number, y: 
       return new Ember(scene, x, y);
     case 'plant':
       return new Plant(scene, x, y);
+    case 'wisp':
+      return new Wisp(scene, x, y);
   }
 }

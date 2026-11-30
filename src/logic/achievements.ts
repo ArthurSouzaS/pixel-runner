@@ -46,6 +46,8 @@ export const ACHIEVEMENTS: readonly Achievement[] = [
   { id: 'boss-titan', name: 'Desmontador', description: 'Derrote o Titã de Aço.', check: (c) => !!c.storySeen?.includes('world7') },
   { id: 'world-8', name: 'Pés na areia', description: 'Chegue à última fase do Mundo 8.', check: (c) => c.unlockedLevels >= 40 },
   { id: 'boss-scarab', name: 'Caçador de tesouros', description: 'Derrote o Escaravelho Dourado.', check: (c) => !!c.storySeen?.includes('world8') },
+  { id: 'world-9', name: 'Noite de arrepios', description: 'Chegue à última fase do Mundo 9.', check: (c) => c.unlockedLevels >= 45 },
+  { id: 'boss-baron', name: 'Caça-fantasmas', description: 'Derrote o Barão Espectral.', check: (c) => !!c.storySeen?.includes('world9') },
   { id: 'secret-planet', name: 'Sinal misterioso', description: 'Encontre o planeta secreto.', check: (c) => !!c.storySeen?.includes('secret-planet') },
   { id: 'boss-orelha', name: 'Melhor amigo', description: 'Derrote Orelha, o Guardião.', check: (c) => !!c.storySeen?.includes('secret-cleared:orelha') },
   { id: 'boss-vulto', name: 'Segredo de família', description: 'Derrote o Capitão Vulto.', check: (c) => !!c.storySeen?.includes('secret-cleared:vulto') },

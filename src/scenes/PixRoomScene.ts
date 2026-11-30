@@ -10,10 +10,10 @@ import { saveManager } from '../systems/saveManager';
 import { pixelText } from '../ui/text';
 import { PixelButton } from '../ui/Button';
 
-const SLOT_W = 32;
-const SHELF_X = CENTER_X + 138;
+const SLOT_W = 30;
+const SHELF_X = CENTER_X + 132;
 const SHELF_Y = [64, 106, 148];
-const PER_SHELF = 8;
+const PER_SHELF = 10;
 
 /**
  * Quarto do Pix (na casa dele, na vila): cama, escrivaninha, janela e uma prateleira de
@@ -103,12 +103,12 @@ export class PixRoomScene extends Phaser.Scene {
     g.fillStyle(0x38b764).fillRect(bx + 26, 172, 78, 26);
     g.fillStyle(0xa7f070).fillRect(bx + 26, 172, 78, 4);
     g.fillStyle(0xef7d57).fillRect(bx + 26, 186, 78, 3);
-    // Pôster do jogo
-    g.fillStyle(0x1a1c2c).fillRect(CENTER_X + 418, 34, 50, 40);
-    g.fillStyle(0x41a6f6).fillRect(CENTER_X + 420, 36, 46, 36);
-    g.fillStyle(0x38b764).fillRect(CENTER_X + 436, 48, 14, 14);
-    g.fillStyle(0x73eff7).fillRect(CENTER_X + 438, 52, 10, 3);
-    g.fillStyle(0xef7d57).fillRect(CENTER_X + 432, 58, 22, 2);
+    // Pôster do jogo (menor, no canto, para caber a prateleira de 10)
+    g.fillStyle(0x1a1c2c).fillRect(CENTER_X + 444, 112, 30, 26);
+    g.fillStyle(0x41a6f6).fillRect(CENTER_X + 445, 113, 28, 24);
+    g.fillStyle(0x38b764).fillRect(CENTER_X + 454, 120, 10, 10);
+    g.fillStyle(0x73eff7).fillRect(CENTER_X + 456, 123, 6, 2);
+    g.fillStyle(0xef7d57).fillRect(CENTER_X + 451, 132, 16, 2);
     // Escrivaninha com abajur
     const dx = CENTER_X + 392;
     g.fillStyle(0x5e3a28).fillRect(dx, 180, 76, 6).fillRect(dx + 4, 186, 6, 30).fillRect(dx + 66, 186, 6, 30);
@@ -216,7 +216,7 @@ const AQUA: CupColors = { light: 0xf4f4f4, mid: 0x73eff7, dark: 0x3b5dc9 };
 function trophyStyle(id: string): CupColors & { emblem: Emblem } {
   const world = /^world(\d)$/.exec(id);
   if (world) {
-    const colors = [0x38b764, 0x73eff7, 0xd9a0ff, 0xef7d57, 0xc4cfdb, 0xa7f070, 0x94b0c2, 0xef7d57];
+    const colors = [0x38b764, 0x73eff7, 0xd9a0ff, 0xef7d57, 0xc4cfdb, 0xa7f070, 0x94b0c2, 0xef7d57, 0x9aa7ff];
     return { ...GOLD, emblem: { number: Number(world[1]), color: colors[Number(world[1]) - 1] ?? 0xf4f4f4 } };
   }
   switch (id) {
@@ -227,6 +227,7 @@ function trophyStyle(id: string): CupColors & { emblem: Emblem } {
     case 'tree':
     case 'titan':
     case 'scarab':
+    case 'baron':
       return { ...SILVER, emblem: { texture: `boss-icon-${id}` } };
     case 'orelha':
       return { ...CRYSTAL, emblem: { texture: 'bone' } };
