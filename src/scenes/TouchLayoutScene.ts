@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { screenPoint } from '../gfx/renderScale';
 import { sfx } from '../audio/Sfx';
 import { COLORS, hex } from '../gfx/palette';
-import { GAME_WIDTH } from '../gfx/textures';
+import { GAME_HEIGHT, GAME_WIDTH } from '../gfx/textures';
 import { t } from '../i18n';
 import {
   TOUCH_SCALE_STEP,
@@ -16,7 +16,7 @@ import {
   visibleTouchIds,
 } from '../logic/touchLayout';
 import { usingTouch } from '../input/touchState';
-import { anchorX, unanchorX } from '../logic/viewport';
+import { anchorX, anchorY, unanchorX, unanchorY } from '../logic/viewport';
 import { saveManager } from '../systems/saveManager';
 import { drawTouchButton } from '../ui/TouchControls';
 import { pixelText } from '../ui/text';
@@ -81,10 +81,10 @@ export class TouchLayoutScene extends Phaser.Scene {
     // Arrastar com o dedo ou o mouse.
     this.input.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
       const p = screenPoint(pointer);
-      const hit = [...this.ids].reverse().find((id) => Phaser.Math.Distance.Between(p.x, p.y, this.sx(id), this.layout[id].y) <= touchRadius(id, this.layout) * 1.2);
+      const hit = [...this.ids].reverse().find((id) => Phaser.Math.Distance.Between(p.x, p.y, this.sx(id), this.sy(id)) <= touchRadius(id, this.layout) * 1.2);
       if (!hit) return;
       this.selected = hit;
-      this.drag = { id: hit, dx: this.sx(hit) - p.x, dy: this.layout[hit].y - p.y };
+      this.drag = { id: hit, dx: this.sx(hit) - p.x, dy: this.sy(hit) - p.y };
       sfx.play('select');
       this.refresh();
     });
@@ -96,7 +96,7 @@ export class TouchLayoutScene extends Phaser.Scene {
     this.input.on('pointerup', () => (this.drag = null));
 
     const kb = this.input.keyboard;
-    const nudge = (dx: number, dy: number) => () => this.move(this.selected, this.sx(this.selected) + dx, this.layout[this.selected].y + dy);
+    const nudge = (dx: number, dy: number) => () => this.move(this.selected, this.sx(this.selected) + dx, this.sy(this.selected) + dy);
     kb?.on('keydown-LEFT', nudge(-4, 0));
     kb?.on('keydown-RIGHT', nudge(4, 0));
     kb?.on('keydown-UP', nudge(0, -4));
@@ -117,8 +117,7 @@ export class TouchLayoutScene extends Phaser.Scene {
 
   private redraw(id: TouchButtonId): void {
     this.gfx.get(id)?.destroy();
-    const b = this.layout[id];
-    const c = drawTouchButton(this, id, this.sx(id), b.y, touchRadius(id, this.layout)).setDepth(4).setAlpha(0.9);
+    const c = drawTouchButton(this, id, this.sx(id), this.sy(id), touchRadius(id, this.layout)).setDepth(4).setAlpha(0.9);
     this.gfx.set(id, c);
   }
 
@@ -127,10 +126,15 @@ export class TouchLayoutScene extends Phaser.Scene {
     return anchorX(this.layout[id].x, GAME_WIDTH);
   }
 
-  /** `x` em coordenadas da tela. */
+  /** Os botões da metade de baixo ficam presos à borda de baixo (tablets têm tela mais alta). */
+  private sy(id: TouchButtonId): number {
+    return anchorY(this.layout[id].y, GAME_HEIGHT);
+  }
+
+  /** `x` e `y` em coordenadas da tela. */
   private move(id: TouchButtonId, x: number, y: number): void {
-    this.layout = moveTouchButton(this.layout, id, unanchorX(x, GAME_WIDTH), y);
-    this.gfx.get(id)?.setPosition(this.sx(id), this.layout[id].y);
+    this.layout = moveTouchButton(this.layout, id, unanchorX(x, GAME_WIDTH), unanchorY(y, GAME_HEIGHT));
+    this.gfx.get(id)?.setPosition(this.sx(id), this.sy(id));
     this.refresh();
   }
 

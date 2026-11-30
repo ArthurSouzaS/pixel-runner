@@ -1,4 +1,4 @@
-import { BASE_HEIGHT, BASE_WIDTH, gameWidthFor } from '../logic/viewport';
+import { BASE_HEIGHT, BASE_WIDTH, gameSizeFor } from '../logic/viewport';
 import { isTouchDevice } from '../input/touchState';
 import Phaser from 'phaser';
 import type { LevelTheme, ThemeKey } from '../levels/types';
@@ -96,10 +96,22 @@ import {
 } from './sprites';
 
 /** Largura do jogo: 480 no PC; no celular cresce até preencher a tela (ver logic/viewport). */
-export const GAME_WIDTH = typeof window === 'undefined' ? BASE_WIDTH : gameWidthFor(window.innerWidth, window.innerHeight, isTouchDevice());
-export const GAME_HEIGHT = BASE_HEIGHT;
+const INITIAL_SIZE = typeof window === 'undefined' ? { width: BASE_WIDTH, height: BASE_HEIGHT } : gameSizeFor(window.innerWidth, window.innerHeight, isTouchDevice());
+/**
+ * Tamanho da tela do jogo em pixels lógicos. Muda quando a tela do celular muda de formato
+ * (girar, barra do navegador aparecer/sumir): as cenas usam sempre o valor atual.
+ */
+export let GAME_WIDTH = INITIAL_SIZE.width;
+export let GAME_HEIGHT = INITIAL_SIZE.height;
 /** Deslocamento para centralizar telas desenhadas para 480 de largura quando o jogo é mais largo. */
-export const CENTER_X = (GAME_WIDTH - BASE_WIDTH) / 2;
+export let CENTER_X = (GAME_WIDTH - BASE_WIDTH) / 2;
+
+/** Atualiza o tamanho lógico da tela (chamado pelo ajuste de tela em main.ts). */
+export function setGameSize(width: number, height: number): void {
+  GAME_WIDTH = width;
+  GAME_HEIGHT = height;
+  CENTER_X = (width - BASE_WIDTH) / 2;
+}
 /** Gravidade padrão do mundo (px/s²); cada fase pode multiplicar. */
 export const BASE_GRAVITY = 950;
 

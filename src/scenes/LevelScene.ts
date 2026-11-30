@@ -407,7 +407,8 @@ export class LevelScene extends Phaser.Scene {
     const canFlip = this.parsed.flippers.length > 0 || this.level.boss === 'eclipse';
     this.physics.world.setBounds(0, -64, worldW, worldH + 64, true, true, !canFlip, false);
     const cam = this.cameras.main;
-    cam.setBounds(0, 0, worldW, worldH);
+    // Tela mais alta que a fase (tablets): a fase fica alinhada embaixo e o céu ocupa o resto.
+    cam.setBounds(0, Math.min(0, worldH - GAME_HEIGHT), worldW, Math.max(worldH, GAME_HEIGHT));
     this.focus = this.add.zone(this.player.x, this.player.y, 1, 1);
     if (this.mode === 'single') {
       cam.startFollow(this.player, true, 0.15, 0.12);

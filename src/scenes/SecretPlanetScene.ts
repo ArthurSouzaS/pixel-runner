@@ -94,7 +94,8 @@ export class SecretPlanetScene extends Phaser.Scene {
     this.physics.world.gravity.y = 950;
     this.physics.world.setBounds(0, 0, W * TILE_SIZE, 17 * TILE_SIZE);
     const cam = this.cameras.main;
-    cam.setBounds(0, 0, W * TILE_SIZE, 17 * TILE_SIZE);
+    // Tela mais alta que o cenário (tablets): alinhado embaixo, céu em cima.
+    cam.setBounds(0, Math.min(0, 17 * TILE_SIZE - GAME_HEIGHT), W * TILE_SIZE, Math.max(17 * TILE_SIZE, GAME_HEIGHT));
     cam.startFollow(this.player, true, 0.15, 0.15);
     cam.fadeIn(500, 255, 255, 255);
 

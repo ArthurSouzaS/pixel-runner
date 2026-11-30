@@ -4,7 +4,8 @@ import { installRenderScale, renderScale } from './gfx/renderScale';
 
 installRenderScale();
 import { sfx } from './audio/Sfx';
-import { BASE_GRAVITY, GAME_HEIGHT, GAME_WIDTH } from './gfx/textures';
+import { BASE_GRAVITY, GAME_HEIGHT, GAME_WIDTH, setGameSize } from './gfx/textures';
+import { gameSizeFor } from './logic/viewport';
 import { AchievementsScene } from './scenes/AchievementsScene';
 import { BootScene } from './scenes/BootScene';
 import { CreditsScene } from './scenes/CreditsScene';
@@ -37,7 +38,7 @@ import { TwoPlayerScene } from './scenes/TwoPlayerScene';
 import { StartTipScene } from './scenes/StartTipScene';
 import { GamepadScene } from './scenes/GamepadScene';
 import { gamepads } from './input/gamepad';
-import { installTouchModeDetection, touchState } from './input/touchState';
+import { installTouchModeDetection, isTouchDevice, touchState } from './input/touchState';
 import { saveManager } from './systems/saveManager';
 import { initPerformance } from './systems/performance';
 import { installAccessibility } from './systems/accessibility';
@@ -130,9 +131,51 @@ async function start(): Promise<void> {
   });
   // Em desenvolvimento, expõe o jogo para depuração e testes automatizados no navegador.
   if (import.meta.env.DEV) Object.assign(window, { game, touchState, sfx });
+  watchScreenShape(game);
 }
 
 void start();
+
+/**
+ * Celular/tablet: quando a tela muda de formato depois de abrir (girou, a barra do navegador
+ * apareceu ou sumiu), o jogo muda de tamanho para continuar sem faixas. Durante uma fase a troca
+ * espera ela acabar (reorganizar a tela no meio da fase reiniciaria tudo); nos menus é na hora.
+ */
+function watchScreenShape(game: Phaser.Game): void {
+  if (!isTouchDevice()) return;
+  let pending: { width: number; height: number } | null = null;
+  const BUSY = ['Level', 'Editor', 'Pause', 'PowerUp', 'Tutorial'];
+  const apply = (): void => {
+    if (!pending) return;
+    if (BUSY.some((k) => game.scene.isActive(k) || game.scene.isPaused(k))) return;
+    const { width, height } = pending;
+    pending = null;
+    if (width === GAME_WIDTH && height === GAME_HEIGHT) return;
+    setGameSize(width, height);
+    const r = renderScale();
+    game.scale.setGameSize(width * r, height * r);
+    game.scale.refresh();
+    // Reabre as telas abertas com o tamanho novo (cada uma se reorganiza no create).
+    for (const scene of game.scene.getScenes(true)) {
+      for (const cam of scene.cameras.cameras) cam.setSize(width * r, height * r);
+      scene.scene.restart();
+    }
+  };
+  const check = (): void => {
+    const size = gameSizeFor(window.innerWidth, window.innerHeight, true);
+    pending = size.width === GAME_WIDTH && size.height === GAME_HEIGHT ? null : size;
+    apply();
+  };
+  let timer = 0;
+  const onResize = (): void => {
+    window.clearTimeout(timer);
+    timer = window.setTimeout(check, 300);
+  };
+  window.addEventListener('resize', onResize);
+  window.addEventListener('orientationchange', onResize);
+  window.visualViewport?.addEventListener('resize', onResize);
+  window.setInterval(apply, 700);
+}
 
 // PWA: o service worker deixa o jogo instalável e jogável offline (só no build de produção).
 if (import.meta.env.PROD && 'serviceWorker' in navigator) {

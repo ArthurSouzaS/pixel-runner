@@ -12,8 +12,8 @@ import {
   twoPlayerTouchLayout,
   visibleTouchIds,
 } from '../logic/touchLayout';
-import { GAME_WIDTH } from '../gfx/textures';
-import { anchorX } from '../logic/viewport';
+import { GAME_HEIGHT, GAME_WIDTH } from '../gfx/textures';
+import { anchorX, anchorY } from '../logic/viewport';
 import { saveManager } from '../systems/saveManager';
 import { pixelText } from './text';
 
@@ -119,7 +119,7 @@ export class TouchControls {
     const state = touchStates[0];
     for (const id of visibleTouchIds(this.stickMode)) {
       if (id === 'charge' && !this.hasCharge) continue;
-      const circle = { x: anchorX(this.layout[id].x, GAME_WIDTH), y: this.layout[id].y, r: touchRadius(id, this.layout) };
+      const circle = { x: anchorX(this.layout[id].x, GAME_WIDTH), y: anchorY(this.layout[id].y, GAME_HEIGHT), r: touchRadius(id, this.layout) };
       if (id === 'stick') this.addStick(state, circle, COLORS.white);
       else this.addButton(id, state, circle, COLORS.white, id === 'dash' ? this.labels.dash : undefined);
     }
