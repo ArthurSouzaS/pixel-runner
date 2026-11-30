@@ -26,6 +26,7 @@ export class ModesScene extends Phaser.Scene {
       { key: 'infinite', scene: 'Infinite' },
       { key: 'daily', scene: 'Daily' },
       { key: 'speedrun', scene: 'Speedrun' },
+      { key: 'bossRush', scene: 'BossRush' },
       { key: 'editor', scene: 'Editor' },
     ];
     const list = new MenuList(this, cx, 80, [

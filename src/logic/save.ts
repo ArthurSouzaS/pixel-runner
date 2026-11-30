@@ -16,6 +16,7 @@ import { type PlayerStats, emptyStats, sanitizeStats } from './stats';
 import { type StarsState, emptyStars, sanitizeStars } from './stars';
 import { type WorldStats, sanitizeWorldStats } from './worldStats';
 import { type HardState, emptyHard, sanitizeHard } from './hardMode';
+import { type RushRecords, sanitizeRush } from './bossRush';
 
 /** Mundos com estatísticas guardadas (folga para mundos futuros). */
 const MAX_WORLDS = 30;
@@ -58,6 +59,8 @@ export interface SaveData extends ShopState {
   worldStats: WorldStats;
   /** Modo difícil: ligado/desligado e fases concluídas nele. */
   hard: HardState;
+  /** Recordes da Arena dos Chefes, por quantidade de chefes. */
+  bossRush: RushRecords;
 }
 
 export interface StorageLike {
@@ -66,7 +69,7 @@ export interface StorageLike {
 }
 
 export function defaultSave(): SaveData {
-  return { version: SAVE_VERSION, highScore: 0, unlockedLevels: 1, bestTimes: {}, muted: false, abilities: [], ...defaultShopState(), stats: emptyStats(), achievements: [], volumes: defaultVolumes(), storySeen: [], missions: emptyMissionState(), infinite: [], daily: emptyDaily(), playerName: 'PIX', speedrun: {}, access: defaultAccess(), lang: '', stars: emptyStars(), worldStats: {}, hard: emptyHard() };
+  return { version: SAVE_VERSION, highScore: 0, unlockedLevels: 1, bestTimes: {}, muted: false, abilities: [], ...defaultShopState(), stats: emptyStats(), achievements: [], volumes: defaultVolumes(), storySeen: [], missions: emptyMissionState(), infinite: [], daily: emptyDaily(), playerName: 'PIX', speedrun: {}, access: defaultAccess(), lang: '', stars: emptyStars(), worldStats: {}, hard: emptyHard(), bossRush: {} };
 }
 
 function toNonNegative(value: unknown, fallback: number): number {
@@ -114,6 +117,7 @@ export function sanitizeSave(raw: unknown, totalLevels: number): SaveData {
     stars: sanitizeStars(data.stars, totalLevels),
     worldStats: sanitizeWorldStats(data.worldStats, MAX_WORLDS),
     hard: sanitizeHard(data.hard, totalLevels),
+    bossRush: sanitizeRush(data.bossRush),
     playerName: typeof data.playerName === 'string' && data.playerName.trim() ? data.playerName.trim().slice(0, 8).toUpperCase() : 'PIX',
     storySeen: Array.isArray(data.storySeen) ? [...new Set(data.storySeen.filter((v): v is string => typeof v === 'string'))] : [],
   };

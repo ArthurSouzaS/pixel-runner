@@ -93,6 +93,14 @@ export interface PanelStars {
   par: number;
 }
 
+export interface RushRunData {
+  /** Índices das fases de chefe, em ordem. */
+  order: number[];
+  position: number;
+  /** Tempo de cada luta já vencida. */
+  segments: number[];
+}
+
 export interface LevelSceneData {
   levelIndex: number;
   run?: RunState;
@@ -104,6 +112,8 @@ export interface LevelSceneData {
   infinite?: InfiniteRunData;
   /** Modo speedrun. */
   speedrun?: SpeedrunRunData;
+  /** Arena dos Chefes: fases de chefe em sequência. */
+  rush?: RushRunData;
   /**
    * Luta de um portal do planeta secreto (id do portal). A fase vem em `custom`;
    * ao terminar, perder ou sair, volta para o planeta em vez do editor.
@@ -177,6 +187,7 @@ export class LevelScene extends Phaser.Scene {
   private secret: string | null = null;
   private infinite: InfiniteRunData | null = null;
   private speedrun: SpeedrunRunData | null = null;
+  private rush: RushRunData | null = null;
   private recorder: GhostRecorder | null = null;
   private ghost: Player | null = null;
   private ghostPlayback: GhostPlayback | null = null;
@@ -313,6 +324,7 @@ export class LevelScene extends Phaser.Scene {
     this.secret = data.secret ?? null;
     this.infinite = data.infinite ?? null;
     this.speedrun = data.speedrun ?? null;
+    this.rush = data.rush ?? null;
     this.recorder = this.speedrun ? new GhostRecorder() : null;
     this.ghost = null;
     this.ghostPlayback = null;
@@ -330,7 +342,7 @@ export class LevelScene extends Phaser.Scene {
     this.enemyScale = fx.enemyScale;
     this.mode = data.mode ?? 'single';
     const save = saveManager.get();
-    this.hard = save.hard.on && hardUnlocked(save.bestTimes, TOTAL_LEVELS) && !this.custom && !this.infinite && !this.speedrun && this.mode !== 'race';
+    this.hard = save.hard.on && hardUnlocked(save.bestTimes, TOTAL_LEVELS) && !this.custom && !this.infinite && !this.speedrun && !this.rush && this.mode !== 'race';
     if (this.hard) this.enemyScale *= HARD.enemyScale;
     this.armor = new BossArmor();
     this.armorCooldownUntil = 0;
@@ -406,6 +418,7 @@ export class LevelScene extends Phaser.Scene {
 
   create(): void {
     this.parsed = parseLevel(this.level.map);
+    if (this.rush) this.trimToArena();
     const worldW = this.parsed.width * TILE_SIZE;
     const worldH = this.parsed.height * TILE_SIZE;
     if (this.infinite?.daily) saveManager.dailyAttempt(this.infinite.daily);
@@ -474,7 +487,7 @@ export class LevelScene extends Phaser.Scene {
   /** Soma o tempo de jogo acumulado nas estatísticas (evita mexer no save a cada quadro). */
   /** Estatística do mundo desta fase (só nas fases da história). */
   private worldStat(key: WorldStatKey, amount = 1): void {
-    if (this.custom || this.infinite || this.secret) return;
+    if (this.custom || this.infinite || this.secret || this.rush) return;
     saveManager.worldStat(worldOfLevel(this.levelIndex).id, key, amount);
   }
 
@@ -1608,6 +1621,44 @@ export class LevelScene extends Phaser.Scene {
     this.killPlayer(player);
   }
 
+  /**
+   * Arena dos Chefes: começa já dentro da arena (2 tiles depois do portão, a luta começa
+   * ao andar mais 2) e tira o que vinha antes dela (inimigos, moedas, checkpoints).
+   */
+  private trimToArena(): void {
+    const p = this.parsed;
+    if (p.gate.length === 0) return;
+    const gx = p.gate[0].x;
+    p.start = { x: gx + 2, y: p.height - 3 };
+    p.enemies = p.enemies.filter((e) => e.x > gx);
+    p.coins = p.coins.filter((c) => c.x > gx);
+    p.checkpoints = p.checkpoints.filter((c) => c.x > gx);
+  }
+
+  /** Luta da Arena dos Chefes vencida: próxima luta ou resultado final. */
+  private clearRushFight(fightTime: number): void {
+    const rush = this.rush!;
+    this.finished = true;
+    for (const p of this.players) p.frozen = true;
+    const segments = [...rush.segments, fightTime];
+    const total = segments.reduce((a, b) => a + b, 0);
+    const last = rush.position + 1 >= rush.order.length;
+    const isPb = last ? saveManager.rushFinished(rush.order.length, total) : false;
+    saveManager.flush();
+    this.showPanel(
+      last ? (isPb ? t('rush.newPb') : t('rush.done')) : t('rush.fightWon', { n: rush.position + 1, total: rush.order.length }),
+      [t('rush.fight', { time: formatTimePrecise(fightTime) }), t('rush.total', { time: formatTimePrecise(total) })],
+      last ? '' : t('rush.next'),
+      last && isPb ? COLORS.lightGreen : COLORS.yellow,
+    );
+    this.time.delayedCall(last ? 3000 : 2200, () =>
+      this.fadeTo(() => {
+        if (last) this.scene.start('BossRush', { result: { cleared: true, total, count: rush.order.length, isPb } });
+        else this.scene.restart({ levelIndex: rush.order[rush.position + 1], run: { ...this.run, levelIndex: rush.order[rush.position + 1] }, mode: 'single', rush: { ...rush, position: rush.position + 1, segments } } satisfies LevelSceneData);
+      }),
+    );
+  }
+
   private hitBoss(boss: BossLike): void {
     // Modo difícil: a cada três pisões, o primeiro só quebra a armadura.
     if (this.hard && boss.isVulnerable && boss.hp > 0) {
@@ -1683,6 +1734,11 @@ export class LevelScene extends Phaser.Scene {
 
   /** Conversa no fim de uma luta: congela todo mundo até o diálogo acabar. */
   private bossTalk(lines: DialogueLine[], done: () => void): void {
+    // Arena dos Chefes: sem conversa, direto ao ponto.
+    if (this.rush) {
+      this.time.delayedCall(0, done);
+      return;
+    }
     this.talking = true;
     this.bossHud.visible = false;
     for (const p of this.players) {
@@ -2049,6 +2105,12 @@ export class LevelScene extends Phaser.Scene {
     this.floatingText(x, y - 20, `+${POINTS.boss}`, COLORS.yellow);
     this.fx.confetti.explode(60, x, y);
     this.bullets.clear(true, true);
+    if (this.rush) {
+      // O tempo da luta para no golpe final (a pausa até a próxima não conta).
+      const fightTime = this.elapsed;
+      this.time.delayedCall(1400, () => this.clearRushFight(fightTime));
+      return;
+    }
     this.goal.setVisible(true).enableBody(false, 0, 0, true, true).setScale(0);
     this.tweens.add({ targets: this.goal, scale: 1, duration: 600, ease: 'Back.easeOut' });
     this.cameras.main.flash(300, 255, 255, 255);
@@ -2162,6 +2224,12 @@ export class LevelScene extends Phaser.Scene {
     sfx.play('gameOver');
     if (this.infinite) {
       this.finishInfinite();
+      return;
+    }
+    if (this.rush) {
+      const rush = this.rush;
+      this.showPanel(t('level.gameOver'), [t('rush.reached', { n: rush.position + 1, total: rush.order.length })], '', COLORS.red);
+      this.time.delayedCall(2500, () => this.fadeTo(() => this.scene.start('BossRush', { result: { cleared: false, reached: rush.position, count: rush.order.length } })));
       return;
     }
     if (this.custom) {
@@ -2443,6 +2511,7 @@ export class LevelScene extends Phaser.Scene {
       secret: this.secret ?? undefined,
       infinite: this.infinite ?? undefined,
       speedrun: this.speedrun ?? undefined,
+      rush: this.rush ?? undefined,
     } satisfies LevelSceneData);
   }
 
@@ -2493,6 +2562,10 @@ export class LevelScene extends Phaser.Scene {
       this.scene.start('Speedrun');
       return;
     }
+    if (this.rush) {
+      this.scene.start('BossRush');
+      return;
+    }
     if (this.mode !== 'race') saveManager.submitScore(this.run.score);
     this.scene.start('Menu');
   }
@@ -2535,7 +2608,7 @@ export class LevelScene extends Phaser.Scene {
 
   getLevelInfo(): { number: number; name: string; subtitle: string; mode: GameMode; custom: boolean; label: string; powerup: PowerUpId | null; hard: boolean } {
     const inf = this.infinite;
-    const label = this.speedrun ? 'SPEEDRUN' : this.secret ? t('hud.secret') : this.custom ? t('hud.test') : inf ? (inf.daily ? t('daily.label') : t('infinite.label', { n: inf.room + 1 })) : t('hud.level', { n: this.level.id });
+    const label = this.rush ? t('rush.label', { n: this.rush.position + 1, total: this.rush.order.length }) : this.speedrun ? 'SPEEDRUN' : this.secret ? t('hud.secret') : this.custom ? t('hud.test') : inf ? (inf.daily ? t('daily.label') : t('infinite.label', { n: inf.room + 1 })) : t('hud.level', { n: this.level.id });
     return {
       number: this.level.id,
       name: inf ? (inf.daily ? t('daily.title') : t('infinite.title')) : levelName(this.level),

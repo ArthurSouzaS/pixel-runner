@@ -5,6 +5,7 @@ import { type Achievement, type AchievementContext, findAchievement, newlyUnlock
 import { PETS, buy, deposit, equip, grantItem, isOwned, type ShopCategory } from '../logic/shop';
 import { type WorldStatKey, addWorldStat } from '../logic/worldStats';
 import { addHardClear, hardComplete } from '../logic/hardMode';
+import { offerRushTime } from '../logic/bossRush';
 import { STAR_CLEAR, STAR_REWARDS, STAR_TIME, type StarReward, addStars, dueRewards, totalStars } from '../logic/stars';
 import { type Mission, type MissionEvent, accept, applyEvent, claim } from '../logic/missions';
 import { type InfiniteEntry, addInfiniteEntry } from '../logic/powerups';
@@ -59,6 +60,15 @@ class SaveManager {
       if (pet.boss && data.storySeen.includes(`secret-cleared:${pet.boss}`) && !isOwned(data, 'pet', pet.id)) data = { ...data, ownedPets: [...data.ownedPets, pet.id] };
     }
     if (data !== this.data) this.data = data;
+  }
+
+  /** Arena dos Chefes concluída: guarda o recorde e marca o feito. Devolve se foi recorde. */
+  rushFinished(count: number, seconds: number): boolean {
+    const { records, isPb } = offerRushTime(this.data.bossRush, count, seconds);
+    const mark = !this.data.storySeen.includes('rush-cleared');
+    if (!isPb && !mark) return false;
+    this.commit({ ...this.data, bossRush: records, storySeen: mark ? [...this.data.storySeen, 'rush-cleared'] : this.data.storySeen });
+    return isPb;
   }
 
   /** Liga/desliga o modo difícil (no mapa). */

@@ -59,7 +59,7 @@ export const TROPHIES: readonly Trophy[] = [
   { id: 'achievements', icon: { texture: 'star', scale: 2 }, check: (c) => c.achievements.length >= 20 },
   { id: 'hard', icon: { texture: 'hat-crown', scale: 2 }, check: (c) => c.storySeen.includes('hard-complete') },
   { id: 'stars', icon: { texture: 'star-big', scale: 2 }, check: (c) => c.storySeen.includes('stars-all') },
-  soon('extra3'),
+  { id: 'rush', icon: { cup: 0xb13e53 }, check: (c) => c.storySeen.includes('rush-cleared') },
   soon('extra4'),
   soon('extra5'),
 ];

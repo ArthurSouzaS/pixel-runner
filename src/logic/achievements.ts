@@ -52,6 +52,7 @@ export const ACHIEVEMENTS: readonly Achievement[] = [
   { id: 'boss-pudding', name: 'Sobremesa servida', description: 'Derrote o Rei Pudim.', check: (c) => !!c.storySeen?.includes('world10') },
   { id: 'stars-75', name: 'Céu estrelado', description: 'Junte 75 estrelas nas fases.', check: (c) => !!c.storySeen?.includes('stars-75') },
   { id: 'stars-all', name: 'Constelação completa', description: 'Junte todas as estrelas das fases.', check: (c) => !!c.storySeen?.includes('stars-all') },
+  { id: 'boss-rush', name: 'Rei da arena', description: 'Vença a Arena dos Chefes.', check: (c) => !!c.storySeen?.includes('rush-cleared') },
   { id: 'hard-first', name: 'Sem moleza', description: 'Conclua uma fase no modo difícil.', check: (c) => !!c.storySeen?.includes('hard-first') },
   { id: 'hard-complete', name: 'Lenda de Pix', description: 'Conclua todas as fases no modo difícil.', check: (c) => !!c.storySeen?.includes('hard-complete') },
   { id: 'secret-planet', name: 'Sinal misterioso', description: 'Encontre o planeta secreto.', check: (c) => !!c.storySeen?.includes('secret-planet') },

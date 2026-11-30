@@ -71,3 +71,19 @@ describe('modo difícil', async () => {
     expect(sanitizeHard({ on: 'x', levels: [1, 1, -2, 99, 2] }, 50)).toEqual({ on: false, levels: [1, 2] });
   });
 });
+
+describe('arena dos chefes', async () => {
+  const { offerRushTime, rushOrder, sanitizeRush } = await import('../src/logic/bossRush');
+  it('só os chefes já vencidos, em ordem', () => {
+    const levels = [{}, { boss: 'a' }, {}, { boss: 'b' }, { boss: 'c' }];
+    expect(rushOrder(levels, { 1: 30, 4: 20, 2: 5 })).toEqual([1, 4]);
+  });
+  it('recorde por quantidade de chefes', () => {
+    let r = offerRushTime({}, 2, 100);
+    expect(r.isPb).toBe(true);
+    expect(offerRushTime(r.records, 2, 120).isPb).toBe(false);
+    r = offerRushTime(r.records, 2, 90);
+    expect(r.records).toEqual({ 2: 90 });
+    expect(sanitizeRush({ 2: 90, 0: 5, x: 1, 3: -1 })).toEqual({ 2: 90 });
+  });
+});
