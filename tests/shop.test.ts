@@ -130,8 +130,8 @@ describe('chapéus, efeitos e bichinhos', () => {
     expect(r.ok).toBe(true);
     s = equip(r.state, 'hat', 'wizard');
     expect(s.equippedHat).toBe('wizard');
-    expect(buy(s, 'hat', 'crown').reason).toBe('exclusive');
-    expect(buy(s, 'pet', 'pup').reason).toBe('exclusive');
+    expect(buy(s, 'hat', 'crown')).toMatchObject({ ok: false, reason: 'exclusive' });
+    expect(buy(s, 'pet', 'pup')).toMatchObject({ ok: false, reason: 'exclusive' });
   });
 
   it('descarta ids desconhecidos e equipados que não foram comprados', () => {

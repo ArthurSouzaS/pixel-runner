@@ -3,11 +3,12 @@ import { renderScale } from '../gfx/renderScale';
 import { type Intensity, bossIntensity, bossTempo } from '../audio/arranger';
 import { sfx } from '../audio/Sfx';
 import { SHIELD_DROP_LIFETIME_MS, ShieldDropSchedule, shieldDropsEnabled } from '../logic/bossShieldDrop';
-import { drawPanel } from '../ui/Button';
 import { reportFps, resetFpsWatch } from '../systems/performance';
 import { COLORS } from '../gfx/palette';
 import { ensurePixSkin, ensurePlayer2Skin } from '../gfx/skins';
 import { PETS, findSkin, findTrail } from '../logic/shop';
+import { starsFor } from '../logic/stars';
+import { announceStarRewards } from '../systems/starRewards';
 import { TrailFx } from '../gfx/trails';
 import { Cosmetics, equippedCosmetics } from '../gfx/cosmetics';
 import { createBackgroundTextures, createMoverTexture, createTileset, GAME_HEIGHT, GAME_WIDTH } from '../gfx/textures';
@@ -27,7 +28,6 @@ import {
   formatTime,
   formatTimePrecise,
   levelClearBonus,
-  type PerfectKind,
   perfectReward,
   loseLife,
   createCoopRun,
@@ -79,6 +79,17 @@ import { ghostStore } from '../systems/ghostStore';
 import { t, tOr } from '../i18n';
 import { hintText, hintTouchText, levelName, levelSubtitle, shopItemName, skinName } from '../i18n/data';
 import { pixelText } from '../ui/text';
+
+/** Estrelas mostradas no painel de fim de fase. */
+export interface PanelStars {
+  /** Ganhas nesta conclusão. */
+  mask: number;
+  /** Todas que a fase já tem. */
+  best: number;
+  /** Novas (a fase não tinha). */
+  gained: number;
+  par: number;
+}
 
 export interface LevelSceneData {
   levelIndex: number;
@@ -2126,9 +2137,9 @@ export class LevelScene extends Phaser.Scene {
     });
   }
 
-  private showPanel(title: string, lines: string[], footer: string, color: number = COLORS.yellow): void {
+  private showPanel(title: string, lines: string[], footer: string, color: number = COLORS.yellow, stars?: PanelStars): void {
     // O painel vai para o HUD (que não sofre zoom da câmera).
-    this.events.emit('panel', { title, lines, footer, color });
+    this.events.emit('panel', { title, lines, footer, color, stars });
   }
 
   private reachGoal(player: Player): void {
@@ -2200,19 +2211,36 @@ export class LevelScene extends Phaser.Scene {
     );
     this.run = perfect.run;
     if (perfect.kind) {
+      // A estrela "Perfeita" do painel já mostra a fase perfeita; a vida ganha vira uma linha dele.
       this.time.delayedCall(450, () => sfx.play('extraLife'));
-      this.showPerfectBanner(perfect.kind, perfect.lifeGained);
+      const cam = this.cameras.main;
+      this.fx.confetti.explode(30, cam.worldView.centerX, cam.worldView.bottom - 50);
     }
     const bestTime = saveManager.levelCleared(this.levelIndex, this.elapsed);
     const isNewRecord = saveManager.submitScore(this.run.score);
+    // Estrelas: concluir, perfeita e dentro do tempo-alvo (as que a fase já tinha continuam).
+    const starMask = starsFor({
+      coinsTotal: this.parsed.coins.length,
+      coinsCollected: this.coinsCollected,
+      enemiesTotal: this.enemiesTotal,
+      enemiesDefeated: this.enemies.filter((e) => e.dead).length,
+      deaths: this.deathsThisLevel,
+      seconds: this.elapsed,
+      parSeconds: this.level.par,
+    });
+    const starGained = saveManager.recordStars(this.levelIndex, starMask);
+    const stars: PanelStars = { mask: starMask, best: saveManager.get().stars.levels[this.levelIndex] ?? starMask, gained: starGained, par: this.level.par };
+    announceStarRewards(this);
 
     const next = nextLevelIndex(this.levelIndex, TOTAL_LEVELS);
     const worldClear = next === null || worldOfLevel(next).id !== worldOfLevel(this.levelIndex).id;
     const extra = [bestTime ? t('level.bestTime') : '', isNewRecord ? t('level.newRecord') : ''].filter(Boolean).join('  ');
     this.showPanel(
       worldClear ? t('level.worldClear') : t('level.clear'),
-      [t('level.bonusClear', { n: bonus.clear }), t('level.bonusTime', { time: formatTime(this.elapsed).padStart(5, ' '), n: bonus.time }), ...(this.parsed.coins.length > 0 ? [t('level.bonusCoins', { n: bonus.coins })] : [])],
+      [t('level.bonusClear', { n: bonus.clear }), t('level.bonusTime', { time: formatTime(this.elapsed).padStart(5, ' '), n: bonus.time }), ...(this.parsed.coins.length > 0 ? [t('level.bonusCoins', { n: bonus.coins })] : []), ...(perfect.lifeGained ? [t('level.perfect.line')] : [])],
       extra,
+      COLORS.yellow,
+      stars,
     );
 
     this.time.delayedCall(3400, () =>
@@ -2240,24 +2268,6 @@ export class LevelScene extends Phaser.Scene {
         }
       }),
     );
-  }
-
-  /** Aviso curto de fase perfeita no alto da tela, por cima do painel de resultado. */
-  private showPerfectBanner(kind: PerfectKind, lifeGained: boolean): void {
-    const cam = this.cameras.main;
-    // Embaixo do painel de resultado (em cima ficam os avisos de conquista).
-    const y = GAME_HEIGHT - 40;
-    const c = this.add.container(GAME_WIDTH / 2, y).setScrollFactor(0).setDepth(60);
-    const title = pixelText(this, 0, 0, t('level.perfect'), { size: 12, color: COLORS.yellow }).setOrigin(0.5);
-    const why = pixelText(this, 0, 15, `${t(`level.perfect.${kind}`)}${lifeGained ? `  ·  ${t('level.perfect.life')}` : ''}`, { size: 8, color: lifeGained ? COLORS.lightGreen : COLORS.white }).setOrigin(0.5);
-    const w = Math.max(title.width, why.width) + 20;
-    const bg = this.add.graphics();
-    drawPanel(bg, -w / 2, -11, w, 36, COLORS.ink, 0.92, COLORS.yellow, 2);
-    c.add([bg, title, why]);
-    c.setScale(0);
-    this.tweens.add({ targets: c, scale: 1, duration: 350, delay: 300, ease: 'Back.easeOut' });
-    this.fx.confetti.explode(30, cam.worldView.centerX, cam.worldView.bottom - 50);
-    this.tweens.add({ targets: c, alpha: 0, delay: 2700, duration: 300, onComplete: () => c.destroy() });
   }
 
   private collectMissionItem(player: Player, sprite: Phaser.Physics.Arcade.Sprite): void {

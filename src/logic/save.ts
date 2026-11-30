@@ -13,6 +13,7 @@ import { type DailyState, emptyDaily, sanitizeDaily } from './daily';
 import { type SpeedrunRecords, sanitizeSpeedrun } from './speedrun';
 import { type AccessSettings, defaultAccess, sanitizeAccess } from './accessibility';
 import { type PlayerStats, emptyStats, sanitizeStats } from './stats';
+import { type StarsState, emptyStars, sanitizeStars } from './stars';
 
 export const SAVE_KEY = 'pixel-runner:save';
 export const SAVE_VERSION = 3;
@@ -46,6 +47,8 @@ export interface SaveData extends ShopState {
   access: AccessSettings;
   /** Idioma escolhido ('' = automático, pelo navegador). */
   lang: '' | 'pt' | 'en';
+  /** Estrelas de cada fase e prêmios de estrelas entregues. */
+  stars: StarsState;
 }
 
 export interface StorageLike {
@@ -54,7 +57,7 @@ export interface StorageLike {
 }
 
 export function defaultSave(): SaveData {
-  return { version: SAVE_VERSION, highScore: 0, unlockedLevels: 1, bestTimes: {}, muted: false, abilities: [], ...defaultShopState(), stats: emptyStats(), achievements: [], volumes: defaultVolumes(), storySeen: [], missions: emptyMissionState(), infinite: [], daily: emptyDaily(), playerName: 'PIX', speedrun: {}, access: defaultAccess(), lang: '' };
+  return { version: SAVE_VERSION, highScore: 0, unlockedLevels: 1, bestTimes: {}, muted: false, abilities: [], ...defaultShopState(), stats: emptyStats(), achievements: [], volumes: defaultVolumes(), storySeen: [], missions: emptyMissionState(), infinite: [], daily: emptyDaily(), playerName: 'PIX', speedrun: {}, access: defaultAccess(), lang: '', stars: emptyStars() };
 }
 
 function toNonNegative(value: unknown, fallback: number): number {
@@ -99,6 +102,7 @@ export function sanitizeSave(raw: unknown, totalLevels: number): SaveData {
     speedrun: sanitizeSpeedrun(data.speedrun),
     access: sanitizeAccess(data.access),
     lang: data.lang === 'pt' || data.lang === 'en' ? data.lang : '',
+    stars: sanitizeStars(data.stars, totalLevels),
     playerName: typeof data.playerName === 'string' && data.playerName.trim() ? data.playerName.trim().slice(0, 8).toUpperCase() : 'PIX',
     storySeen: Array.isArray(data.storySeen) ? [...new Set(data.storySeen.filter((v): v is string => typeof v === 'string'))] : [],
   };

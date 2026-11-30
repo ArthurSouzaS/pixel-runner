@@ -422,6 +422,24 @@ export const LOCK_ART: PixelArt = [
 
 export const STAR_ART: PixelArt = ['..k..', '.kyk.', 'kyyyk', '.kyk.', '..k..'];
 
+/** Estrela grande das notas de fase (cheia e vazia). */
+export const STAR_BIG_ART: PixelArt = [
+  '.....k.....',
+  '....kyk....',
+  '...kyyyk...',
+  'kkkkywyykkk',
+  'kyyyywyyyyk',
+  '.kyyyyyyyk.',
+  '..kyyyyyk..',
+  '.kyyykyyyk.',
+  '.kyyk.kyyk.',
+  '.kkk...kkk.',
+];
+export const STAR_EMPTY_ART: PixelArt = STAR_BIG_ART.map((row) => row.replace(/[yw]/g, 'd'));
+/** Estrelinha das fases no mapa (cheia e vazia). */
+export const STAR_MINI_ART: PixelArt = ['..k..', '.kyk.', 'kyyyk', '.kkk.'];
+export const STAR_MINI_EMPTY_ART: PixelArt = ['..k..', '.kdk.', 'kdddk', '.kkk.'];
+
 // ---------------------------------------------------------------------------
 // Mundo 2
 // ---------------------------------------------------------------------------

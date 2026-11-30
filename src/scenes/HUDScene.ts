@@ -7,7 +7,9 @@ import { pixelText } from '../ui/text';
 import { TouchControls } from '../ui/TouchControls';
 import { POWERUPS } from '../logic/powerups';
 import { t } from '../i18n';
-import type { LevelScene } from './LevelScene';
+import type { LevelScene, PanelStars } from './LevelScene';
+import { STAR_BITS } from '../logic/stars';
+import { sfx } from '../audio/Sfx';
 
 /** HUD: vidas, moedas, tempo, placar, barra do chefe e controles de toque. */
 export class HUDScene extends Phaser.Scene {
@@ -128,16 +130,55 @@ export class HUDScene extends Phaser.Scene {
   }
 
   /** Painel central (fim de fase / resultado da corrida). */
-  private showPanel(data: { title: string; lines: string[]; footer: string; color: number }): void {
+  private showPanel(data: { title: string; lines: string[]; footer: string; color: number; stars?: PanelStars }): void {
     const cx = GAME_WIDTH / 2;
-    const c = this.add.container(cx, GAME_HEIGHT / 2).setDepth(50);
-    c.add(this.add.rectangle(0, 0, 300, 150, COLORS.ink, 0.88).setStrokeStyle(2, data.color));
-    c.add(pixelText(this, 0, -57, data.title, { size: 14, color: data.color }).setOrigin(0.5));
-    c.add(pixelText(this, 0, -3, data.lines.join('\n'), { size: 8, scalable: true }).setOrigin(0.5).setLineSpacing(6));
-    c.add(pixelText(this, 0, 45, data.footer, { size: 8, color: COLORS.lightGreen }).setOrigin(0.5));
+    const c = this.add.container(cx, 0).setDepth(50);
+    // Layout de cima para baixo (título, estrelas, linhas, rodapé); a altura do painel acompanha.
+    const title = pixelText(this, 0, 18, data.title, { size: 14, color: data.color }).setOrigin(0.5);
+    let y = 34;
+    const starsTop = y + 12;
+    if (data.stars) y += 46;
+    const lines = pixelText(this, 0, y + 4, data.lines.join('\n'), { size: 8, scalable: true, align: 'center' }).setOrigin(0.5, 0).setLineSpacing(6);
+    y = lines.y + lines.height;
+    const footer = pixelText(this, 0, y + 12, data.footer, { size: 8, color: COLORS.lightGreen }).setOrigin(0.5, 0);
+    const h = Math.max(150, footer.y + (data.footer ? footer.height : 0) + 14);
+    // Abaixo dos avisos de conquista (canto de cima) quando a tela tem altura para isso.
+    const top = GAME_HEIGHT - 62 - 6 >= h ? Math.max(62, Math.round((GAME_HEIGHT - h) / 2)) : Math.round((GAME_HEIGHT - h) / 2);
+    c.setY(top);
+    c.add(this.add.rectangle(0, h / 2, 300, h, COLORS.ink, 0.88).setStrokeStyle(2, data.color));
+    c.add([title, lines, footer]);
+    if (data.stars) this.addStars(c, data.stars, starsTop);
     c.setAlpha(0);
     this.tweens.add({ targets: c, alpha: 1, duration: 300, delay: 300 });
     this.touch?.setVisible(false);
+  }
+
+  /** Três estrelas: concluir, perfeita, tempo-alvo. Ganhas agora aparecem uma a uma. */
+  private addStars(c: Phaser.GameObjects.Container, stars: PanelStars, y: number): void {
+    const captions = [t('stars.clear'), t('stars.perfect'), t('stars.time', { time: formatTime(stars.par) })];
+    STAR_BITS.forEach((bit, i) => {
+      const x = (i - 1) * 88;
+      const now = (stars.mask & bit) !== 0;
+      const before = (stars.best & bit) !== 0;
+      const isNew = (stars.gained & bit) !== 0;
+      c.add(this.add.image(x, y, 'star-big', 1).setScale(2));
+      // Estrela nova: legenda verde com "NOVA!" no lugar da legenda, depois que ela aparece.
+      const caption = pixelText(this, x, y + 19, captions[i], { size: 8, color: now ? COLORS.white : COLORS.gray }).setOrigin(0.5);
+      c.add(caption);
+      if (!now && !before) return;
+      const star = this.add.image(x, y, 'star-big', 0).setScale(now ? 0 : 2).setAlpha(now ? 1 : 0.45);
+      c.add(star);
+      if (!now) return;
+      this.tweens.add({ targets: star, scale: 2, delay: 650 + i * 260, duration: 320, ease: 'Back.easeOut', onStart: () => sfx.play('coin') });
+      if (isNew) {
+        this.time.delayedCall(950 + i * 260, () => {
+          if (!caption.active) return;
+          caption.setText(t('stars.new')).setColor('#a7f070');
+          this.tweens.add({ targets: caption, scale: 1.25, duration: 160, yoyo: true });
+        });
+        this.time.delayedCall(2100 + i * 260, () => caption.active && caption.setText(captions[i]).setColor('#a7f070'));
+      }
+    });
   }
 
   private showLevelCard(n: string, name: string, subtitle: string): void {

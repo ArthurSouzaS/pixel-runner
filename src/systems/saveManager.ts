@@ -1,8 +1,9 @@
 import { sfx } from '../audio/Sfx';
-import { TOTAL_LEVELS } from '../levels';
+import { LEVELS, TOTAL_LEVELS } from '../levels';
 import type { AbilityId } from '../logic/abilities';
 import { type Achievement, type AchievementContext, findAchievement, newlyUnlocked } from '../logic/achievements';
-import { buy, deposit, equip, grantItem, type ShopCategory } from '../logic/shop';
+import { PETS, buy, deposit, equip, grantItem, isOwned, type ShopCategory } from '../logic/shop';
+import { STAR_CLEAR, STAR_REWARDS, STAR_TIME, type StarReward, addStars, dueRewards } from '../logic/stars';
 import { type Mission, type MissionEvent, accept, applyEvent, claim } from '../logic/missions';
 import { type InfiniteEntry, addInfiniteEntry } from '../logic/powerups';
 import { addAttempt, addDailyEntry, rollDaily, todayString } from '../logic/daily';
@@ -37,6 +38,42 @@ class SaveManager {
   constructor() {
     sfx.setMuted(this.data.muted);
     sfx.setVolumes(this.data.volumes);
+    this.migrateExtras();
+  }
+
+  /**
+   * Saves de antes das estrelas e dos bichinhos: fases já concluídas ganham a estrela de
+   * concluir (e a de tempo, se o melhor tempo bate o alvo); quem já venceu um chefe secreto
+   * ganha o bichinho dele (sem equipar).
+   */
+  private migrateExtras(): void {
+    let data = this.data;
+    for (const [key, best] of Object.entries(data.bestTimes)) {
+      const i = Number(key);
+      const par = LEVELS[i]?.par ?? 0;
+      data = { ...data, stars: addStars(data.stars, i, STAR_CLEAR | (par > 0 && best <= par ? STAR_TIME : 0)).state };
+    }
+    for (const pet of PETS) {
+      if (pet.boss && data.storySeen.includes(`secret-cleared:${pet.boss}`) && !isOwned(data, 'pet', pet.id)) data = { ...data, ownedPets: [...data.ownedPets, pet.id] };
+    }
+    if (data !== this.data) this.data = data;
+  }
+
+  /** Junta as estrelas da conclusão; devolve os bits novos. */
+  recordStars(levelIndex: number, mask: number): number {
+    const { state, gained } = addStars(this.data.stars, levelIndex, mask);
+    if (gained) this.commit({ ...this.data, stars: state });
+    return gained;
+  }
+
+  /** Entrega os prêmios de estrelas alcançados (moedas na carteira, itens equipados). */
+  claimStarRewards(): StarReward[] {
+    const due = dueRewards(this.data.stars);
+    if (due.length === 0) return [];
+    let data: SaveData = { ...this.data, stars: { ...this.data.stars, claimed: Math.min(STAR_REWARDS.length, this.data.stars.claimed + due.length) } };
+    for (const r of due) data = 'coins' in r ? deposit(data, r.coins) : grantItem(data, r.item.category, r.item.id);
+    this.commit(data);
+    return due;
   }
 
   /** Muda um canal de volume em um passo (e aplica na hora). */

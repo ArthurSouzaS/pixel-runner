@@ -11,6 +11,8 @@ import { isLevelUnlocked } from '../logic/progress';
 import { findSkin } from '../logic/shop';
 import { formatScore, formatTime } from '../logic/score';
 import { saveManager } from '../systems/saveManager';
+import { announceStarRewards } from '../systems/starRewards';
+import { STAR_BITS, countStars, totalStars } from '../logic/stars';
 import { pixelText } from '../ui/text';
 import { PixelButton } from '../ui/Button';
 import { abilityText, levelName, worldName } from '../i18n/data';
@@ -104,6 +106,8 @@ export class WorldMapScene extends Phaser.Scene {
   }
 
   create(data: { world?: number } = {}): void {
+    // Saves de antes das estrelas podem já ter prêmios alcançados.
+    announceStarRewards(this);
     const save = saveManager.get();
     this.nodes = [];
     this.starting = false;
@@ -142,6 +146,9 @@ export class WorldMapScene extends Phaser.Scene {
     fixed(this.add.rectangle(0, 0, GAME_WIDTH, 20, COLORS.ink, 0.75).setOrigin(0).setDepth(30));
     fixed(pixelText(this, 8, 6, t('map.title'), { size: 8, color: COLORS.yellow }).setDepth(31));
     fixed(pixelText(this, GAME_WIDTH / 2, 6, t('menu.record', { score: formatScore(save.highScore) }), { size: 8, color: COLORS.cyan }).setOrigin(0.5, 0).setDepth(31));
+    // Total de estrelas, ao lado das moedas.
+    fixed(this.add.image(GAME_WIDTH - 128, 10, 'star').setDepth(31));
+    fixed(pixelText(this, GAME_WIDTH - 121, 6, t('map.stars', { n: totalStars(save.stars), total: LEVELS.length * 3 }), { size: 8, color: COLORS.yellow }).setDepth(31));
     fixed(this.add.image(GAME_WIDTH - 60, 10, 'coin', 0).setDepth(31));
     fixed(pixelText(this, GAME_WIDTH - 52, 6, String(save.wallet), { size: 8, color: COLORS.yellow }).setDepth(31));
 
@@ -783,7 +790,11 @@ export class WorldMapScene extends Phaser.Scene {
     c.add(this.add.circle(0, 0, r, fill).setStrokeStyle(2, COLORS.ink));
     if (unlocked) c.add(pixelText(this, 0, 1, String(i + 1), { size: 8, color: COLORS.ink, strokeThickness: 0 }).setOrigin(0.5));
     else c.add(this.add.image(0, 0, 'lock'));
-    if (cleared) c.add(this.add.image(r - 2, -r + 2, 'star'));
+    // Três estrelinhas embaixo da bolinha (cheias as já ganhas).
+    if (unlocked) {
+      const mask = save.stars.levels[i] ?? 0;
+      STAR_BITS.forEach((bit, k) => c.add(this.add.image((k - 1) * 6, r + 5, 'star-mini', mask & bit ? 0 : 1)));
+    }
     // Rosto do chefe desenhado no tamanho certo (encolher o sprite grande deixava ele borrado).
     if (boss && unlocked) c.add(this.add.image(0, -r - 8, `boss-icon-${LEVELS[i].boss}`));
     c.setSize(r * 2 + 10, r * 2 + 10).setInteractive({ useHandCursor: true });
@@ -843,6 +854,7 @@ export class WorldMapScene extends Phaser.Scene {
     }
     const best = save.bestTimes[this.index];
     const extras = [best !== undefined ? t('map.best', { time: formatTime(best) }) : t('map.notCleared')];
+    if (best !== undefined) extras.unshift(t('map.starsLine', { n: countStars(save.stars.levels[this.index] ?? 0) }));
     if (level.ability) extras.push(t('map.orb', { name: abilityText(level.ability, 'name', ABILITIES[level.ability].name) }));
     if (level.boss) extras.push(t('map.boss'));
     // Na tela estreita (480) a linha de detalhes não pode passar por baixo dos botões:

@@ -1,0 +1,51 @@
+import { describe, expect, it } from 'vitest';
+import { STAR_CLEAR, STAR_PERFECT, STAR_REWARDS, STAR_TIME, addStars, countStars, dueRewards, emptyStars, nextReward, sanitizeStars, starsFor, totalStars } from '../src/logic/stars';
+import { sanitizeSave } from '../src/logic/save';
+
+const base = { coinsTotal: 10, coinsCollected: 3, enemiesTotal: 4, enemiesDefeated: 1, deaths: 2, seconds: 90, parSeconds: 60 };
+
+describe('estrelas', () => {
+  it('concluir sempre dá a primeira', () => {
+    expect(starsFor(base)).toBe(STAR_CLEAR);
+  });
+
+  it('perfeita com todas as moedas ou todos os inimigos', () => {
+    expect(starsFor({ ...base, coinsCollected: 10 }) & STAR_PERFECT).toBeTruthy();
+    expect(starsFor({ ...base, enemiesDefeated: 4 }) & STAR_PERFECT).toBeTruthy();
+  });
+
+  it('arena sem moedas nem inimigos: perfeita é vencer sem morrer', () => {
+    const arena = { ...base, coinsTotal: 0, coinsCollected: 0, enemiesTotal: 0, enemiesDefeated: 0 };
+    expect(starsFor(arena) & STAR_PERFECT).toBe(0);
+    expect(starsFor({ ...arena, deaths: 0 }) & STAR_PERFECT).toBeTruthy();
+  });
+
+  it('tempo-alvo', () => {
+    expect(starsFor({ ...base, seconds: 60 }) & STAR_TIME).toBeTruthy();
+    expect(starsFor({ ...base, seconds: 61 }) & STAR_TIME).toBe(0);
+  });
+
+  it('junta estrelas sem perder as antigas e diz quais são novas', () => {
+    let s = addStars(emptyStars(), 3, STAR_CLEAR | STAR_TIME).state;
+    const r = addStars(s, 3, STAR_CLEAR | STAR_PERFECT);
+    s = r.state;
+    expect(r.gained).toBe(STAR_PERFECT);
+    expect(countStars(s.levels[3])).toBe(3);
+    expect(totalStars(s)).toBe(3);
+    expect(addStars(s, 3, STAR_CLEAR).gained).toBe(0);
+  });
+
+  it('prêmios em ordem, entregues uma vez', () => {
+    const levels: Record<number, number> = {};
+    for (let i = 0; i < 9; i++) levels[i] = 7; // 27 estrelas
+    expect(dueRewards({ levels, claimed: 0 }).map((r) => r.stars)).toEqual([10, 25]);
+    expect(dueRewards({ levels, claimed: 2 })).toEqual([]);
+    expect(nextReward({ levels, claimed: 2 })?.stars).toBe(45);
+    expect(STAR_REWARDS[STAR_REWARDS.length - 1].stars).toBe(150);
+  });
+
+  it('save antigo começa sem estrelas; dados inválidos são descartados', () => {
+    expect(sanitizeSave({}, 50).stars).toEqual(emptyStars());
+    expect(sanitizeStars({ levels: { 0: 7, 1: 9, 70: 3, x: 1, 2: -1 }, claimed: 99 }, 50)).toEqual({ levels: { 0: 7, 1: 1 }, claimed: STAR_REWARDS.length });
+  });
+});

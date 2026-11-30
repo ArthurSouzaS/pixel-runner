@@ -18,6 +18,10 @@ import {
   PORTAL_FRAMES,
   SPIKE_ART,
   STAR_ART,
+  STAR_BIG_ART,
+  STAR_EMPTY_ART,
+  STAR_MINI_ART,
+  STAR_MINI_EMPTY_ART,
   TURRET_FRAMES,
   WALKER_FRAMES,
   SPRING_FRAMES,
@@ -131,6 +135,8 @@ export function createSpriteTextures(scene: Phaser.Scene): void {
   createSheet(scene, 'heart', [HEART_ART]);
   createSheet(scene, 'lock', [LOCK_ART]);
   createSheet(scene, 'star', [STAR_ART]);
+  createSheet(scene, 'star-big', [STAR_BIG_ART, STAR_EMPTY_ART]);
+  createSheet(scene, 'star-mini', [STAR_MINI_ART, STAR_MINI_EMPTY_ART]);
   createSheet(scene, 'spring', SPRING_FRAMES);
   createSheet(scene, 'faller', [FALLER_ART]);
   createSheet(scene, 'fish', FISH_FRAMES);
