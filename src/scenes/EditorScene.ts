@@ -17,6 +17,8 @@ import {
   getCell,
   levelWidth,
   loadEditorSlots,
+  decodeShareCode,
+  encodeShareCode,
   MAX_NAME_LENGTH,
   resizeLevel,
   saveEditorSlot,
@@ -521,12 +523,51 @@ export class EditorScene extends Phaser.Scene {
     input.click();
   }
 
+  /** Copia o código da fase (para mandar por mensagem); sem área de transferência, mostra para copiar. */
+  private copyCode(): void {
+    const code = encodeShareCode(this.level);
+    const fallback = (): void => {
+      window.prompt(t('editor.shareManual'), code);
+    };
+    if (navigator.clipboard?.writeText) {
+      navigator.clipboard
+        .writeText(code)
+        .then(() => {
+          sfx.play('confirm');
+          this.toast(t('editor.shareCopied', { n: code.length }), COLORS.lightGreen);
+        })
+        .catch(fallback);
+    } else fallback();
+  }
+
+  /** Cola um código de fase recebido de outra pessoa. */
+  private pasteCode(): void {
+    const text = window.prompt(t('editor.sharePrompt'), '');
+    if (!text) return;
+    const result = decodeShareCode(text);
+    if (!result.ok) {
+      sfx.play('hurt');
+      this.toast(t('editor.importError', { error: result.error }), COLORS.red);
+      return;
+    }
+    this.undoStack.push(this.level);
+    this.level = result.level;
+    this.dirty = true;
+    this.cameras.main.scrollX = 0;
+    this.rebuildMap();
+    sfx.play('confirm');
+    this.toast(t('editor.imported', { name: result.level.name }), COLORS.lightGreen);
+  }
+
   private openMenu(): void {
     if (this.menuPanel) return;
     this.painting = false;
     const cx = GAME_WIDTH / 2;
+    // O aviso do topo não aparece por cima do menu.
+    this.tweens.killTweensOf(this.toastText);
+    this.toastText.setAlpha(0);
     this.menuPanel = this.addToUi(this.add.container(0, 0));
-    const shade = this.add.rectangle(0, 0, GAME_WIDTH, GAME_HEIGHT, COLORS.ink, 0.75).setOrigin(0).setInteractive();
+    const shade = this.add.rectangle(0, 0, GAME_WIDTH, GAME_HEIGHT, COLORS.ink, 0.9).setOrigin(0).setInteractive();
     this.menuPanel.add(shade);
     this.menuPanel.add(pixelText(this, cx, 18, t('editor.menuTitle'), { size: 12, color: COLORS.yellow }).setOrigin(0.5));
     const items = [
@@ -543,10 +584,17 @@ export class EditorScene extends Phaser.Scene {
       { label: t('editor.narrower'), action: () => this.closeMenu(() => this.resize(-10)) },
       { label: t('editor.export'), action: () => this.closeMenu(() => this.exportJson()) },
       { label: t('editor.import'), action: () => this.closeMenu(() => this.importJson()) },
+      { label: t('editor.shareCopy'), action: () => this.closeMenu(() => this.copyCode()) },
+      { label: t('editor.sharePaste'), action: () => this.closeMenu(() => this.pasteCode()) },
       { label: tk('editor.undo'), action: () => this.closeMenu(() => this.undo()) },
       { label: t('editor.exit'), action: () => this.exit() },
     ];
-    this.menuList = new MenuList(this, cx, 38, items, 15, 8);
+    // Espaço entre linhas encolhe para todas caberem na tela (mais baixa no PC).
+    const rowH = Math.min(15, Math.floor((GAME_HEIGHT - 44 - 6) / items.length));
+    this.menuList = new MenuList(this, cx, 44, items, rowH, 8);
+    // O fundo da opção escolhida vai no painel (fora dele aparecia duplicado e deslocado,
+    // desenhado também pela câmera do mapa).
+    this.menuPanel.add(this.menuList.getHighlight());
     this.menuList.getTexts().forEach((t) => this.menuPanel?.add(t));
     this.menuPanel.add(this.menuList.getCursor());
   }

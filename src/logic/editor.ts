@@ -231,3 +231,92 @@ export function saveEditorSlot(storage: StorageLike | null | undefined, slots: E
   }
   return next;
 }
+
+// ---------------------------------------------------------------------------
+// Código de compartilhamento ("PR1-...")
+// ---------------------------------------------------------------------------
+
+export const SHARE_PREFIX = 'PR1-';
+
+/** Compressão simples: repetições viram "número + caractere" (o mapa é quase todo "."). */
+export function rleEncode(text: string): string {
+  let out = '';
+  for (let i = 0; i < text.length; ) {
+    let j = i;
+    while (j < text.length && text[j] === text[i]) j++;
+    const n = j - i;
+    out += (n > 1 ? String(n) : '') + text[i];
+    i = j;
+  }
+  return out;
+}
+
+export function rleDecode(text: string): string | null {
+  let out = '';
+  let num = '';
+  for (const ch of text) {
+    if (ch >= '0' && ch <= '9') {
+      num += ch;
+      continue;
+    }
+    const n = num ? Number(num) : 1;
+    if (n > 10000 || out.length + n > 20000) return null;
+    out += ch.repeat(n);
+    num = '';
+  }
+  return num ? null : out;
+}
+
+function toBase64Url(text: string): string {
+  const bytes = new TextEncoder().encode(text);
+  let bin = '';
+  bytes.forEach((b) => (bin += String.fromCharCode(b)));
+  return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
+function fromBase64Url(text: string): string | null {
+  try {
+    const bin = atob(text.replace(/-/g, '+').replace(/_/g, '/'));
+    return new TextDecoder().decode(Uint8Array.from(bin, (c) => c.charCodeAt(0)));
+  } catch {
+    return null;
+  }
+}
+
+/** Dois caracteres de conferência (pega código cortado ou digitado errado). */
+function checksum(text: string): string {
+  let h = 7;
+  for (let i = 0; i < text.length; i++) h = (h * 31 + text.charCodeAt(i)) % 1296;
+  return h.toString(36).padStart(2, '0');
+}
+
+/**
+ * Código curto para mandar a fase por mensagem: nome, tema e mapa (com as linhas
+ * comprimidas), em base64 de URL, com prefixo de versão e conferência.
+ */
+export function encodeShareCode(level: CustomLevel): string {
+  const body = [level.name.replace(/[|\n]/g, ' '), level.theme, String(levelWidth(level)), rleEncode(level.map.join(''))].join('|');
+  const payload = toBase64Url(body);
+  return `${SHARE_PREFIX}${checksum(payload)}${payload}`;
+}
+
+export function decodeShareCode(code: string): ImportResult {
+  const clean = code.replace(/\s+/g, '');
+  if (!clean.startsWith(SHARE_PREFIX)) return { ok: false, error: t('editor.err.code') };
+  const sum = clean.slice(SHARE_PREFIX.length, SHARE_PREFIX.length + 2);
+  const payload = clean.slice(SHARE_PREFIX.length + 2);
+  if (!payload || checksum(payload) !== sum) return { ok: false, error: t('editor.err.code') };
+  const body = fromBase64Url(payload);
+  const parts = body?.split('|');
+  if (!parts || parts.length !== 4) return { ok: false, error: t('editor.err.code') };
+  const [name, theme, widthText, rle] = parts;
+  const width = Number(widthText);
+  const flat = rleDecode(rle);
+  if (!Number.isInteger(width) || width < EDITOR_MIN_WIDTH || width > EDITOR_MAX_WIDTH || !flat || flat.length !== width * EDITOR_HEIGHT) return { ok: false, error: t('editor.err.code') };
+  const map = Array.from({ length: EDITOR_HEIGHT }, (_, r) => flat.slice(r * width, (r + 1) * width));
+  const level = sanitizeCustomLevel({ name, theme, map });
+  if (!level) return { ok: false, error: t('editor.err.code') };
+  const result = validateCustomLevel(level);
+  if (!result.valid) return { ok: false, error: result.errors[0] };
+  return { ok: true, level };
+}

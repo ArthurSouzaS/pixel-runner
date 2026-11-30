@@ -1240,4 +1240,10 @@ export const en: Dictionary = {
   "quest.dashes": "Dash {n} times",
   "quest.perfect": "100% coins in {n} level(s)",
   "quest.flawless": "Clear {n} levels without dying",
+  "editor.shareCopy": "Copy level code",
+  "editor.sharePaste": "Paste level code",
+  "editor.shareManual": "Copy the level code and send it to a friend:",
+  "editor.shareCopied": "Code copied ({n} chars)! Send it to a friend.",
+  "editor.sharePrompt": "Paste the level code (starts with PR1-):",
+  "editor.err.code": "invalid or incomplete code",
 };

@@ -182,3 +182,29 @@ describe('editor: slots no localStorage', () => {
     expect(saveEditorSlot(null, slots, 5, createCustomLevel())).toBe(slots);
   });
 });
+
+describe('código de compartilhamento', async () => {
+  const { createCustomLevel, setCell, encodeShareCode, decodeShareCode, rleEncode, rleDecode, EDITOR_MAX_WIDTH } = await import('../src/logic/editor');
+  it('compressão ida e volta', () => {
+    expect(rleEncode('....##.o')).toBe('4.2#.o');
+    expect(rleDecode('4.2#.o')).toBe('....##.o');
+    expect(rleDecode('5')).toBeNull();
+  });
+  it('a fase volta igual pelo código, e o código é curto', () => {
+    let level = createCustomLevel(60, 'Minha fase', 'ice');
+    level = setCell(level, 10, 12, 'o');
+    level = setCell(level, 20, 13, 'w');
+    const code = encodeShareCode(level);
+    expect(code.startsWith('PR1-')).toBe(true);
+    expect(code.length).toBeLessThan(400);
+    const back = decodeShareCode(`  ${code}\n`);
+    expect(back.ok && back.level).toEqual(level);
+  });
+  it('recusa código cortado ou alterado', () => {
+    const code = encodeShareCode(createCustomLevel(EDITOR_MAX_WIDTH, 'Grande'));
+    expect(decodeShareCode(code.slice(0, -3)).ok).toBe(false);
+    expect(decodeShareCode(code.replace('PR1-', 'PR2-')).ok).toBe(false);
+    expect(decodeShareCode('qualquer coisa').ok).toBe(false);
+    expect(decodeShareCode(code).ok).toBe(true);
+  });
+});

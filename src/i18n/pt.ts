@@ -840,4 +840,10 @@ export const pt: Dictionary = {
   "quest.dashes": "Dê {n} dashes",
   "quest.perfect": "Moedas 100% em {n} fase(s)",
   "quest.flawless": "Conclua {n} fases sem morrer",
+  "editor.shareCopy": "Copiar código da fase",
+  "editor.sharePaste": "Colar código de fase",
+  "editor.shareManual": "Copie o código da fase e mande para um amigo:",
+  "editor.shareCopied": "Código copiado ({n} letras)! Mande para um amigo.",
+  "editor.sharePrompt": "Cole o código da fase (começa com PR1-):",
+  "editor.err.code": "código inválido ou incompleto",
 };

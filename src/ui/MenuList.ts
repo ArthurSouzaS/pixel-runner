@@ -82,6 +82,11 @@ export class MenuList {
     return this.cursor;
   }
 
+  /** Fundo da opção escolhida (para pôr num contêiner junto com os textos). */
+  getHighlight(): Phaser.GameObjects.Graphics {
+    return this.highlight;
+  }
+
   /** Remove os textos e os atalhos de teclado. */
   destroy(): void {
     for (const [event, fn] of this.keyHandlers) this.kb?.off(event, fn);
