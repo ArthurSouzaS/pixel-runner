@@ -8,6 +8,7 @@ import { COLORS } from '../gfx/palette';
 import { ensurePixSkin, ensurePlayer2Skin } from '../gfx/skins';
 import { PETS, findSkin, findTrail } from '../logic/shop';
 import { starsFor } from '../logic/stars';
+import { TUTORIAL_STEPS, Tutorial, type TutorialEvent } from '../logic/tutorial';
 import { BossArmor, HARD, hardUnlocked } from '../logic/hardMode';
 import type { WorldStatKey } from '../logic/worldStats';
 import { announceStarRewards } from '../systems/starRewards';
@@ -188,6 +189,9 @@ export class LevelScene extends Phaser.Scene {
   private infinite: InfiniteRunData | null = null;
   private speedrun: SpeedrunRunData | null = null;
   private rush: RushRunData | null = null;
+  /** Tutorial interativo (fase 1, primeira vez). */
+  private tutorial: Tutorial | null = null;
+  private tutorialStartX = 0;
   private recorder: GhostRecorder | null = null;
   private ghost: Player | null = null;
   private ghostPlayback: GhostPlayback | null = null;
@@ -439,7 +443,12 @@ export class LevelScene extends Phaser.Scene {
     this.createFx();
     this.createObjects();
     this.createEnvironment();
-    this.createHints();
+    // Fase 1 ainda não concluída: tutorial passo a passo no lugar das placas de dica.
+    const firstTime = this.levelIndex === 0 && !this.custom && !this.infinite && !this.speedrun && !this.rush && this.mode === 'single' && saveManager.get().bestTimes[0] === undefined;
+    this.tutorial = firstTime ? new Tutorial() : null;
+    this.tutorialStartX = this.player.x;
+    if (!this.tutorial) this.createHints();
+    else this.time.delayedCall(2800, () => this.emitTutorial());
 
     // Gravidade da fase (o Mundo 3 tem gravidade baixa). Com inversores, cair "para cima" também é queda.
     this.physics.world.gravity.y = BASE_GRAVITY * (this.level.gravity ?? 1);
@@ -574,6 +583,7 @@ export class LevelScene extends Phaser.Scene {
     player.onJump = (double) => {
       this.fx.dust.explode(double ? 10 : 5, player.x, player.body.bottom);
       saveManager.stat(double ? 'doubleJumps' : 'jumps');
+      this.tutorialEvent(double ? 'doubleJump' : 'jump');
       // Blocos do Mundo 9: cada pulo (fora da água) troca quais estão sólidos.
       if (this.switchBlocks.length > 0 && !player.env.inWater) {
         this.switchJumps++;
@@ -584,6 +594,7 @@ export class LevelScene extends Phaser.Scene {
       this.fx.dust.explode(8, player.x, player.y);
       this.cameras.main.shake(60, 0.002);
       saveManager.stat('dashes');
+      this.tutorialEvent('dash');
     };
     player.onRush = () => {
       this.fx.dust.explode(12, player.x, player.y);
@@ -1329,6 +1340,7 @@ export class LevelScene extends Phaser.Scene {
       this.cosmetics?.update(body, dt);
     }
     this.updateMusicMood(dt);
+    if (this.tutorial && !this.tutorial.finished && this.player.x - this.tutorialStartX > 56) this.tutorialEvent('move');
     this.watchFps(delta);
     this.updateShieldDrop();
     if (this.talking && this.dialogue) {
@@ -1500,6 +1512,7 @@ export class LevelScene extends Phaser.Scene {
     }
     sfx.play('checkpoint');
     this.fx.confetti.explode(16, flag.x, flag.y - 8);
+    this.tutorialEvent('checkpoint');
   }
 
   private touchEnemy(player: Player, enemy: Enemy): void {
@@ -1542,6 +1555,7 @@ export class LevelScene extends Phaser.Scene {
       sfx.play('stomp');
       enemy.kill();
       saveManager.stat('enemies');
+      this.tutorialEvent('stomp');
       saveManager.statMax('maxCombo', player.combo);
     } else if (!player.isInvulnerable) {
       this.killPlayer(player);
@@ -1633,6 +1647,20 @@ export class LevelScene extends Phaser.Scene {
     p.enemies = p.enemies.filter((e) => e.x > gx);
     p.coins = p.coins.filter((c) => c.x > gx);
     p.checkpoints = p.checkpoints.filter((c) => c.x > gx);
+  }
+
+  /** Algo que o tutorial pede foi feito: marca e atualiza o painel. */
+  private tutorialEvent(event: TutorialEvent): void {
+    if (!this.tutorial || this.tutorial.finished) return;
+    this.tutorial.record(event);
+    this.emitTutorial();
+  }
+
+  private emitTutorial(): void {
+    const tut = this.tutorial;
+    if (!tut) return;
+    const completed = tut.advance();
+    this.events.emit('tutorial', { step: tut.current, index: tut.index, total: TUTORIAL_STEPS.length, completed: completed.length });
   }
 
   /** Luta da Arena dos Chefes vencida: próxima luta ou resultado final. */

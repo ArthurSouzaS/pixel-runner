@@ -9,6 +9,10 @@ import { POWERUPS } from '../logic/powerups';
 import { t } from '../i18n';
 import type { LevelScene, PanelStars } from './LevelScene';
 import { STAR_BITS } from '../logic/stars';
+import type { TutorialEvent } from '../logic/tutorial';
+import { drawPanel } from '../ui/Button';
+import { gamepads } from '../input/gamepad';
+import { saveManager } from '../systems/saveManager';
 import { sfx } from '../audio/Sfx';
 
 /** HUD: vidas, moedas, tempo, placar, barra do chefe e controles de toque. */
@@ -41,6 +45,7 @@ export class HUDScene extends Phaser.Scene {
   }
 
   create(): void {
+    this.tutorialBox = null;
     this.add.rectangle(0, 0, GAME_WIDTH, 20, COLORS.ink, 0.55).setOrigin(0);
 
     const info = this.level.getLevelInfo();
@@ -93,6 +98,8 @@ export class HUDScene extends Phaser.Scene {
     // À esquerda, sob vidas e moedas (o canto direito é dos avisos de conquista).
     if (info.hard) pixelText(this, 8, 24, t('hud.hard'), { size: 8, color: COLORS.red }).setAlpha(0.9);
     this.level.events.on('panel', this.showPanel, this);
+    this.level.events.on('tutorial', this.showTutorial, this);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.level.events.off('tutorial', this.showTutorial, this));
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.level.events.off('panel', this.showPanel, this));
     this.showLevelCard(info.custom ? t('hud.custom') : info.label, info.name, info.subtitle);
 
@@ -132,6 +139,8 @@ export class HUDScene extends Phaser.Scene {
   }
 
   /** Painel central (fim de fase / resultado da corrida). */
+  private tutorialBox: Phaser.GameObjects.Container | null = null;
+
   private showPanel(data: { title: string; lines: string[]; footer: string; color: number; stars?: PanelStars }): void {
     const cx = GAME_WIDTH / 2;
     const c = this.add.container(cx, 0).setDepth(50);
@@ -181,6 +190,42 @@ export class HUDScene extends Phaser.Scene {
         this.time.delayedCall(2100 + i * 260, () => caption.active && caption.setText(captions[i]).setColor('#a7f070'));
       }
     });
+  }
+
+  /** Painel do tutorial (embaixo, no meio): a tarefa da vez, e "OK!" ao concluir. */
+  private showTutorial(data: { step: TutorialEvent | null; index: number; total: number; completed: number }): void {
+    const build = (): void => {
+      this.tutorialBox?.destroy();
+      const touch = usingTouch();
+      const pad = !touch && gamepads.connectedCount > 0;
+      const stick = touch && saveManager.get().access.touchStick;
+      const w = Math.min(300, GAME_WIDTH - 40);
+      const c = this.add.container(GAME_WIDTH / 2, GAME_HEIGHT - 34).setDepth(40);
+      const variant = (step: string): string => (stick && step === 'move' ? `tut.${step}.stick` : touch ? `tut.${step}.touch` : pad ? `tut.${step}.pad` : `tut.${step}.key`);
+      const body = data.step ? t(variant(data.step)) : t('tut.done');
+      const text = pixelText(this, 0, 6, body, { size: 8, scalable: true, align: 'center', wrap: w - 16 }).setOrigin(0.5);
+      const h = Math.max(32, text.height + 22);
+      const g = this.add.graphics();
+      drawPanel(g, -w / 2, -h / 2, w, h, COLORS.ink, 0.88, data.step ? COLORS.cyan : COLORS.lightGreen, 2);
+      const label = pixelText(this, 0, -h / 2 + 7, data.step ? t('tut.label', { n: data.index + 1, total: data.total }) : t('tut.label.done'), { size: 8, color: data.step ? COLORS.cyan : COLORS.lightGreen }).setOrigin(0.5);
+      text.setY(label.y + 8 + text.height / 2);
+      c.add([g, label, text]);
+      c.setAlpha(0).setY(c.y + 8);
+      this.tweens.add({ targets: c, alpha: 1, y: GAME_HEIGHT - 34, duration: 220, ease: 'Quad.easeOut' });
+      this.tutorialBox = c;
+      if (!data.step) this.tweens.add({ targets: c, alpha: 0, delay: 4500, duration: 400, onComplete: () => c.destroy() });
+    };
+    if (data.completed > 0 && this.tutorialBox) {
+      // Tarefa feita: "OK!" verde por um instante, depois a próxima.
+      const box = this.tutorialBox;
+      const ok = pixelText(this, 0, 0, t('tut.ok'), { size: 12, color: COLORS.lightGreen }).setOrigin(0.5);
+      box.add(ok);
+      box.list.forEach((o) => o !== ok && 'setAlpha' in o && (o as unknown as Phaser.GameObjects.Components.Alpha).setAlpha(0.25));
+      sfx.play('confirm');
+      this.tweens.add({ targets: ok, scale: { from: 0.4, to: 1.2 }, duration: 200, yoyo: true, hold: 220, onComplete: build });
+      return;
+    }
+    build();
   }
 
   private showLevelCard(n: string, name: string, subtitle: string): void {
