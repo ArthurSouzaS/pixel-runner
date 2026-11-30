@@ -58,6 +58,11 @@ import {
   GHOSTFIRE_ART,
   BARON_FRAMES,
   BOSS_ICON_BARON,
+  JELLY_ART,
+  COTTON_ART,
+  GUMDROP_ART,
+  PUDDING_FRAMES,
+  BOSS_ICON_PUDDING,
   BOSS_ICON_SCARAB,
   SAW_ART,
   CRUSHER_ART,
@@ -153,6 +158,11 @@ export function createSpriteTextures(scene: Phaser.Scene): void {
   createSheet(scene, 'ghostfire', [GHOSTFIRE_ART]);
   createSheet(scene, 'baron', BARON_FRAMES, 2);
   createSheet(scene, 'boss-icon-baron', [BOSS_ICON_BARON]);
+  createSheet(scene, 'jelly-block', [JELLY_ART]);
+  createSheet(scene, 'cotton', [COTTON_ART]);
+  createSheet(scene, 'gumdrop', [GUMDROP_ART]);
+  createSheet(scene, 'pudding', PUDDING_FRAMES, 2);
+  createSheet(scene, 'boss-icon-pudding', [BOSS_ICON_PUDDING]);
   createSheet(scene, 'saw', [SAW_ART]);
   createSheet(scene, 'crusher', [CRUSHER_ART]);
   createSheet(scene, 'missile', [MISSILE_ART]);
@@ -494,6 +504,32 @@ const TILE_COLORS: Record<ThemeKey, TileColors> = {
     fill: PALETTE.n, fillDark: PALETTE.k, fillLight: PALETTE.p,
     block: PALETTE.p, blockLight: '#7b3f7b', blockDark: PALETTE.k,
   },
+  // Mundo 10: Reino Doce (cobertura colorida em cima, bolo/biscoito embaixo)
+  sweets: {
+    top: '#ff9ecb', topLight: PALETTE.w, topDark: PALETTE.r,
+    fill: '#e8b07a', fillDark: PALETTE.u, fillLight: PALETTE.y,
+    block: '#ff9ecb', blockLight: PALETTE.w, blockDark: PALETTE.r,
+  },
+  cocoa: {
+    top: PALETTE.u, topLight: '#c99a5a', topDark: PALETTE.U,
+    fill: PALETTE.U, fillDark: PALETTE.k, fillLight: PALETTE.u,
+    block: '#ff9ecb', blockLight: PALETTE.w, blockDark: PALETTE.r,
+  },
+  jelly: {
+    top: PALETTE.l, topLight: PALETTE.w, topDark: PALETTE.t,
+    fill: '#e8b07a', fillDark: PALETTE.u, fillLight: PALETTE.y,
+    block: PALETTE.B, blockLight: PALETTE.c, blockDark: PALETTE.b,
+  },
+  caramel: {
+    top: PALETTE.o, topLight: PALETTE.y, topDark: PALETTE.r,
+    fill: PALETTE.u, fillDark: PALETTE.U, fillLight: PALETTE.o,
+    block: PALETTE.y, blockLight: PALETTE.w, blockDark: PALETTE.o,
+  },
+  palace: {
+    top: PALETTE.w, topLight: PALETTE.w, topDark: '#ff9ecb',
+    fill: '#ff9ecb', fillDark: PALETTE.r, fillLight: PALETTE.w,
+    block: PALETTE.c, blockLight: PALETTE.w, blockDark: PALETTE.B,
+  },
 };
 
 function px(ctx: CanvasRenderingContext2D, color: string, x: number, y: number, w = 1, h = 1): void {
@@ -690,6 +726,11 @@ const STYLE_BY_THEME: Record<ThemeKey, [SilhouetteStyle, SilhouetteStyle]> = {
   marsh: ['round', 'round'],
   catacomb: ['blocks', 'stalactites'],
   belfry: ['peaks', 'towers'],
+  sweets: ['round', 'round'],
+  cocoa: ['round', 'peaks'],
+  jelly: ['round', 'round'],
+  caramel: ['blocks', 'stalactites'],
+  palace: ['towers', 'towers'],
 };
 
 function drawSilhouette(

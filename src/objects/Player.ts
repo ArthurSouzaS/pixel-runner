@@ -250,7 +250,11 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     this.clearTint();
   }
 
+  /** Está segurando o pulo agora (a gelatina quica mais alto). */
+  holdingJump = false;
+
   update(input: PlayerInput, delta: number): void {
+    this.holdingJump = input.jumpHeld;
     if (this.dead) return;
     const T = PLAYER_TUNING;
     const dt = delta / 1000;

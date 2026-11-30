@@ -53,6 +53,10 @@ Todo o visual e o som são gerados por código, sem arquivos de imagem ou áudio
 - **Efeitos sonoros e trilha sonora** sintetizados em tempo real com a **Web Audio API**: uma trilha própria para cada mundo (com baixo, melodia, arpejos, acordes e bateria), uma para cada chefe, além de vila, mapa e créditos. As músicas ficam em `src/audio/songs.ts`, numa notação simples de notas, e o arranjo dinâmico (que muda conforme o que acontece no jogo) em `src/audio/arranger.ts`.
 - **Ícone do jogo** feito a partir da arte do Pix em `art/pix-icon-source.png`; os tamanhos (aba do navegador, PWA, Android e iPhone) são gerados por `scripts/generate-icons.py`.
 
+## Atualização: Reino Doce
+
+- 🍮 **Mundo 10 — Reino Doce**: 5 fases novas (46 a 50). O Capitão Vulto rouba a chave do Portal do Vazio e foge para um reino onde tudo é doce. Mecânicas: **blocos de gelatina** que fazem o Pix quicar (segurando o pulo, ele quica bem mais alto) e **nuvens de algodão-doce** que afundam devagar enquanto você está em cima. Tem rio de chocolate, montanha de gelatina, caverna de caramelo e o chefe **Rei Pudim**, que pula atrás de você soltando balas de goma e dá saltos enormes, caindo onde está a sombra. No fim ele devolve a chave.
+
 ## Atualização: Vale Assombrado
 
 - 👻 **Mundo 9 — Vale Assombrado**: 5 fases novas (41 a 45) com **blocos que trocam a cada pulo** (cada pulo inverte quais ficam sólidos: os azuis da lua ou os laranjas da chama), **fantasminhas** que atravessam paredes, um cemitério enevoado, uma mansão, um pântano, catacumbas escuras e o chefe **Barão Espectral**, que flutua no alto da torre do relógio, lança chamas fantasmas, some e reaparece em cima de você e mergulha até o chão (é aí que dá para pisar nele). No fim ele entrega a chave do Portal do Vazio.

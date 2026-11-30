@@ -8,7 +8,7 @@ describe('prateleira de troféus', () => {
   it('vai enchendo com o progresso', () => {
     expect(earnedTrophies({ ...base, unlockedLevels: 6 })).toEqual(['world1']);
     const stats = { ...emptyStats(), bossCore: 1, bossStorm: 1, bossEclipse: 1 };
-    const all = earnedTrophies({ stats, unlockedLevels: 25, abilities: ['a', 'b', 'c'], storySeen: ['world4', 'world5', 'world6', 'world7', 'world8', 'world9', 'secret-cleared:orelha', 'secret-cleared:vulto'], achievements: Array.from({ length: 20 }, (_, i) => `a${i}`) });
+    const all = earnedTrophies({ stats, unlockedLevels: 25, abilities: ['a', 'b', 'c'], storySeen: ['world4', 'world5', 'world6', 'world7', 'world8', 'world9', 'world10', 'secret-cleared:orelha', 'secret-cleared:vulto'], achievements: Array.from({ length: 20 }, (_, i) => `a${i}`) });
     expect(all).toHaveLength(AVAILABLE_TROPHIES.length);
     // Três prateleiras de 10, com lugares reservados para as próximas atualizações.
     expect(TROPHIES).toHaveLength(30);

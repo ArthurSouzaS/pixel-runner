@@ -48,6 +48,8 @@ export const ACHIEVEMENTS: readonly Achievement[] = [
   { id: 'boss-scarab', name: 'Caçador de tesouros', description: 'Derrote o Escaravelho Dourado.', check: (c) => !!c.storySeen?.includes('world8') },
   { id: 'world-9', name: 'Noite de arrepios', description: 'Chegue à última fase do Mundo 9.', check: (c) => c.unlockedLevels >= 45 },
   { id: 'boss-baron', name: 'Caça-fantasmas', description: 'Derrote o Barão Espectral.', check: (c) => !!c.storySeen?.includes('world9') },
+  { id: 'world-10', name: 'Dente doce', description: 'Chegue à última fase do Mundo 10.', check: (c) => c.unlockedLevels >= 50 },
+  { id: 'boss-pudding', name: 'Sobremesa servida', description: 'Derrote o Rei Pudim.', check: (c) => !!c.storySeen?.includes('world10') },
   { id: 'secret-planet', name: 'Sinal misterioso', description: 'Encontre o planeta secreto.', check: (c) => !!c.storySeen?.includes('secret-planet') },
   { id: 'boss-orelha', name: 'Melhor amigo', description: 'Derrote Orelha, o Guardião.', check: (c) => !!c.storySeen?.includes('secret-cleared:orelha') },
   { id: 'boss-vulto', name: 'Segredo de família', description: 'Derrote o Capitão Vulto.', check: (c) => !!c.storySeen?.includes('secret-cleared:vulto') },

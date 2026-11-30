@@ -55,9 +55,14 @@ export type ThemeKey =
   | 'manor'
   | 'marsh'
   | 'catacomb'
-  | 'belfry';
+  | 'belfry'
+  | 'sweets'
+  | 'cocoa'
+  | 'jelly'
+  | 'caramel'
+  | 'palace';
 
-export type BossKind = 'core' | 'storm' | 'eclipse' | 'colossus' | 'tree' | 'titan' | 'scarab' | 'baron' | 'orelha' | 'vulto';
+export type BossKind = 'core' | 'storm' | 'eclipse' | 'colossus' | 'tree' | 'titan' | 'scarab' | 'baron' | 'pudding' | 'orelha' | 'vulto';
 
 export interface LevelTheme {
   key: ThemeKey;
@@ -206,6 +211,10 @@ export interface LevelData {
   sandstorm?: SandstormData;
   /** Blocos que trocam a cada pulo (Mundo 9): uns ficam sólidos e os outros vazados. */
   switchBlocks?: SwitchBlockData[];
+  /** Blocos de gelatina (Mundo 10): quem cai em cima quica. */
+  jellies?: TileRect[];
+  /** Nuvens de algodão-doce (Mundo 10): afundam devagar com alguém em cima. */
+  cottons?: { x: number; y: number; width: number }[];
 }
 
 /** Tempestade de areia: a cada `period` ms sopra por `on` ms com força `strength` (px/s; negativa = para a esquerda), avisando antes. */

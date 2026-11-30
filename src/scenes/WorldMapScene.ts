@@ -68,13 +68,19 @@ const NODES: { x: number; y: number }[] = [
   { x: 1362, y: 178 },
   { x: 1386, y: 142 },
   { x: 1378, y: 96 },
+  // Mundo 10: Reino Doce (ilha de bolo com cobertura)
+  { x: 1468, y: 180 },
+  { x: 1492, y: 146 },
+  { x: 1522, y: 178 },
+  { x: 1546, y: 142 },
+  { x: 1538, y: 96 },
 ];
 
 /** Largura total do mapa (a câmera rola para mostrar o Mundo 4). */
 /** Ilha misteriosa "em breve" depois do último mundo (espaço para as próximas atualizações). */
-const MYSTERY = { x: 1504, y: 140 };
+const MYSTERY = { x: 1664, y: 140 };
 
-const MAP_W = 1580;
+const MAP_W = 1740;
 /** Planeta anelado: esconde a fase secreta (só abre clicando ou tocando nele). */
 const PLANET = { x: 372, y: 82 };
 
@@ -209,6 +215,7 @@ export class WorldMapScene extends Phaser.Scene {
       [1028, 140, 64, 70, 3, 0x1a1c2c],
       [1188, 140, 64, 70, 2, 0x8b5a3c],
       [1348, 140, 64, 70, 4, 0x1a1c2c],
+      [1508, 140, 64, 70, 6, 0x8b5a3c],
     ];
     for (const [cx, cy, rx, ry, seed] of islands) {
       this.blob(g, cx, cy + 4, rx + 14, ry + 12, 0x73eff7, seed, 0.18);
@@ -433,6 +440,41 @@ export class WorldMapScene extends Phaser.Scene {
     this.tweens.add({ targets: ghost, x: 1392, y: 154, alpha: 0.4, duration: 1800, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
   }
 
+  private drawSweetsIsland(g: Phaser.GameObjects.Graphics): void {
+    // Ilha de bolo: massa por baixo, cobertura rosa com gotas escorrendo.
+    this.blob(g, 1508, 140, 64, 70, 0x8b5a3c, 6);
+    this.blob(g, 1508, 140, 58, 64, 0xe8b07a, 6);
+    this.blob(g, 1504, 146, 48, 52, 0xff9ecb, 7);
+    g.fillStyle(0xff9ecb);
+    for (const [x, y, h] of [[1460, 150, 10], [1474, 180, 8], [1550, 160, 12], [1530, 192, 7]] as const) g.fillRoundedRect(x - 3, y, 6, h, 3);
+    // Granulado colorido
+    const sprinkles = [0x73eff7, 0xa7f070, 0xffcd75, 0xf4f4f4, 0x41a6f6];
+    for (let i = 0; i < 26; i++) {
+      const a = i * 2.4;
+      const r = 12 + (i * 7) % 34;
+      g.fillStyle(sprinkles[i % sprinkles.length]).fillRect(1504 + Math.cos(a) * r, 146 + Math.sin(a) * r * 0.9, 3, 1);
+    }
+    // Palácio de doces com torres de casquinha
+    g.fillStyle(0x1a1c2c).fillRect(1472, 92, 30, 24);
+    g.fillStyle(0xf4f4f4).fillRect(1473, 93, 28, 22);
+    g.fillStyle(0xff9ecb).fillRect(1473, 93, 28, 4);
+    for (const tx of [1468, 1500]) {
+      g.fillStyle(0x1a1c2c).fillRect(tx, 82, 10, 34).fillTriangle(tx - 2, 83, tx + 5, 68, tx + 12, 83);
+      g.fillStyle(0x73eff7).fillRect(tx + 1, 83, 8, 32);
+      g.fillStyle(0xe8b07a).fillTriangle(tx, 82, tx + 5, 70, tx + 10, 82);
+    }
+    g.fillStyle(0x1a1c2c).fillRect(1484, 104, 6, 11);
+    // Pirulitos espalhados
+    for (const [x, y, c] of [[1548, 120, 0xa7f070], [1456, 176, 0x73eff7], [1528, 204, 0xffcd75]] as const) {
+      g.fillStyle(0x1a1c2c).fillRect(x - 1, y - 2, 3, 12).fillCircle(x, y - 5, 6);
+      g.fillStyle(0xf4f4f4).fillRect(x, y - 1, 1, 10);
+      g.fillStyle(c).fillCircle(x, y - 5, 5);
+      g.fillStyle(0xf4f4f4).fillCircle(x, y - 5, 2);
+    }
+    // Pudim no lugar do chefe
+    this.add.image(1556, 82, 'boss-icon-pudding').setScale(1.5);
+  }
+
   /** Ilha ainda desconhecida, coberta de névoa, com "?" e "Em breve": o próximo mundo chega numa atualização. */
   private drawMysteryIsland(cx: number, cy: number): void {
     const g = this.add.graphics();
@@ -640,6 +682,8 @@ export class WorldMapScene extends Phaser.Scene {
     pixelText(this, 1028, 214, worldName(7, WORLDS[6].name), { size: 8, color: COLORS.white }).setOrigin(0.5);
     this.drawDesertIsland(g);
     this.drawHauntedIsland(g);
+    this.drawSweetsIsland(g);
+    pixelText(this, 1508, 214, worldName(10, WORLDS[9].name), { size: 8, color: COLORS.white }).setOrigin(0.5);
     pixelText(this, 1348, 214, worldName(9, WORLDS[8].name), { size: 8, color: COLORS.white }).setOrigin(0.5);
     pixelText(this, 1188, 214, worldName(8, WORLDS[7].name), { size: 8, color: COLORS.white }).setOrigin(0.5);
     this.drawMysteryIsland(MYSTERY.x, MYSTERY.y);

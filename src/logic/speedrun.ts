@@ -12,7 +12,7 @@ export interface SpeedrunCategory {
 
 export function categoryFor(id: string): SpeedrunCategory | null {
   if (id === 'all') return { id, levels: Array.from({ length: TOTAL_LEVELS }, (_, i) => i) };
-  const world = /^world-(\d)$/.exec(id);
+  const world = /^world-(\d+)$/.exec(id);
   if (world) {
     const w = Number(world[1]) - 1;
     if (w < 0 || w * LEVELS_PER_WORLD >= TOTAL_LEVELS) return null;

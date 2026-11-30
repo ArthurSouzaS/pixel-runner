@@ -79,12 +79,12 @@ export class DialogueBox {
       this.portrait.setTexture(ensurePixSkin(this.scene, skin.id, skin.colors), 0);
     } else if (line.speaker === 'vulto') {
       this.portrait.setTexture(ensurePixSkin(this.scene, 'vulto', VULTO_PORTRAIT_COLORS), 0);
-    } else if (line.speaker === 'baron') {
-      this.portrait.setTexture('boss-icon-baron', 0);
+    } else if (line.speaker === 'baron' || line.speaker === 'pudding') {
+      this.portrait.setTexture(`boss-icon-${line.speaker}`, 0);
     } else {
       this.portrait.setTexture(NPCS[line.speaker as NpcId].texture, 0);
     }
-    this.nameText.setText(t(isPix ? 'npc.pix' : line.speaker === 'vulto' ? 'npc.vulto' : line.speaker === 'baron' ? 'npc.baron' : NPCS[line.speaker as NpcId].nameKey));
+    this.nameText.setText(t(isPix ? 'npc.pix' : line.speaker === 'vulto' ? 'npc.vulto' : line.speaker === 'baron' ? 'npc.baron' : line.speaker === 'pudding' ? 'npc.pudding' : NPCS[line.speaker as NpcId].nameKey));
     this.full = t(line.key, line.params);
     this.shown = 0;
     this.body.setText('');

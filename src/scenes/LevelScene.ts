@@ -58,12 +58,15 @@ import { worldSongKey } from '../audio/songs';
 import { Conveyor, Geyser } from '../objects/volcanoHazards';
 import { CrystalPlatform, Stalactite } from '../objects/crystalHazards';
 import { SwitchBlocks } from '../objects/hauntedHazards';
+import { CottonPlatform, JellyBlock } from '../objects/sweetHazards';
+import { jellyBounce } from '../logic/sweets';
 import { switchState } from '../logic/haunted';
 import { ColossusBoss } from '../objects/ColossusBoss';
 import { AncientTreeBoss } from '../objects/AncientTreeBoss';
 import { TitanBoss } from '../objects/TitanBoss';
 import { ScarabBoss } from '../objects/ScarabBoss';
 import { BaronBoss } from '../objects/BaronBoss';
+import { PuddingBoss } from '../objects/PuddingBoss';
 import { Crusher } from '../objects/fortressHazards';
 import { sandstormAt } from '../logic/desert';
 import { generateDaily, generateRoom } from '../logic/procgen';
@@ -209,6 +212,9 @@ export class LevelScene extends Phaser.Scene {
   /** Blocos que trocam a cada pulo (Mundo 9) e quantos pulos já foram dados. */
   private switchBlocks: SwitchBlocks[] = [];
   private switchJumps = 0;
+  /** Gelatina e algodão-doce (Mundo 10). */
+  private jellies: JellyBlock[] = [];
+  private cottons: CottonPlatform[] = [];
   private stalactites: Stalactite[] = [];
   private darkness: Phaser.GameObjects.Image | null = null;
   // Mundo 7: Fortaleza Mecânica
@@ -358,6 +364,8 @@ export class LevelScene extends Phaser.Scene {
     this.crystals = [];
     this.switchBlocks = [];
     this.switchJumps = 0;
+    this.jellies = [];
+    this.cottons = [];
     this.stalactites = [];
     this.darkness = null;
     this.crushers = [];
@@ -701,6 +709,8 @@ export class LevelScene extends Phaser.Scene {
         this.boss = new ScarabBoss(this, c.x, c.y, arena, hooks);
       } else if (this.level.boss === 'baron') {
         this.boss = new BaronBoss(this, c.x, c.y, arena, hooks);
+      } else if (this.level.boss === 'pudding') {
+        this.boss = new PuddingBoss(this, c.x, c.y, arena, hooks);
       } else if (this.level.boss === 'titan') {
         this.boss = new TitanBoss(this, c.x, c.y, arena, { ...hooks, beam: (y: number, warnMs: number, onMs: number) => this.bossBeam(y, warnMs, onMs, arena.minX, arena.maxX) });
       } else if (this.level.boss === 'tree') {
@@ -821,6 +831,8 @@ export class LevelScene extends Phaser.Scene {
     (this.level.crystals ?? []).forEach((c, i) => this.crystals.push(new CrystalPlatform(this, c, i)));
     (this.level.blooms ?? []).forEach((c, i) => this.crystals.push(new CrystalPlatform(this, c, i, 'bloom-platform')));
     (this.level.switchBlocks ?? []).forEach((d) => this.switchBlocks.push(new SwitchBlocks(this, d)));
+    (this.level.jellies ?? []).forEach((d) => this.jellies.push(new JellyBlock(this, d)));
+    (this.level.cottons ?? []).forEach((d) => this.cottons.push(new CottonPlatform(this, d)));
     // Areia movediça: faixa animada por cima (o Pix some dentro dela ao afundar).
     for (const q of this.level.quicksand ?? []) {
       const rect = new Phaser.Geom.Rectangle(q.x * TILE_SIZE, q.y * TILE_SIZE, q.w * TILE_SIZE, q.h * TILE_SIZE);
@@ -908,6 +920,10 @@ export class LevelScene extends Phaser.Scene {
 
   private updateCrystalWorld(dt: number): void {
     for (const c of this.crystals) c.update(this.clockMs);
+    if (this.cottons.length > 0) {
+      const alive = this.alivePlayers();
+      for (const c of this.cottons) c.update(alive.some((p) => c.carries(p.body)), this.game.loop.delta);
+    }
     if (this.switchBlocks.length > 0) {
       const state = switchState(this.switchJumps);
       const bodies = this.alivePlayers().map((p) => new Phaser.Geom.Rectangle(p.body.x, p.body.y, p.body.width, p.body.height));
@@ -1147,6 +1163,8 @@ export class LevelScene extends Phaser.Scene {
     const solidEnemies = this.enemies.filter((e) => e.solid);
     this.physics.add.collider(solidEnemies, this.layer);
     for (const s of this.switchBlocks) this.physics.add.collider(solidEnemies, s.sprite);
+    for (const j of this.jellies) this.physics.add.collider(solidEnemies, j.sprite);
+    for (const c of this.cottons) this.physics.add.collider(solidEnemies, c.sprite);
     this.physics.add.collider(this.bullets, this.layer, (bullet) => this.popBullet(bullet as Phaser.Physics.Arcade.Image));
     // O Barão Espectral flutua: atravessa o cenário (senão pousava nas plataformas da arena).
     if (this.boss && this.level.boss !== 'baron') this.physics.add.collider(this.boss, this.layer);
@@ -1160,6 +1178,17 @@ export class LevelScene extends Phaser.Scene {
       for (const c of this.conveyors) this.physics.add.collider(player, c.sprite);
       for (const c of this.crystals) this.physics.add.collider(player, c.sprite);
       for (const s of this.switchBlocks) this.physics.add.collider(player, s.sprite);
+      for (const c of this.cottons) this.physics.add.collider(player, c.sprite);
+      // Gelatina: quem cai em cima quica (mais alto segurando o pulo).
+      for (const j of this.jellies)
+        this.physics.add.collider(player, j.sprite, () => {
+          const pb = player.body;
+          if (player.dead || player.gravityDir < 0 || !pb.touching.down || pb.bottom > j.sprite.y + 4) return;
+          player.launch(jellyBounce(player.holdingJump));
+          j.wobble();
+          sfx.play('spring');
+          this.fx.dust.explode(6, player.x, pb.bottom);
+        });
       this.physics.add.collider(player, this.movers);
       this.physics.add.collider(player, this.fallers, (_p, f) => {
         const faller = f as FallingPlatform;
@@ -2365,6 +2394,7 @@ export class LevelScene extends Phaser.Scene {
     if (this.level.boss === 'titan') return 'boss7';
     if (this.level.boss === 'scarab') return 'boss8';
     if (this.level.boss === 'baron') return 'boss9';
+    if (this.level.boss === 'pudding') return 'boss10';
     if (this.level.boss === 'orelha') return 'bossOrelha';
     if (this.level.boss === 'vulto') return 'bossVulto';
     if (this.secret) return 'bossSecret';

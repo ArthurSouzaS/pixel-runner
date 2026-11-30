@@ -38,10 +38,10 @@ describe('parseLevel', () => {
 });
 
 describe('fases do jogo', () => {
-  it('possui 45 fases (9 mundos) com ids sequenciais', () => {
-    expect(TOTAL_LEVELS).toBe(45);
-    expect(LEVELS.map((l) => l.id)).toEqual(Array.from({ length: 45 }, (_, i) => i + 1));
-    expect(LEVELS.map((l) => l.world)).toEqual(Array.from({ length: 45 }, (_, i) => Math.floor(i / 5) + 1));
+  it('possui 50 fases (10 mundos) com ids sequenciais', () => {
+    expect(TOTAL_LEVELS).toBe(50);
+    expect(LEVELS.map((l) => l.id)).toEqual(Array.from({ length: 50 }, (_, i) => i + 1));
+    expect(LEVELS.map((l) => l.world)).toEqual(Array.from({ length: 50 }, (_, i) => Math.floor(i / 5) + 1));
   });
 
   it.each(LEVELS.map((l) => [l.name, l] as const))('%s é válida', (_name, data) => {
@@ -72,8 +72,24 @@ describe('fases do jogo', () => {
   it('em todos os mundos menos o 4, só a última fase tem chefe e portão (o Mundo 4 termina com a fuga da lava)', () => {
     const bosses = LEVELS.map((l) => parseLevel(l.map).boss !== null);
     expect(bosses).toEqual(LEVELS.map((_, i) => i % 5 === 4 && i !== 19));
-    expect(LEVELS.filter((l) => l.boss).map((l) => l.boss)).toEqual(['core', 'storm', 'eclipse', 'colossus', 'tree', 'titan', 'scarab', 'baron']);
-    for (const i of [4, 9, 14, 24, 29, 34, 39, 44]) expect(parseLevel(LEVELS[i].map).gate.length).toBeGreaterThan(0);
+    expect(LEVELS.filter((l) => l.boss).map((l) => l.boss)).toEqual(['core', 'storm', 'eclipse', 'colossus', 'tree', 'titan', 'scarab', 'baron', 'pudding']);
+    for (const i of [4, 9, 14, 24, 29, 34, 39, 44, 49]) expect(parseLevel(LEVELS[i].map).gate.length).toBeGreaterThan(0);
+  });
+
+  it('o Mundo 10 apresenta a gelatina e o algodão-doce', () => {
+    const w10 = LEVELS.filter((l) => l.world === 10);
+    expect(w10.map((l) => l.theme.key)).toEqual(['sweets', 'cocoa', 'jelly', 'caramel', 'palace']);
+    for (const l of w10) {
+      expect(l.jellies?.length, l.name).toBeGreaterThan(0);
+      expect(l.cottons?.length, l.name).toBeGreaterThan(0);
+      const parsed = parseLevel(l.map);
+      // Gelatina e algodão-doce não ficam em cima de blocos fixos do mapa.
+      for (const j of l.jellies ?? []) for (let x = j.x; x < j.x + j.w; x++) for (let y = j.y; y < j.y + j.h; y++) expect(parsed.tiles[y][x], `${l.name} ${x},${y}`).toBeLessThan(0);
+      for (const c of l.cottons ?? []) for (let x = c.x; x < c.x + c.width; x++) expect(parsed.tiles[c.y][x], `${l.name} ${x},${c.y}`).toBeLessThan(0);
+    }
+    expect(w10[1].water?.length).toBeGreaterThan(1);
+    expect(w10[3].darkness).toBeGreaterThan(60);
+    expect(w10[4].bossAssist?.spots.length).toBe(3);
   });
 
   it('o Mundo 9 apresenta os blocos que trocam e os fantasminhas', () => {

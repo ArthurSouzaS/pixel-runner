@@ -396,6 +396,30 @@ const boss9 = compose({
   bassWave: 'sawtooth',
 });
 
+/** Mundo 10 — Reino Doce: alegre e saltitante, em fá maior. */
+const world10 = compose({
+  tempo: 138,
+  chords: ['F', 'Dm', 'Bb', 'C', 'F', 'Am', 'Bb', 'C', 'Dm', 'Bb', 'F', 'C', 'Bb', 'C', 'F', 'C'],
+  melody: `
+    F5 A5 C6 A5 F5 . C5 . | D5 F5 A5 F5 D5 . A4 . | Bb4 D5 F5 . Bb5 . A5 G5 | E5 - G5 - C6 - . .
+    A5 . C6 . F6 . E6 D6 | C6 . A5 . E5 . A5 C6 | D6 . Bb5 . F5 . Bb5 D6 | C6 - - - G5 - E5 -
+    F5 . A5 . D6 . C6 A5 | Bb5 . F5 . D5 . F5 Bb5 | A5 . C6 . F6 - E6 F6 | G6 - E6 - C6 - - .
+    D6 . Bb5 . F5 . D6 . | C6 . G5 . E5 . C6 . | F6 - C6 - A5 - F5 - | E5 - G5 - C6 - . .`,
+  style: { bass: 'R . O . R . O .', bassOctave: 2, arp: '0 1 2 3 0 1 2 3', arpOctave: 4, kick: 'x . . . x . . .', snare: '. . x . . . x .', hat: 'x . x . x . x .' },
+  leadVolume: 0.15,
+});
+
+/** Rei Pudim (fase 50): rápida e engraçada, em sol menor. */
+const boss10 = compose({
+  tempo: 172,
+  chords: ['Gm', 'Eb', 'Cm', 'D', 'Gm', 'Eb', 'F', 'D'],
+  melody: `
+    G5 Bb5 D6 G6 . D6 Bb5 G5 | Eb6 . D6 C6 Bb5 . G5 Bb5 | C6 Eb6 G6 . Eb6 C6 G5 Eb5 | D5 - F#5 - A5 - D6 C6
+    Bb5 . D6 . G6 . F6 D6 | Eb6 . Bb5 . G5 . Bb5 Eb6 | F6 . C6 . A5 . C6 F6 | F#6 - D6 - A5 - F#5 -`,
+  style: { ...BOSS_STYLE, arp: '0 1 2 3 2 1 2 1', arpOctave: 4, pad: true, padOctave: 3 },
+  bassWave: 'sawtooth',
+});
+
 // --- Telas fora das fases (antes eram laços de 2 compassos) ---------------------------
 
 /** Menu: tema principal, aventureiro e alegre. */
@@ -486,6 +510,13 @@ export const WORLD_SONGS: Record<string, Song> = {
   world8,
   world9,
   boss9,
+  world10,
+  boss10,
+  sweets: world10,
+  cocoa: world10,
+  jelly: world10,
+  caramel: world10,
+  palace: world10,
   graveyard: world9,
   manor: world9,
   marsh: world9,
@@ -520,5 +551,5 @@ export const WORLD_SONGS: Record<string, Song> = {
 
 /** Música de uma fase oficial (uma por mundo). */
 export function worldSongKey(world: number): string {
-  return `world${Math.min(9, Math.max(1, world))}`;
+  return `world${Math.min(10, Math.max(1, world))}`;
 }

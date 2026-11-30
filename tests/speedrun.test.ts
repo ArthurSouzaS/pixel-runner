@@ -28,14 +28,15 @@ describe('speedrun: categorias e splits', () => {
   it('categorias por fase, mundo e jogo completo', () => {
     expect(categoryFor('level-3')?.levels).toEqual([3]);
     expect(categoryFor('world-2')?.levels).toEqual([5, 6, 7, 8, 9]);
-    expect(categoryFor('all')?.levels).toHaveLength(45);
+    expect(categoryFor('all')?.levels).toHaveLength(50);
+    expect(categoryFor('world-10')?.levels).toEqual([45, 46, 47, 48, 49]);
     expect(categoryFor('world-9')?.levels).toEqual([40, 41, 42, 43, 44]);
     expect(categoryFor('world-8')?.levels).toEqual([35, 36, 37, 38, 39]);
     expect(categoryFor('world-7')?.levels).toEqual([30, 31, 32, 33, 34]);
     expect(categoryFor('world-6')?.levels).toEqual([25, 26, 27, 28, 29]);
     expect(categoryFor('world-5')?.levels).toEqual([20, 21, 22, 23, 24]);
     expect(categoryFor('world-4')?.levels).toEqual([15, 16, 17, 18, 19]);
-    expect(categoryFor('world-10')).toBeNull();
+    expect(categoryFor('world-11')).toBeNull();
     expect(categoryFor('level-99')).toBeNull();
     expect(availableCategories(1)).toEqual(['level-0']);
     expect(availableCategories(6)).toEqual(['world-1', 'level-0', 'level-1', 'level-2', 'level-3', 'level-4', 'level-5']);
@@ -44,7 +45,7 @@ describe('speedrun: categorias e splits', () => {
     expect(availableCategories(25)).not.toContain('all');
     expect(availableCategories(30)).not.toContain('all');
     expect(availableCategories(35)).not.toContain('all');
-    expect(availableCategories(45)).toContain('all');
+    expect(availableCategories(50)).toContain('all');
   });
 
   it('calcula splits acumulados e a diferença para o recorde', () => {
