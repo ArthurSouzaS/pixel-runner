@@ -1700,6 +1700,9 @@ export class LevelScene extends Phaser.Scene {
   }
 
   private hitBoss(boss: BossLike): void {
+    // Chefe escondido/sumido nunca é atingido (nem pelo orbe de energia): acertar no meio de
+    // um sumiço deixava alguns presos escondidos, parados para sempre.
+    if (!boss.visible || !boss.body.enable) return;
     // Modo difícil: a cada três pisões, o primeiro só quebra a armadura.
     if (this.hard && boss.isVulnerable && boss.hp > 0) {
       if (this.time.now < this.armorCooldownUntil) return;

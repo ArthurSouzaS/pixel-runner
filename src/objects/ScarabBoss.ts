@@ -60,7 +60,9 @@ export class ScarabBoss extends Phaser.Physics.Arcade.Sprite implements BossLike
   }
 
   get isVulnerable(): boolean {
-    return this.invulnerable <= 0 && !['sleep', 'intro', 'dying', 'roar', 'hop', 'burrow', 'tunnel'].includes(this.mode);
+    // Saindo da areia ainda está escondido: antes contava como atingível e, acertado nesse
+    // instante (pelo orbe de energia, por exemplo), voltava a andar invisível para sempre.
+    return this.invulnerable <= 0 && this.visible && this.body.enable && !['sleep', 'intro', 'dying', 'roar', 'hop', 'burrow', 'tunnel', 'emerge'].includes(this.mode);
   }
 
   get isActive(): boolean {
