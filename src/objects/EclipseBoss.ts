@@ -313,7 +313,8 @@ export class EclipseBoss extends Phaser.Physics.Arcade.Sprite implements BossLik
         const restX = this.restX ?? Phaser.Math.Clamp(player.x, minX + 24, maxX - 24);
         this.restX = restX;
         const dist = this.seek(restX, restY, (120 + phase * 25) * (this.timer > 0 ? 1 : 2.2));
-        if (dist < 3) {
+        // Se mesmo assim demorar demais (a gravidade virou no caminho), pousa de vez.
+        if (dist < 3 || this.timer < -1800) {
           this.body.reset(restX, restY);
           this.restX = null;
           this.anchorX = restX;

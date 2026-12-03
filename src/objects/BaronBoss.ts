@@ -3,6 +3,7 @@ import { sfx } from '../audio/Sfx';
 import { tOr } from '../i18n';
 import type { BossHooks, BossLike } from './Boss';
 import type { Player } from './Player';
+import { warnSign } from '../gfx/warnSign';
 
 export const BARON_MAX_HP = 15;
 
@@ -33,6 +34,7 @@ export class BaronBoss extends Phaser.Physics.Arcade.Sprite implements BossLike 
   private phaseShown = 1;
   private targetX = 0;
   private mark: Phaser.GameObjects.Ellipse | null = null;
+  private signs: Phaser.GameObjects.Image[] = [];
   private readonly home: Phaser.Math.Vector2;
 
   constructor(
@@ -89,6 +91,7 @@ export class BaronBoss extends Phaser.Physics.Arcade.Sprite implements BossLike 
     this.invulnerable = 0;
     this.scene.tweens.killTweensOf(this);
     this.clearMark();
+    this.clearSigns();
     this.body.enable = true;
     this.body.checkCollision.none = false;
     this.setVisible(true).setFrame(0).setAlpha(1).setAngle(0).setScale(1);
@@ -129,9 +132,18 @@ export class BaronBoss extends Phaser.Physics.Arcade.Sprite implements BossLike 
     this.mark = null;
   }
 
+  /** Tira os ⚠ da chuva de chamas (depois de as chamas chegarem ao chão). */
+  private clearSigns(delay = 0): void {
+    const signs = this.signs;
+    this.signs = [];
+    if (delay > 0) this.scene.time.delayedCall(delay, () => signs.forEach((s) => s.destroy()));
+    else signs.forEach((s) => s.destroy());
+  }
+
   private beaten(): void {
     this.mode = 'beaten';
     this.clearMark();
+    this.clearSigns();
     this.body.setVelocity(0, 0);
     this.body.checkCollision.none = true;
     this.setAlpha(1).setFrame(2);
@@ -319,6 +331,9 @@ export class BaronBoss extends Phaser.Physics.Arcade.Sprite implements BossLike 
           // Círculo no chão avisa onde ele vai aparecer.
           this.mark = this.scene.add.ellipse(this.targetX, groundY - 2, 40, 8, 0x73eff7, 0.5).setDepth(4);
           this.scene.tweens.add({ targets: this.mark, scaleX: 1.4, alpha: 0.2, duration: 300, yoyo: true, repeat: -1 });
+          // ⚠ onde cada chama da chuva vai cair (ficam até as chamas chegarem ao chão).
+          const n = phase === 3 ? 5 : 3;
+          for (let i = 0; i < n; i++) this.signs.push(warnSign(this.scene, Phaser.Math.Clamp(this.targetX + (i - (n - 1) / 2) * 22, minX + 30, maxX - 30), groundY));
           this.mode = 'hidden';
           this.timer = 900 - phase * 100;
           sfx.play('vent');
@@ -342,6 +357,7 @@ export class BaronBoss extends Phaser.Physics.Arcade.Sprite implements BossLike 
           sfx.play('shoot');
           const n = phase === 3 ? 5 : 3;
           for (let i = 0; i < n; i++) this.hooks.fireBullet(this.x + (i - (n - 1) / 2) * 22, this.y + 16, 0, 170, 'ghostfire');
+          this.clearSigns(((groundY - this.y) / 170) * 1000);
           this.toFloat(900);
         }
         break;

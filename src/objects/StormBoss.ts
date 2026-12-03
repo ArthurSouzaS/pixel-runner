@@ -3,6 +3,10 @@ import { sfx } from '../audio/Sfx';
 import { tOr } from '../i18n';
 import type { BossHooks, BossLike } from './Boss';
 import type { Player } from './Player';
+import { warnSign } from '../gfx/warnSign';
+
+/** Aviso antes da chuva de cristais da fase 1. */
+const STORM_WARN_MS = 450;
 
 export const STORM_MAX_HP = 12;
 
@@ -23,6 +27,7 @@ export class StormBoss extends Phaser.Physics.Arcade.Sprite implements BossLike 
   }
   hp = STORM_MAX_HP;
 
+  private sign: Phaser.GameObjects.Image | null = null;
   private mode: StormState = 'sleep';
   private timer = 0;
   private attackTimer = 0;
@@ -75,6 +80,8 @@ export class StormBoss extends Phaser.Physics.Arcade.Sprite implements BossLike 
   }
 
   reset(): void {
+    this.sign?.destroy();
+    this.sign = null;
     this.hp = this.maxHp;
     this.mode = 'sleep';
     this.attacks = 0;
@@ -188,8 +195,15 @@ export class StormBoss extends Phaser.Physics.Arcade.Sprite implements BossLike 
           this.attacks++;
           this.attackTimer = 1500 - phase * 250;
           if (phase === 1) {
-            for (const off of [-48, 0, 48]) this.shard(this.x + off, this.y + 12, 0, 150);
-            sfx.play('shoot');
+            // Avisa no chão onde os 3 cristais vão cair e só então solta (antes caíam na hora).
+            const xs = [-48, 0, 48].map((off) => Phaser.Math.Clamp(this.x + off, minX + 8, maxX - 8));
+            const fallMs = ((groundY - this.y) / 150) * 1000;
+            for (const x of xs) warnSign(this.scene, x, groundY, STORM_WARN_MS + fallMs);
+            this.scene.time.delayedCall(STORM_WARN_MS, () => {
+              if (!this.active || this.mode === 'dying') return;
+              for (const x of xs) this.shard(x, this.y + 12, 0, 150);
+              sfx.play('shoot');
+            });
           } else {
             const n = phase === 2 ? 8 : 10;
             for (let i = 0; i < n; i++) {
@@ -201,7 +215,10 @@ export class StormBoss extends Phaser.Physics.Arcade.Sprite implements BossLike 
           if (this.attacks % 3 === 0) {
             if (phase === 3) {
               this.mode = 'aim';
-              this.timer = 600;
+              // Um pouco mais de tempo mirando, com o ⚠ no chão onde ele vai mergulhar.
+              this.timer = 800;
+              this.sign?.destroy();
+              this.sign = warnSign(this.scene, this.x, groundY);
             } else {
               this.mode = 'swoop';
               this.timer = 2600;
@@ -220,6 +237,7 @@ export class StormBoss extends Phaser.Physics.Arcade.Sprite implements BossLike 
 
       case 'aim':
         this.seek(player.x, this.hoverY - 10, 260);
+        this.sign?.setX(this.x);
         this.setFrame(Math.floor(this.timer / 80) % 2 ? 1 : 2);
         if (this.timer <= 0) {
           this.mode = 'dive';
@@ -228,18 +246,25 @@ export class StormBoss extends Phaser.Physics.Arcade.Sprite implements BossLike 
         }
         break;
 
-      case 'dive':
+      case 'dive': {
         this.body.setVelocityX(0);
-        if (this.y >= restY) {
-          this.y = restY;
+        // Pousar numa plataforma da arena também conta (antes ficava parado em cima dela,
+        // esperando chegar ao chão, por vários segundos).
+        const onPlatform = this.body.blocked.down || this.body.touching.down;
+        if (this.y >= restY || onPlatform) {
+          if (this.y >= restY) this.y = restY;
+          const floor = onPlatform && this.y < restY ? this.body.bottom : groundY;
           this.hooks.shake(350, 0.016);
-          this.hooks.dust(this.x, groundY, 18);
+          this.hooks.dust(this.x, floor, 18);
           sfx.play('bossLand');
-          this.shard(this.x - 18, groundY - 6, -170, 0);
-          this.shard(this.x + 18, groundY - 6, 170, 0);
+          this.shard(this.x - 18, floor - 6, -170, 0);
+          this.shard(this.x + 18, floor - 6, 170, 0);
+          this.sign?.destroy();
+          this.sign = null;
           this.toRest();
         }
         break;
+      }
 
       case 'rest':
         this.body.setVelocity(0, 0);

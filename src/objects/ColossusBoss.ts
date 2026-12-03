@@ -3,8 +3,12 @@ import { sfx } from '../audio/Sfx';
 import { tOr } from '../i18n';
 import type { BossHooks, BossLike } from './Boss';
 import type { Player } from './Player';
+import { warnSign } from '../gfx/warnSign';
 
 export const COLOSSUS_MAX_HP = 14;
+/** Velocidade da chuva de cristais (+15 por fase) e tempo de aviso antes de cair. */
+const SHARD_SPEED = 150;
+const SHARD_WARN_MS = 800;
 
 type ColossusState = 'sleep' | 'intro' | 'walk' | 'raise' | 'kneel' | 'aim' | 'curl' | 'roll' | 'dizzy' | 'hop' | 'roar' | 'dying';
 
@@ -190,14 +194,24 @@ export class ColossusBoss extends Phaser.Physics.Arcade.Sprite implements BossLi
     const drops = 3 + this.phase;
     const xs = [player.x];
     for (let i = 1; i < drops; i++) xs.push(Phaser.Math.Between(minX + 16, maxX - 16));
+    // Cristais um pouco mais lentos (antes 210 a 250 px/s) e com mais tempo de aviso.
+    const speed = SHARD_SPEED + this.phase * 15;
+    const fallMs = ((groundY - ceilY) / speed) * 1000;
     xs.forEach((x, i) => {
+      const delay = SHARD_WARN_MS + i * 110;
       const warn = this.scene.add.image(x, ceilY + 6, 'shard').setDepth(20).setScale(2).setTint(0xffcd75);
       this.scene.tweens.add({ targets: warn, alpha: 0.2, duration: 100, yoyo: true, repeat: 3 });
-      this.scene.time.delayedCall(550 + i * 90, () => {
+      // Ícone ⚠ no chão, onde o cristal vai cair: pisca até ele chegar.
+      const sign = warnSign(this.scene, x, groundY);
+      this.scene.time.delayedCall(delay, () => {
         warn.destroy();
-        if (this.mode === 'dying' || !this.active) return;
-        this.hooks.fireBullet(x, ceilY + 6, 0, 190 + this.phase * 20, 'shard');
+        if (this.mode === 'dying' || !this.active) {
+          sign.destroy();
+          return;
+        }
+        this.hooks.fireBullet(x, ceilY + 6, 0, speed, 'shard');
       });
+      this.scene.time.delayedCall(delay + fallMs, () => sign.destroy());
     });
   }
 

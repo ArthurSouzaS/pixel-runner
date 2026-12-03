@@ -3,6 +3,7 @@ import { sfx } from '../audio/Sfx';
 import { tOr } from '../i18n';
 import type { BossHooks, BossLike } from './Boss';
 import type { Player } from './Player';
+import { warnSign } from '../gfx/warnSign';
 
 export const SCARAB_MAX_HP = 15;
 
@@ -31,6 +32,7 @@ export class ScarabBoss extends Phaser.Physics.Arcade.Sprite implements BossLike
   private cycle = 0;
   private shots = 0;
   private tunnelX = 0;
+  private sign: Phaser.GameObjects.Image | null = null;
   private phaseShown = 1;
   private readonly home: Phaser.Math.Vector2;
 
@@ -79,7 +81,13 @@ export class ScarabBoss extends Phaser.Physics.Arcade.Sprite implements BossLike
     this.hooks.onHealthChange(this.hp, this.maxHp);
   }
 
+  private clearSign(): void {
+    this.sign?.destroy();
+    this.sign = null;
+  }
+
   reset(): void {
+    this.clearSign();
     this.hp = this.maxHp;
     this.mode = 'sleep';
     this.cycle = 0;
@@ -234,6 +242,8 @@ export class ScarabBoss extends Phaser.Physics.Arcade.Sprite implements BossLike
           this.setAngle(0).setVisible(false);
           this.body.enable = false;
           this.tunnelX = this.x;
+          this.clearSign();
+          this.sign = warnSign(this.scene, this.tunnelX, groundY);
           this.mode = 'tunnel';
           this.timer = 1300 - phase * 150;
           sfx.play('vent');
@@ -245,6 +255,7 @@ export class ScarabBoss extends Phaser.Physics.Arcade.Sprite implements BossLike
         const target = Phaser.Math.Clamp(player.x, minX + 40, maxX - 40);
         const step = Math.sign(target - this.tunnelX) * Math.min(Math.abs(target - this.tunnelX), (180 + phase * 30) * (delta / 1000));
         this.tunnelX += step;
+        this.sign?.setX(this.tunnelX);
         if (Math.random() < 0.6) this.hooks.dust(this.tunnelX, groundY - 2, 2);
         if (this.timer <= 0) {
           // Aviso: a areia pula no lugar de onde ele vai sair.
@@ -258,6 +269,7 @@ export class ScarabBoss extends Phaser.Physics.Arcade.Sprite implements BossLike
       case 'emerge':
         this.hooks.dust(this.tunnelX + Phaser.Math.Between(-16, 16), groundY - 2, 3);
         if (this.timer <= 0) {
+          this.clearSign();
           this.setVisible(true).setAlpha(1);
           this.body.enable = true;
           this.body.reset(this.tunnelX, groundY - 30);

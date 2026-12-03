@@ -3,6 +3,7 @@ import { sfx } from '../audio/Sfx';
 import { tOr } from '../i18n';
 import type { BossHooks, BossLike } from './Boss';
 import type { Player } from './Player';
+import { warnSign } from '../gfx/warnSign';
 
 export const VULTO_MAX_HP = 12;
 
@@ -35,7 +36,7 @@ export class VultoBoss extends Phaser.Physics.Arcade.Sprite implements BossLike 
   private sinkTop = 0;
   private readonly home: Phaser.Math.Vector2;
   private readonly vents: Phaser.GameObjects.Image[] = [];
-  private warning: Phaser.GameObjects.Text | null = null;
+  private warning: Phaser.GameObjects.Image | null = null;
 
   constructor(
     scene: Phaser.Scene,
@@ -348,8 +349,8 @@ export class VultoBoss extends Phaser.Physics.Arcade.Sprite implements BossLike 
           this.exitVent = choice.i;
           const vent = this.vents[this.exitVent];
           vent.setTint(0xb13e53);
-          this.warning = this.scene.add.text(vent.x, groundY - 24, '!', { fontFamily: '"Press Start 2P"', fontSize: '12px', color: '#ffcd75', stroke: '#1a1c2c', strokeThickness: 3 }).setOrigin(0.5).setDepth(20);
-          this.scene.tweens.add({ targets: [vent, this.warning], alpha: 0.3, duration: 120, yoyo: true, repeat: -1 });
+          this.warning = warnSign(this.scene, vent.x, groundY - 8);
+          this.scene.tweens.add({ targets: vent, alpha: 0.3, duration: 120, yoyo: true, repeat: -1 });
         }
         break;
 

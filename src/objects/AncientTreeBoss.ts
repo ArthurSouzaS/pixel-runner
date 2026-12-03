@@ -3,6 +3,7 @@ import { sfx } from '../audio/Sfx';
 import { tOr } from '../i18n';
 import type { BossHooks, BossLike } from './Boss';
 import type { Player } from './Player';
+import { warnSign } from '../gfx/warnSign';
 
 export const TREE_MAX_HP = 14;
 
@@ -196,6 +197,8 @@ export class AncientTreeBoss extends Phaser.Physics.Arcade.Sprite implements Bos
           if (!this.active || this.mode === 'dying') return;
           // Aviso: terrinha pulando no lugar.
           const warn = this.scene.time.addEvent({ delay: 90, repeat: 6, callback: () => this.hooks.dust(x, groundY - 2, 2) });
+          const sign = warnSign(this.scene, x, groundY, 700);
+          sign.setDepth(20);
           this.scene.time.delayedCall(700, () => {
             warn.remove();
             if (!this.active || this.mode === 'dying') return;

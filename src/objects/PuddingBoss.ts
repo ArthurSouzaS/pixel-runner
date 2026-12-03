@@ -3,6 +3,7 @@ import { sfx } from '../audio/Sfx';
 import { tOr } from '../i18n';
 import type { BossHooks, BossLike } from './Boss';
 import type { Player } from './Player';
+import { warnSign } from '../gfx/warnSign';
 
 export const PUDDING_MAX_HP = 15;
 
@@ -33,6 +34,7 @@ export class PuddingBoss extends Phaser.Physics.Arcade.Sprite implements BossLik
   private hops = 0;
   private phaseShown = 1;
   private shadow: Phaser.GameObjects.Ellipse | null = null;
+  private sign: Phaser.GameObjects.Image | null = null;
   private targetX = 0;
   private readonly home: Phaser.Math.Vector2;
 
@@ -84,6 +86,8 @@ export class PuddingBoss extends Phaser.Physics.Arcade.Sprite implements BossLik
 
   reset(): void {
     this.hp = this.maxHp;
+    this.body.checkCollision.up = true;
+    this.body.checkCollision.down = true;
     this.mode = 'sleep';
     this.cycle = 0;
     this.phaseShown = 1;
@@ -136,6 +140,8 @@ export class PuddingBoss extends Phaser.Physics.Arcade.Sprite implements BossLik
   private clearShadow(): void {
     this.shadow?.destroy();
     this.shadow = null;
+    this.sign?.destroy();
+    this.sign = null;
   }
 
   private beaten(): void {
@@ -294,6 +300,9 @@ export class PuddingBoss extends Phaser.Physics.Arcade.Sprite implements BossLik
         if (this.timer <= 0) {
           // Salto enorme: some no alto da tela.
           sfx.play('spring');
+          // Atravessa as plataformas da arena ao subir (batendo por baixo delas ele ficava
+          // parado no ar para sempre).
+          this.body.checkCollision.up = false;
           this.body.setVelocity(0, -700);
           this.mode = 'falling';
           this.timer = 600;
@@ -301,22 +310,28 @@ export class PuddingBoss extends Phaser.Physics.Arcade.Sprite implements BossLik
         break;
 
       case 'falling':
-        if (this.body.enable && this.y < -40) {
+        // Some ao passar do topo da tela (ou, se algo o segurou, quando parar de subir).
+        if (this.body.enable && (this.y < -40 || (this.timer <= 0 && this.body.velocity.y > -60))) {
           // Escondido lá em cima: a sombra no chão segue o jogador e marca onde ele vai cair.
           this.body.enable = false;
           this.setVisible(false);
           this.targetX = Phaser.Math.Clamp(player.x, minX + 40, maxX - 40);
           this.shadow = this.scene.add.ellipse(this.targetX, groundY - 2, 50, 10, 0x1a1c2c, 0.45).setDepth(4);
+          this.sign = warnSign(this.scene, this.targetX, groundY);
           this.timer = 1100 - phase * 120;
         }
         if (!this.body.enable) {
           this.targetX = Phaser.Math.Linear(this.targetX, Phaser.Math.Clamp(player.x, minX + 40, maxX - 40), 0.06);
           this.shadow?.setX(this.targetX).setScale(1 + Math.sin(this.scene.time.now / 80) * 0.08);
+          this.sign?.setX(this.targetX);
           if (this.timer <= 0) {
             this.clearShadow();
             this.setVisible(true);
             this.body.enable = true;
             this.body.reset(this.targetX, -30);
+            this.body.checkCollision.up = true;
+            // Desce atravessando o teto da arena (senão pousava em cima dele, fora da tela).
+            this.body.checkCollision.down = false;
             this.body.setVelocity(0, 500);
             this.mode = 'stuck';
             this.hops = 0;
@@ -327,7 +342,8 @@ export class PuddingBoss extends Phaser.Physics.Arcade.Sprite implements BossLik
       case 'stuck':
         // Caiu: ao bater no chão fica grudado por um instante (hops = -1 marca que já pousou).
         if (this.hops !== -1) {
-          if (this.onGround) {
+          if (!this.body.checkCollision.down && this.y > 48) this.body.checkCollision.down = true;
+          if (this.body.checkCollision.down && this.onGround) {
             this.land();
             this.hops = -1;
             this.timer = 1300 - phase * 120;

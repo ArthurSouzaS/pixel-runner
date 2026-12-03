@@ -8,6 +8,7 @@ import { COLORS } from '../gfx/palette';
 import { ensurePixSkin, ensurePlayer2Skin } from '../gfx/skins';
 import { PETS, findSkin, findTrail } from '../logic/shop';
 import { starsFor } from '../logic/stars';
+import { storyDifficulty } from '../logic/difficulty';
 import { TUTORIAL_STEPS, Tutorial, type TutorialEvent } from '../logic/tutorial';
 import { BossArmor, HARD, hardUnlocked } from '../logic/hardMode';
 import { devOnlyLevel } from '../systems/devMode';
@@ -1378,7 +1379,7 @@ export class LevelScene extends Phaser.Scene {
     const ctx: EnemyContext = {
       player: this.player,
       layer: this.layer,
-      difficulty: (this.infinite ? 1 + Math.min(this.infinite.room, 12) * 0.06 : 1 + this.levelIndex * 0.12) * this.enemyScale,
+      difficulty: (this.infinite ? 1 + Math.min(this.infinite.room, 12) * 0.06 : this.custom ? 1 : storyDifficulty(this.levelIndex)) * this.enemyScale,
       fireBullet: (x, y, vx, vy) => this.fireBullet(x, y, vx, vy),
     };
     for (const enemy of this.enemies) {
