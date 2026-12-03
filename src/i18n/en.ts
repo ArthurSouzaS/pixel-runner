@@ -1338,4 +1338,9 @@ export const en: Dictionary = {
   "saves.error.write": "Could not write the save on this device.",
   "saves.error.download": "Could not download the file. Use the code.",
   "menu.saves": "Saves · {n}",
+  "options.section.sound": "SOUND",
+  "options.section.game": "GAME",
+  "options.section.controls": "CONTROLS",
+  "options.sound": "Sound",
+  "options.perfShort": "Performance",
 };

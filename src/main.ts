@@ -126,7 +126,13 @@ async function start(): Promise<void> {
     textSettings.scale = a.textScale;
     gamepads.mapping = a.pad;
   });
-  const game = new Phaser.Game(config);
+  // O primeiro toque/clique/tecla em qualquer lugar libera o som (navegadores só deixam tocar
+// depois de um gesto); antes, só os botões e o menu liberavam.
+for (const ev of ['pointerdown', 'keydown', 'touchend'] as const) {
+  window.addEventListener(ev, () => sfx.unlock(), { capture: true, passive: true });
+}
+
+const game = new Phaser.Game(config);
   installAccessibility(game);
   installTouchModeDetection();
   // Gamepads: lidos a cada quadro; fora da fase (ou com ela pausada) navegam pelos menus.

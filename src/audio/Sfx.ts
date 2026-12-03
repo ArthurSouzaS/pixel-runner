@@ -238,6 +238,8 @@ class SoundEngine {
   private ducked = false;
 
   private songKey: string | null = null;
+  /** Fade-in pendente (segundos) para quando o navegador liberar o áudio. */
+  private pendingFade = 0;
   private step = 0;
   private nextStepTime = 0;
   private timer: number | null = null;
@@ -281,6 +283,15 @@ class SoundEngine {
       this.applyVolumes(true);
       this.noiseBuffer = this.createNoise();
       if (this.songKey) this.startScheduler();
+      // O navegador pode deixar o áudio "suspenso" até um toque: quando liberar, aplica o
+      // fade-in pedido (a música entra subindo, sem susto).
+      this.ctx.onstatechange = () => {
+        if (this.ctx?.state === 'running' && this.pendingFade > 0) {
+          const secs = this.pendingFade;
+          this.pendingFade = 0;
+          this.rampMusicIn(secs);
+        }
+      };
     }
     if (this.ctx.state === 'suspended' && !this.pageHidden) void this.ctx.resume();
   }
@@ -505,6 +516,28 @@ class SoundEngine {
   // -------------------------------------------------------------------------
   // Música (sequenciador simples com agendamento antecipado)
   // -------------------------------------------------------------------------
+
+  /**
+   * A música entra subindo do silêncio até o volume normal em `seconds`. Se o áudio ainda
+   * estiver bloqueado pelo navegador (antes do primeiro toque), o fade acontece quando liberar.
+   */
+  fadeInMusic(seconds: number): void {
+    if (!this.ctx || this.ctx.state !== 'running') {
+      this.pendingFade = seconds;
+      if (this.musicGain) this.musicGain.gain.value = 0.0001;
+      return;
+    }
+    this.rampMusicIn(seconds);
+  }
+
+  private rampMusicIn(seconds: number): void {
+    if (!this.ctx || !this.musicGain) return;
+    const t = this.ctx.currentTime;
+    const g = this.musicGain.gain;
+    g.cancelScheduledValues(t);
+    g.setValueAtTime(0.0001, t);
+    g.linearRampToValueAtTime(this.volumes.music * 0.35, t + seconds);
+  }
 
   playMusic(key: string): void {
     // Tela nova: música aberta de novo (sem abafar), mesmo que a trilha seja a mesma.

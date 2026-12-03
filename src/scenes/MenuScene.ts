@@ -31,6 +31,13 @@ export class MenuScene extends Phaser.Scene {
     const firstUi = this.children.list.length;
     if (!data.intro || introPlayed) this.cameras.main.fadeIn(300, 26, 28, 44);
     sfx.playMusic('menu');
+    if (data.intro && !introPlayed) {
+      // Abertura: a música começa junto com a descida, entrando aos poucos (fade-in). O áudio é
+      // pedido já agora: alguns navegadores deixam tocar sem toque (app instalado, site
+      // conhecido); nos outros, começa no primeiro toque, com o mesmo fade-in.
+      sfx.unlock();
+      sfx.fadeInMusic(2.8);
+    }
 
     const cx = GAME_WIDTH / 2;
     const title = pixelText(this, cx, 38, 'PIXEL RUNNER', { size: 28, color: COLORS.yellow, strokeThickness: 6 }).setOrigin(0.5);

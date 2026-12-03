@@ -938,4 +938,9 @@ export const pt: Dictionary = {
   "saves.error.write": "Não deu para gravar o save neste aparelho.",
   "saves.error.download": "Não deu para baixar o arquivo. Use o código.",
   "menu.saves": "Saves · {n}",
+  "options.section.sound": "SOM",
+  "options.section.game": "JOGO",
+  "options.section.controls": "CONTROLES",
+  "options.sound": "Som",
+  "options.perfShort": "Desempenho",
 };

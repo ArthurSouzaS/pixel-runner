@@ -5,10 +5,10 @@ import { COLORS, hex } from '../gfx/palette';
 import { GAME_HEIGHT, GAME_WIDTH } from '../gfx/textures';
 import { gamepads } from '../input/gamepad';
 import { usingTouch } from '../input/touchState';
-import { type VolumeChannel, volumeBar } from '../logic/audioSettings';
+import { type VolumeChannel } from '../logic/audioSettings';
 import { saveManager } from '../systems/saveManager';
 import { pixelText } from '../ui/text';
-import { addBackButton } from '../ui/Button';
+import { addBackButton, drawPanel } from '../ui/Button';
 import { PERF_MODES } from '../logic/performance';
 import { perfMode, setPerfMode } from '../systems/performance';
 import { t, tk } from '../i18n';
@@ -17,18 +17,44 @@ import { createMenuBackdrop } from './menuBackdrop';
 import { DevTapCounter } from '../logic/devMode';
 import { devSettings, setDev } from '../systems/devMode';
 
+type Section = 'sound' | 'game' | 'controls';
+
 interface Row {
-  label: () => string;
-  /** Setas esquerda/direita (volume). */
+  section: Section;
+  name: () => string;
+  /** Valor à direita (ex.: "Automático"); sem valor, mostra uma seta (abre outra tela). */
+  value?: () => string;
+  /** Canal de volume: desenha a barra de blocos no lugar do valor. */
+  volume?: VolumeChannel;
+  /** Liga/desliga: desenha a chave no lugar do valor. */
+  toggle?: () => boolean;
+  /** Setas esquerda/direita (volume, desempenho). */
   adjust?: (dir: 1 | -1) => void;
   activate?: () => void;
 }
 
-/** Opções: volume geral, música e efeitos, som ligado/desligado e controles. */
+interface RowView {
+  row: Row;
+  x: number;
+  y: number;
+  w: number;
+  g: Phaser.GameObjects.Graphics;
+  name: Phaser.GameObjects.Text;
+  value: Phaser.GameObjects.Text;
+}
+
+const ROW_H = 22;
+const SECTION_COLORS: Record<Section, number> = { sound: COLORS.cyan, game: COLORS.lightGreen, controls: COLORS.orange };
+
+/**
+ * Opções em painéis: Som (volumes em barras de blocos e chave de som), Jogo (desempenho,
+ * acessibilidade, saves) e Controles. Cada opção é uma faixa com o nome à esquerda e o
+ * valor (ou uma seta, quando abre outra tela) à direita.
+ */
 export class OptionsScene extends Phaser.Scene {
   private tick: () => void = () => {};
   private rows: Row[] = [];
-  private texts: Phaser.GameObjects.Text[] = [];
+  private views: RowView[] = [];
   private index = 0;
   private controls!: Phaser.GameObjects.Container;
   private padText!: Phaser.GameObjects.Text;
@@ -41,8 +67,10 @@ export class OptionsScene extends Phaser.Scene {
   create(): void {
     this.tick = createMenuBackdrop(this, 5);
     this.index = 0;
-    this.add.rectangle(0, 0, GAME_WIDTH, GAME_HEIGHT, COLORS.ink, 0.6).setOrigin(0);
-    const title = pixelText(this, GAME_WIDTH / 2, 26, t('options.title'), { size: 16, color: COLORS.yellow }).setOrigin(0.5);
+    this.views = [];
+    this.add.rectangle(0, 0, GAME_WIDTH, GAME_HEIGHT, COLORS.ink, 0.62).setOrigin(0);
+    const title = pixelText(this, GAME_WIDTH / 2, 22, t('options.title'), { size: 16, color: COLORS.yellow }).setOrigin(0.5);
+    title.setShadow(2, 2, '#5d275d', 0, true, true);
     // Escondido: 7 toques seguidos no título revelam o menu do desenvolvedor.
     const taps = new DevTapCounter();
     title.setInteractive().on('pointerdown', () => {
@@ -55,49 +83,38 @@ export class OptionsScene extends Phaser.Scene {
     });
 
     const volumeRow = (channel: VolumeChannel, name: string): Row => ({
-      label: () => `${name.padEnd(13, ' ')} < ${volumeBar(saveManager.get().volumes[channel])} >`,
+      section: 'sound',
+      name: () => name,
+      volume: channel,
       adjust: (dir) => {
         saveManager.changeVolume(channel, dir);
         sfx.play(channel === 'music' ? 'select' : 'coin');
       },
     });
+    const install = !isStandalone() && (installPrompt.event || deviceKind() !== 'desktop');
     this.rows = [
       volumeRow('master', t('options.master')),
       volumeRow('music', t('options.music')),
       volumeRow('sfx', t('options.sfx')),
-      { label: () => t('common.sound', { state: sfx.isMuted() ? t('common.off') : t('common.on') }), activate: () => saveManager.toggleMute(), adjust: () => saveManager.toggleMute() },
-      {
-        // Desempenho: automático (decide pelo aparelho), leve (celulares simples) ou bonito.
-        label: () => t('options.perf', { mode: t(`options.perf.${perfMode()}`) }),
-        adjust: (dir) => this.cyclePerf(dir),
-        activate: () => this.cyclePerf(1),
-      },
-      { label: () => t('options.access'), activate: () => this.scene.start('Accessibility') },
+      { section: 'sound', name: () => t('options.sound'), toggle: () => !sfx.isMuted(), activate: () => saveManager.toggleMute(), adjust: () => saveManager.toggleMute() },
+      // Desempenho: automático (decide pelo aparelho), leve (celulares simples) ou bonito.
+      { section: 'game', name: () => t('options.perfShort'), value: () => t(`options.perf.${perfMode()}`), adjust: (dir) => this.cyclePerf(dir), activate: () => this.cyclePerf(1) },
+      { section: 'game', name: () => t('options.access'), activate: () => this.scene.start('Accessibility') },
+      { section: 'game', name: () => t('options.saves'), activate: () => this.scene.start('SaveSlots', { from: 'Options' }) },
+      ...(devSettings().enabled ? [{ section: 'game' as const, name: () => t('dev.menu'), activate: () => this.scene.start('Dev') }] : []),
+      { section: 'controls', name: () => t('options.gamepad'), activate: () => this.scene.start('Gamepad', { back: 'Options' }) },
+      { section: 'controls', name: () => t('options.controls'), activate: () => this.toggleControls(true) },
       // Instalar: o convite do navegador quando houver; senão, o passo a passo do aparelho.
-      ...(!isStandalone() && (installPrompt.event || deviceKind() !== 'desktop')
-        ? [{ label: () => t('options.installShortcut'), activate: () => (installPrompt.event ? void promptInstall().then(() => this.scene.restart()) : this.scene.start('StartTip', { manual: true, tip: 'install' })) }]
+      ...(install
+        ? [{ section: 'controls' as const, name: () => t('options.installShortcut'), activate: () => (installPrompt.event ? void promptInstall().then(() => this.scene.restart()) : this.scene.start('StartTip', { manual: true, tip: 'install' })) }]
         : []),
-      { label: () => t('options.gamepad'), activate: () => this.scene.start('Gamepad', { back: 'Options' }) },
-      { label: () => t('options.controls'), activate: () => this.toggleControls(true) },
-      { label: () => t('options.saves'), activate: () => this.scene.start('SaveSlots', { from: 'Options' }) },
-      ...(devSettings().enabled ? [{ label: () => t('dev.menu'), activate: () => this.scene.start('Dev') }] : []),
     ];
-    // Com mais opções as linhas ficam mais juntas (sem passar do aviso do controle embaixo).
-    const gap = Math.min(22, Math.floor((GAME_HEIGHT - 40 - 56) / (this.rows.length - 1)));
-    this.texts = this.rows.map((row, i) => {
-      const t = pixelText(this, GAME_WIDTH / 2, 56 + i * gap, '', { size: 10 }).setOrigin(0.5).setInteractive({ useHandCursor: true });
-      t.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
-        this.index = i;
-        if (row.adjust && !row.activate) row.adjust(screenPoint(pointer).x < t.x ? -1 : 1);
-        else row.activate?.();
-        this.refresh();
-      });
-      return t;
-    });
+    this.buildPanels();
+
     addBackButton(this, () => this.scene.start('Menu'));
-    pixelText(this, GAME_WIDTH / 2, GAME_HEIGHT - 14, tk('options.hint'), { size: 8, color: COLORS.gray }).setOrigin(0.5);
+    pixelText(this, GAME_WIDTH / 2, GAME_HEIGHT - 10, tk('options.hint'), { size: 8, color: COLORS.gray }).setOrigin(0.5);
     // Status do controle: os navegadores só mostram o controle ao jogo depois que um botão é apertado.
-    this.padText = pixelText(this, GAME_WIDTH / 2, GAME_HEIGHT - 30, '', { size: 8, color: COLORS.lightGreen }).setOrigin(0.5);
+    this.padText = pixelText(this, GAME_WIDTH / 2, GAME_HEIGHT - 24, '', { size: 8, color: COLORS.lightGreen }).setOrigin(0.5);
     this.padFrame = 0;
     this.updatePadText();
 
@@ -115,6 +132,66 @@ export class OptionsScene extends Phaser.Scene {
     kb?.on('keydown-SPACE', () => this.activate());
     kb?.on('keydown-ESC', () => (this.controls.visible ? this.toggleControls(false) : this.scene.start('Menu')));
     this.refresh();
+  }
+
+  /**
+   * Dois painéis lado a lado: Som à esquerda; Jogo e Controles à direita. As faixas têm
+   * altura fixa e o espaço entre elas encolhe só se a tela for baixa demais.
+   */
+  private buildPanels(): void {
+    const top = 42;
+    const bottom = GAME_HEIGHT - 34;
+    const gap = 10;
+    const totalW = Math.min(GAME_WIDTH - 24, 520);
+    const colW = Math.floor((totalW - gap) / 2);
+    const leftX = Math.round((GAME_WIDTH - totalW) / 2);
+    const rightX = leftX + colW + gap;
+    const columns: { x: number; sections: Section[] }[] = [
+      { x: leftX, sections: ['sound'] },
+      { x: rightX, sections: ['game', 'controls'] },
+    ];
+    // Espaço vertical: cabeçalho de seção (16) + faixas; encolhe o passo se não couber.
+    const need = (secs: Section[]): number => secs.reduce((sum, sec) => sum + 22 + this.rows.filter((r) => r.section === sec).length * ROW_H, 0) + (secs.length - 1) * 8;
+    const maxNeed = Math.max(...columns.map((c) => need(c.sections)));
+    const scale = Math.min(1, (bottom - top) / maxNeed);
+    const step = Math.max(17, Math.floor(ROW_H * scale));
+    const order: RowView[] = [];
+    for (const col of columns) {
+      let y = top;
+      for (const sec of col.sections) {
+        const rows = this.rows.filter((r) => r.section === sec);
+        const h = 20 + rows.length * step + 4;
+        const g = this.add.graphics();
+        drawPanel(g, col.x, y, colW, h, COLORS.ink, 0.82, SECTION_COLORS[sec], 1);
+        // Faixa colorida do título da seção.
+        g.fillStyle(SECTION_COLORS[sec], 0.18).fillRect(col.x + 2, y + 2, colW - 4, 14);
+        pixelText(this, col.x + 8, y + 9, t(`options.section.${sec}`), { size: 8, color: SECTION_COLORS[sec] }).setOrigin(0, 0.5);
+        let ry = y + 20;
+        for (const row of rows) {
+          order.push(this.buildRow(row, col.x + 4, ry, colW - 8, step - 3));
+          ry += step;
+        }
+        y += h + 8;
+      }
+    }
+    // Ordem do teclado/controle: igual à lista (coluna da esquerda e depois a da direita).
+    this.views = this.rows.map((r) => order.find((v) => v.row === r)!);
+  }
+
+  private buildRow(row: Row, x: number, y: number, w: number, h: number): RowView {
+    const g = this.add.graphics();
+    const name = pixelText(this, x + 8, y + h / 2, '', { size: 8, color: COLORS.white }).setOrigin(0, 0.5);
+    const value = pixelText(this, x + w - 8, y + h / 2, '', { size: 8, color: COLORS.cyan }).setOrigin(1, 0.5);
+    const hit = this.add.zone(x, y, w, h).setOrigin(0).setInteractive({ useHandCursor: true });
+    const view: RowView = { row, x, y, w, g, name, value };
+    hit.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
+      this.index = this.rows.indexOf(row);
+      // Volume: toque na metade esquerda da barra (ou na setinha da esquerda) diminui; na direita, aumenta.
+      if (row.adjust && !row.activate) row.adjust(screenPoint(pointer).x < x + w - 8 - 38 ? -1 : 1);
+      else row.activate?.();
+      this.refresh();
+    });
+    return view;
   }
 
   private move(dir: number): void {
@@ -150,10 +227,52 @@ export class OptionsScene extends Phaser.Scene {
     sfx.play('select');
   }
 
+  /** Redesenha as faixas: destaque da escolhida, barras de volume e chaves. */
   private refresh(): void {
     // No toque não há linha "escolhida" (tocar já ativa); o destaque é para teclado e controle.
     const touch = usingTouch();
-    this.texts.forEach((t, i) => t.setText(this.rows[i].label()).setColor(hex(i === this.index && !touch ? COLORS.yellow : COLORS.white)));
+    this.views.forEach((v, i) => {
+      const selected = i === this.index && !touch;
+      const { g, x, y, w, row } = v;
+      const h = v.name.y * 2 - y * 2;
+      g.clear();
+      g.fillStyle(selected ? 0x29366f : 0x333c57, selected ? 0.95 : 0.55).fillRect(x, y, w, h);
+      if (selected) {
+        g.lineStyle(1, COLORS.yellow, 1).strokeRect(x + 0.5, y + 0.5, w - 1, h - 1);
+        g.fillStyle(COLORS.yellow).fillRect(x, y, 2, h);
+      }
+      v.name.setText(row.name()).setColor(hex(selected ? COLORS.yellow : COLORS.white));
+      const right = x + w - 8;
+      const cy = y + h / 2;
+      if (row.volume) {
+        // Barra de 10 blocos com setinhas nas pontas.
+        const level = Math.round(saveManager.get().volumes[row.volume] * 10);
+        const bw = 5;
+        const bx = right - 10 * (bw + 1) - 8;
+        for (let k = 0; k < 10; k++) {
+          const on = k < level;
+          g.fillStyle(on ? (k < 7 ? COLORS.cyan : k < 9 ? COLORS.yellow : COLORS.orange) : 0x1a1c2c, on ? 1 : 0.9).fillRect(bx + k * (bw + 1), cy - 4, bw, 8);
+        }
+        g.fillStyle(selected ? COLORS.yellow : COLORS.gray).fillTriangle(bx - 7, cy, bx - 3, cy - 4, bx - 3, cy + 4).fillTriangle(right, cy, right - 4, cy - 4, right - 4, cy + 4);
+        v.value.setText('');
+      } else if (row.toggle) {
+        // Chave liga/desliga.
+        const on = row.toggle();
+        const sw = 26;
+        const sx = right - sw;
+        g.fillStyle(0x1a1c2c).fillRect(sx - 1, cy - 6, sw + 2, 12);
+        g.fillStyle(on ? COLORS.green : 0x566c86).fillRect(sx, cy - 5, sw, 10);
+        g.fillStyle(COLORS.white).fillRect(on ? sx + sw - 11 : sx + 1, cy - 4, 10, 8);
+        v.value.setText(on ? t('common.on') : t('common.off')).setX(sx - 6).setColor(hex(on ? COLORS.lightGreen : COLORS.gray));
+      } else if (row.value) {
+        // Valor entre setinhas desenhadas (o "< >" de texto encostava no nome).
+        v.value.setText(row.value()).setX(right - 8).setColor(hex(COLORS.cyan));
+        const lx = v.value.x - v.value.width - 6;
+        g.fillStyle(selected ? COLORS.yellow : COLORS.gray).fillTriangle(lx - 4, cy, lx, cy - 4, lx, cy + 4).fillTriangle(right, cy, right - 4, cy - 4, right - 4, cy + 4);
+      } else {
+        v.value.setText('>').setX(right).setColor(hex(selected ? COLORS.yellow : COLORS.gray));
+      }
+    });
   }
 
   private buildControlsPanel(): Phaser.GameObjects.Container {
