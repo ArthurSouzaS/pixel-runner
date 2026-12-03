@@ -53,6 +53,11 @@ Todo o visual e o som são gerados por código, sem arquivos de imagem ou áudio
 - **Efeitos sonoros e trilha sonora** sintetizados em tempo real com a **Web Audio API**: uma trilha própria para cada mundo (com baixo, melodia, arpejos, acordes e bateria), uma para cada chefe, além de vila, mapa e créditos. As músicas ficam em `src/audio/songs.ts`, numa notação simples de notas, e o arranjo dinâmico (que muda conforme o que acontece no jogo) em `src/audio/arranger.ts`.
 - **Ícone do jogo** feito a partir da arte do Pix em `art/pix-icon-source.png`; os tamanhos (aba do navegador, PWA, Android e iPhone) são gerados por `scripts/generate-icons.py`.
 
+## Atualização: Saves e ajustes
+
+- 💾 **Saves**: em Opções > Saves há 3 espaços de save. Dá para trocar de save, começar um jogo novo, apagar e **mandar o save para outro aparelho** (por código copiado ou por arquivo) e recebê-lo do outro lado.
+- 🌑 **Eclipse mais fácil**: o chefe da fase 15 tem menos vida, ataca mais devagar, descansa mais vezes no chão e avisa antes de virar a gravidade. Agora também solta o escudo extra durante a luta.
+
 ## Atualização: Estrelas, modo difícil e muito mais
 
 - ⭐ **Estrelas por fase**: cada fase vale até 3 estrelas — concluir, fase perfeita (todas as moedas ou todos os inimigos) e terminar dentro do tempo-alvo. Aparecem no fim da fase e no mapa (total na barra de cima), e juntar estrelas dá prêmios: moedas, o bichinho Fantasminha (60) e a Auréola (todas as 150).

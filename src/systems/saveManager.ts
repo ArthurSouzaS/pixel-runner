@@ -7,6 +7,8 @@ import { type WorldStatKey, addWorldStat } from '../logic/worldStats';
 import { addHardClear, hardComplete } from '../logic/hardMode';
 import { offerRushTime } from '../logic/bossRush';
 import { buyDecor, placeDecor } from '../logic/decor';
+import { ACTIVE_SLOT_KEY, SLOT_COUNT, type SlotSummary, freshSave, readActiveSlot, slotKey, summarizeSlot } from '../logic/saveSlots';
+import { reloadTo } from './performance';
 import { type QuestPeriod, type QuestState, claimQuest, rollQuests } from '../logic/quests';
 import { STAR_CLEAR, STAR_REWARDS, STAR_TIME, type StarReward, addStars, dueRewards, totalStars } from '../logic/stars';
 import { type Mission, type MissionEvent, accept, applyEvent, claim } from '../logic/missions';
@@ -34,7 +36,10 @@ function getStorage(): StorageLike | null {
 /** Ponte entre a lógica pura de save e o localStorage do navegador. */
 class SaveManager {
   private storage = getStorage();
-  private data: SaveData = loadSave(this.storage, TOTAL_LEVELS);
+  /** Espaço de save em uso (1 a 3 na tela; 0 a 2 aqui) e a chave dele no armazenamento. */
+  private slot = readActiveSlot(this.storage);
+  private key = slotKey(this.slot);
+  private data: SaveData = loadSave(this.storage, TOTAL_LEVELS, this.key);
   private dirty = false;
   private listeners = new Set<(achievement: Achievement) => void>();
   private missionListeners = new Set<(mission: Mission) => void>();
@@ -62,6 +67,81 @@ class SaveManager {
       if (pet.boss && data.storySeen.includes(`secret-cleared:${pet.boss}`) && !isOwned(data, 'pet', pet.id)) data = { ...data, ownedPets: [...data.ownedPets, pet.id] };
     }
     if (data !== this.data) this.data = data;
+  }
+
+  // -------------------------------------------------------------------------
+  // Espaços de save
+  // -------------------------------------------------------------------------
+
+  get activeSlot(): number {
+    return this.slot;
+  }
+
+  slotSummaries(): SlotSummary[] {
+    this.flush();
+    return Array.from({ length: SLOT_COUNT }, (_, i) => {
+      let text: string | null = null;
+      try {
+        text = this.storage?.getItem(slotKey(i)) ?? null;
+      } catch {
+        text = null;
+      }
+      // O espaço em uso nunca aparece vazio (mesmo antes da primeira gravação).
+      if (i === this.slot && !text) text = JSON.stringify(this.data);
+      return summarizeSlot(text, TOTAL_LEVELS);
+    });
+  }
+
+  /** Save guardado num espaço (para mandar a outro aparelho), ou null se estiver vazio. */
+  slotData(i: number): SaveData | null {
+    if (i === this.slot) {
+      this.flush();
+      return this.data;
+    }
+    return summarizeSlot(this.storage?.getItem(slotKey(i)) ?? null, TOTAL_LEVELS).empty ? null : loadSave(this.storage, TOTAL_LEVELS, slotKey(i));
+  }
+
+  /** Troca o save em uso (recarrega o jogo com o outro save). */
+  switchSlot(i: number): void {
+    if (i < 0 || i >= SLOT_COUNT) return;
+    this.flush();
+    try {
+      this.storage?.setItem(ACTIVE_SLOT_KEY, String(i));
+    } catch {
+      return;
+    }
+    reloadTo('SaveSlots');
+  }
+
+  /** Começa um jogo novo no espaço (apaga o que houver nele) e passa a usá-lo. */
+  startNewGame(i: number): void {
+    if (i < 0 || i >= SLOT_COUNT) return;
+    this.flush();
+    writeSave(this.storage, freshSave(this.data), slotKey(i));
+    this.switchSlot(i);
+  }
+
+  /** Apaga um espaço que não está em uso. */
+  deleteSlot(i: number): boolean {
+    if (i === this.slot || i < 0 || i >= SLOT_COUNT) return false;
+    try {
+      const storage = this.storage as (StorageLike & { removeItem?: (key: string) => void }) | null;
+      storage?.removeItem?.(slotKey(i));
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  /** Grava um save recebido de outro aparelho no espaço (recarrega se for o espaço em uso). */
+  importToSlot(i: number, save: SaveData): boolean {
+    if (i < 0 || i >= SLOT_COUNT) return false;
+    if (!writeSave(this.storage, save, slotKey(i))) return false;
+    if (i === this.slot) {
+      this.data = save;
+      reloadTo('SaveSlots');
+    }
+    return true;
   }
 
   /** Missões diárias/semanais em dia (sorteia as novas se o dia ou a semana mudou). */
@@ -156,7 +236,7 @@ class SaveManager {
   private commit(next: SaveData): void {
     this.data = next;
     this.dirty = false;
-    writeSave(this.storage, next);
+    writeSave(this.storage, next, this.key);
     this.checkAchievements();
   }
 
@@ -164,7 +244,7 @@ class SaveManager {
   flush(): void {
     if (!this.dirty) return;
     this.dirty = false;
-    writeSave(this.storage, this.data);
+    writeSave(this.storage, this.data, this.key);
   }
 
   /** Soma uma estatística. Use `check = false` para valores muito frequentes (tempo). */
@@ -202,7 +282,7 @@ class SaveManager {
     const fresh = newlyUnlocked(this.context(), this.data.achievements);
     if (fresh.length === 0) return;
     this.data = { ...this.data, achievements: [...this.data.achievements, ...fresh] };
-    writeSave(this.storage, this.data);
+    writeSave(this.storage, this.data, this.key);
     this.dirty = false;
     for (const id of fresh) {
       const achievement = findAchievement(id);

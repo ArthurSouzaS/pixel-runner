@@ -73,6 +73,16 @@ export function setPerfMode(game: Phaser.Game, mode: PerfMode): void {
 
 const RESUME_KEY = 'pixel-runner:resume';
 
+/** Recarrega o jogo e abre direto a cena dada (troca de save, de resolução...). */
+export function reloadTo(scene: string): void {
+  try {
+    sessionStorage.setItem(RESUME_KEY, scene);
+  } catch {
+    // ignora
+  }
+  window.location.reload();
+}
+
 /** Depois de recarregar pela troca de resolução: a cena onde o jogador estava (uma vez só). */
 export function takeResumeScene(): string | null {
   try {

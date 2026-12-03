@@ -14,6 +14,7 @@ import { saveManager } from '../systems/saveManager';
 import { announceStarRewards } from '../systems/starRewards';
 import { STAR_BITS, STAR_TIME, countStars, totalStars } from '../logic/stars';
 import { hardUnlocked } from '../logic/hardMode';
+import { playableCount } from '../systems/devMode';
 import { pixelText } from '../ui/text';
 import { PixelButton } from '../ui/Button';
 import { abilityText, levelName, worldName } from '../i18n/data';
@@ -113,18 +114,20 @@ export class WorldMapScene extends Phaser.Scene {
     const save = saveManager.get();
     this.nodes = [];
     this.starting = false;
+    // Modo desenvolvedor: todas as fases abrem (sem mudar o progresso salvo).
+    const playable = playableCount();
     this.index = Math.min(save.unlockedLevels - 1, LEVELS.length - 1);
     if (data.world !== undefined && WORLDS[data.world]) {
       // Vindo de um portal da vila: começa na última fase liberada daquele mundo.
       const w = WORLDS[data.world];
-      this.index = Math.max(w.firstLevel, Math.min(w.firstLevel + LEVELS_PER_WORLD - 1, save.unlockedLevels - 1));
+      this.index = Math.max(w.firstLevel, Math.min(w.firstLevel + LEVELS_PER_WORLD - 1, playable - 1));
     }
     sfx.playMusic('worldmap');
     this.cameras.main.fadeIn(300, 26, 28, 44);
 
     this.drawSea();
     this.drawIslands();
-    this.drawPaths(save.unlockedLevels);
+    this.drawPaths(playable);
     LEVELS.forEach((_, i) => this.nodes.push(this.drawNode(i)));
     this.selRing = this.add.circle(0, 0, 13).setStrokeStyle(2, COLORS.white).setDepth(9);
     this.tweens.add({ targets: this.selRing, alpha: 0.35, duration: 450, yoyo: true, repeat: -1 });
@@ -792,7 +795,7 @@ export class WorldMapScene extends Phaser.Scene {
   private drawNode(i: number): Phaser.GameObjects.Container {
     const save = saveManager.get();
     const { x, y } = NODES[i];
-    const unlocked = isLevelUnlocked(i, save.unlockedLevels);
+    const unlocked = isLevelUnlocked(i, playableCount());
     const cleared = save.bestTimes[i] !== undefined;
     const boss = !!LEVELS[i].boss;
     const c = this.add.container(x, y).setDepth(10);
@@ -839,7 +842,7 @@ export class WorldMapScene extends Phaser.Scene {
     const world = worldOfLevel(this.index);
     const target = WORLDS[Phaser.Math.Clamp(WORLDS.indexOf(world) + dir, 0, WORLDS.length - 1)];
     if (target === world) return;
-    const unlocked = saveManager.get().unlockedLevels;
+    const unlocked = playableCount();
     // Vai para a última fase liberada daquele mundo (ou a primeira, se nenhuma).
     const last = Math.min(target.firstLevel + LEVELS_PER_WORLD - 1, Math.max(target.firstLevel, unlocked - 1));
     this.select(last);
@@ -849,7 +852,7 @@ export class WorldMapScene extends Phaser.Scene {
     const save = saveManager.get();
     const level = LEVELS[this.index];
     const world = worldOfLevel(this.index);
-    const unlocked = isLevelUnlocked(this.index, save.unlockedLevels);
+    const unlocked = isLevelUnlocked(this.index, playableCount());
     const node = NODES[this.index];
     // Seleção por anel (aumentar a bolinha distorcia o número dentro dela).
     const sel = this.nodes[this.index];
@@ -912,7 +915,7 @@ export class WorldMapScene extends Phaser.Scene {
 
   private play(): void {
     if (this.starting) return;
-    if (!isLevelUnlocked(this.index, saveManager.get().unlockedLevels)) {
+    if (!isLevelUnlocked(this.index, playableCount())) {
       sfx.play('hurt');
       this.cameras.main.shake(120, 0.005);
       return;

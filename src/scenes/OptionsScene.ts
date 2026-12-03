@@ -14,6 +14,8 @@ import { perfMode, setPerfMode } from '../systems/performance';
 import { t, tk } from '../i18n';
 import { deviceKind, installPrompt, isStandalone, promptInstall } from '../systems/install';
 import { createMenuBackdrop } from './menuBackdrop';
+import { DevTapCounter } from '../logic/devMode';
+import { devSettings, setDev } from '../systems/devMode';
 
 interface Row {
   label: () => string;
@@ -40,7 +42,17 @@ export class OptionsScene extends Phaser.Scene {
     this.tick = createMenuBackdrop(this, 5);
     this.index = 0;
     this.add.rectangle(0, 0, GAME_WIDTH, GAME_HEIGHT, COLORS.ink, 0.6).setOrigin(0);
-    pixelText(this, GAME_WIDTH / 2, 26, t('options.title'), { size: 16, color: COLORS.yellow }).setOrigin(0.5);
+    const title = pixelText(this, GAME_WIDTH / 2, 26, t('options.title'), { size: 16, color: COLORS.yellow }).setOrigin(0.5);
+    // Escondido: 7 toques seguidos no título revelam o menu do desenvolvedor.
+    const taps = new DevTapCounter();
+    title.setInteractive().on('pointerdown', () => {
+      if (!taps.tap(this.time.now) || devSettings().enabled) return;
+      setDev({ enabled: true });
+      sfx.play('extraLife');
+      const toast = this.scene.get('Toast') as { notify?: (title: string, text: string, icon?: string) => void } | null;
+      toast?.notify?.(t('dev.title'), t('dev.unlocked'), 'star');
+      this.scene.restart();
+    });
 
     const volumeRow = (channel: VolumeChannel, name: string): Row => ({
       label: () => `${name.padEnd(13, ' ')} < ${volumeBar(saveManager.get().volumes[channel])} >`,
@@ -67,9 +79,11 @@ export class OptionsScene extends Phaser.Scene {
         : []),
       { label: () => t('options.gamepad'), activate: () => this.scene.start('Gamepad', { back: 'Options' }) },
       { label: () => t('options.controls'), activate: () => this.toggleControls(true) },
+      { label: () => t('options.saves'), activate: () => this.scene.start('SaveSlots') },
+      ...(devSettings().enabled ? [{ label: () => t('dev.menu'), activate: () => this.scene.start('Dev') }] : []),
     ];
-    // Com mais opções (instalar atalho no celular) as linhas ficam um pouco mais juntas.
-    const gap = this.rows.length > 8 ? 19 : 22;
+    // Com mais opções as linhas ficam mais juntas (sem passar do aviso do controle embaixo).
+    const gap = Math.min(22, Math.floor((GAME_HEIGHT - 40 - 56) / (this.rows.length - 1)));
     this.texts = this.rows.map((row, i) => {
       const t = pixelText(this, GAME_WIDTH / 2, 56 + i * gap, '', { size: 10 }).setOrigin(0.5).setInteractive({ useHandCursor: true });
       t.on('pointerdown', (pointer: Phaser.Input.Pointer) => {

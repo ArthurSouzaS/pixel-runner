@@ -8,6 +8,7 @@ import { GAME_HEIGHT, GAME_WIDTH } from '../gfx/textures';
 import type { GameMode } from '../input/controls';
 import { LEVELS } from '../levels';
 import { saveManager } from '../systems/saveManager';
+import { playableCount } from '../systems/devMode';
 import { pixelText } from '../ui/text';
 import { PixelButton, drawPanel } from '../ui/Button';
 
@@ -94,7 +95,7 @@ export class TwoPlayerScene extends Phaser.Scene {
 
   private change(dir: number): void {
     if (this.row === 0) this.modeIndex = Phaser.Math.Wrap(this.modeIndex + dir, 0, TwoPlayerScene.MODES.length);
-    else this.levelIndex = Phaser.Math.Wrap(this.levelIndex + dir, 0, saveManager.get().unlockedLevels);
+    else this.levelIndex = Phaser.Math.Wrap(this.levelIndex + dir, 0, playableCount());
     sfx.play('select');
     this.refresh();
   }

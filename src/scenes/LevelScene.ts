@@ -10,6 +10,7 @@ import { PETS, findSkin, findTrail } from '../logic/shop';
 import { starsFor } from '../logic/stars';
 import { TUTORIAL_STEPS, Tutorial, type TutorialEvent } from '../logic/tutorial';
 import { BossArmor, HARD, hardUnlocked } from '../logic/hardMode';
+import { devOnlyLevel } from '../systems/devMode';
 import type { WorldStatKey } from '../logic/worldStats';
 import { announceStarRewards } from '../systems/starRewards';
 import { TrailFx } from '../gfx/trails';
@@ -191,6 +192,8 @@ export class LevelScene extends Phaser.Scene {
   private rush: RushRunData | null = null;
   /** Tutorial interativo (fase 1, primeira vez). */
   private tutorial: Tutorial | null = null;
+  /** Fase aberta só pelo modo desenvolvedor: jogável, mas não salva progresso. */
+  private devOnly = false;
   private tutorialStartX = 0;
   private recorder: GhostRecorder | null = null;
   private ghost: Player | null = null;
@@ -329,6 +332,7 @@ export class LevelScene extends Phaser.Scene {
     this.infinite = data.infinite ?? null;
     this.speedrun = data.speedrun ?? null;
     this.rush = data.rush ?? null;
+    this.devOnly = !data.custom && !data.infinite && !data.speedrun && !data.rush && devOnlyLevel(this.levelIndex);
     this.recorder = this.speedrun ? new GhostRecorder() : null;
     this.ghost = null;
     this.ghostPlayback = null;
@@ -346,7 +350,7 @@ export class LevelScene extends Phaser.Scene {
     this.enemyScale = fx.enemyScale;
     this.mode = data.mode ?? 'single';
     const save = saveManager.get();
-    this.hard = save.hard.on && hardUnlocked(save.bestTimes, TOTAL_LEVELS) && !this.custom && !this.infinite && !this.speedrun && !this.rush && this.mode !== 'race';
+    this.hard = save.hard.on && hardUnlocked(save.bestTimes, TOTAL_LEVELS) && !this.custom && !this.infinite && !this.speedrun && !this.rush && !this.devOnly && this.mode !== 'race';
     if (this.hard) this.enemyScale *= HARD.enemyScale;
     this.armor = new BossArmor();
     this.armorCooldownUntil = 0;
@@ -496,7 +500,7 @@ export class LevelScene extends Phaser.Scene {
   /** Soma o tempo de jogo acumulado nas estatísticas (evita mexer no save a cada quadro). */
   /** Estatística do mundo desta fase (só nas fases da história). */
   private worldStat(key: WorldStatKey, amount = 1): void {
-    if (this.custom || this.infinite || this.secret || this.rush) return;
+    if (this.custom || this.infinite || this.secret || this.rush || this.devOnly) return;
     saveManager.worldStat(worldOfLevel(this.levelIndex).id, key, amount);
   }
 
@@ -575,6 +579,8 @@ export class LevelScene extends Phaser.Scene {
     const texture = index === 0 ? ensurePixSkin(this, skin.id, skin.colors) : ensurePlayer2Skin(this, skin.colors);
     const player = new Player(this, x, y, texture, index);
     for (const a of saveManager.get().abilities) player.abilities.add(a);
+    // Modo desenvolvedor: as habilidades das fases anteriores valem (sem ficar no save).
+    if (this.devOnly) LEVELS.forEach((l, i) => l.ability && i < this.levelIndex && player.abilities.add(l.ability));
     player.isWallAt = (wx, wy) => {
       const tile = this.layer.getTileAtWorldXY(wx, wy);
       return !!tile && tile.collides && tile.index !== TileIndex.Platform;
@@ -746,7 +752,8 @@ export class LevelScene extends Phaser.Scene {
       this.shieldDrop = null;
       this.shieldPickup = null;
       // Modo difícil: sem escudo extra nas lutas.
-      if (!this.hard && shieldDropsEnabled(worldOfLevel(this.levelIndex).id, !!this.secret)) {
+      // O Eclipse (fase 15) também ganha escudo extra, para aliviar a luta mais difícil do Mundo 3.
+      if (!this.hard && (shieldDropsEnabled(worldOfLevel(this.levelIndex).id, !!this.secret) || this.level.boss === 'eclipse')) {
         const span = arena.maxX - arena.minX;
         this.shieldDropSpots = [
           { x: arena.minX + span * 0.22, y: arena.groundY - 10 },
@@ -1470,7 +1477,7 @@ export class LevelScene extends Phaser.Scene {
     this.coinsCollected++;
     this.raceCoins[player.index]++;
     saveManager.stat('coins');
-    saveManager.missionEvent({ type: 'coin' });
+    if (!this.devOnly) saveManager.missionEvent({ type: 'coin' });
     const result = collectCoin(this.run, this.mode === 'coop' ? player.index : 0);
     this.run = result.run;
     sfx.play('coin');
@@ -1589,7 +1596,7 @@ export class LevelScene extends Phaser.Scene {
     if (!orb || !id || !orb.active || player.dead) return;
     orb.destroy();
     this.abilityOrb = null;
-    saveManager.grantAbility(id);
+    if (!this.devOnly) saveManager.grantAbility(id);
     for (const p of this.players) p.abilities.add(id);
     sfx.play('ability');
     this.fx.confetti.explode(40, player.x, player.y);
@@ -2238,7 +2245,7 @@ export class LevelScene extends Phaser.Scene {
 
   /** Guarda as moedas coletadas na carteira da loja (uma vez por fase). */
   private depositCoins(): void {
-    if (this.deposited || this.custom || this.speedrun) return;
+    if (this.deposited || this.custom || this.speedrun || this.devOnly) return;
     this.deposited = true;
     saveManager.depositCoins(this.coinsCollected);
     this.worldStat('coins', this.coinsCollected);
@@ -2265,7 +2272,7 @@ export class LevelScene extends Phaser.Scene {
       this.time.delayedCall(2500, () => this.fadeTo(() => this.scene.start(this.customReturn)));
       return;
     }
-    const isNewRecord = saveManager.submitScore(this.run.score);
+    const isNewRecord = this.devOnly ? false : saveManager.submitScore(this.run.score);
     this.cameras.main.fadeOut(600, 26, 28, 44);
     this.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => {
       this.scene.start('GameOver', { victory: false, score: this.run.score, levelIndex: this.levelIndex, isNewRecord, mode: this.mode });
@@ -2315,6 +2322,12 @@ export class LevelScene extends Phaser.Scene {
     }
     if (this.speedrun) {
       this.clearSpeedrunLevel(player);
+      return;
+    }
+    if (this.devOnly) {
+      // Modo desenvolvedor: só o tempo; nada é salvo e volta para o mapa.
+      this.showPanel(t('level.clear'), [t('level.time', { time: formatTime(this.elapsed) })], t('dev.noProgress'));
+      this.time.delayedCall(2600, () => this.fadeTo(() => this.scene.start('WorldMap', { world: worldOfLevel(this.levelIndex).id - 1 })));
       return;
     }
     this.recordClearStats();
@@ -2416,7 +2429,7 @@ export class LevelScene extends Phaser.Scene {
     this.floatingText(sprite.x, sprite.y - 12, `+1 ${t(`item.${item.item}`)}`, COLORS.cyan);
     sprite.destroy();
     sfx.play('extraLife');
-    saveManager.missionEvent({ type: 'item', item: item.item, key: item.key });
+    if (!this.devOnly) saveManager.missionEvent({ type: 'item', item: item.item, key: item.key });
   }
 
   /** Speedrun: registra o split, guarda o fantasma e segue para a próxima fase da categoria. */

@@ -139,10 +139,10 @@ export function saveWithAbility(save: SaveData, id: AbilityId): SaveData {
   return { ...save, abilities: grantAbility(save.abilities, id) };
 }
 
-export function loadSave(storage: StorageLike | null | undefined, totalLevels: number): SaveData {
+export function loadSave(storage: StorageLike | null | undefined, totalLevels: number, key = SAVE_KEY): SaveData {
   if (!storage) return defaultSave();
   try {
-    const text = storage.getItem(SAVE_KEY);
+    const text = storage.getItem(key);
     if (!text) return defaultSave();
     return sanitizeSave(JSON.parse(text), totalLevels);
   } catch {
@@ -151,10 +151,10 @@ export function loadSave(storage: StorageLike | null | undefined, totalLevels: n
 }
 
 /** Grava os dados. Retorna `false` se o armazenamento falhar (modo privado, cota cheia...). */
-export function writeSave(storage: StorageLike | null | undefined, data: SaveData): boolean {
+export function writeSave(storage: StorageLike | null | undefined, data: SaveData, key = SAVE_KEY): boolean {
   if (!storage) return false;
   try {
-    storage.setItem(SAVE_KEY, JSON.stringify(data));
+    storage.setItem(key, JSON.stringify(data));
     return true;
   } catch {
     return false;

@@ -4,7 +4,8 @@ import { t } from '../i18n';
 import type { BossHooks, BossLike } from './Boss';
 import type { Player } from './Player';
 
-export const ECLIPSE_MAX_HP = 16;
+/** 12 de vida (antes 16): a luta mais reclamada pelos jogadores ficou mais curta. */
+export const ECLIPSE_MAX_HP = 12;
 
 export interface EclipseHooks extends BossHooks {
   /** Varredura de laser horizontal na altura `y`: avisa por `warnMs` e fica ligada por `onMs`. */
@@ -17,7 +18,7 @@ export interface EclipseHooks extends BossHooks {
 type EclipseMode = 'sleep' | 'intro' | 'hover' | 'descend' | 'rest' | 'rise' | 'roar' | 'vanish' | 'dying';
 
 /**
- * Eclipse — chefe final (fase 15). 16 de vida e 4 fases de ataque:
+ * Eclipse — chefe final (fase 15). 12 de vida e 4 fases de ataque (3 golpes cada):
  *  1. Bombardeio: rajadas estelares miradas no jogador.
  *  2. Varredura: lasers que cruzam a arena na altura do jogador.
  *  3. Gravidade: inverte a gravidade da arena periodicamente.
@@ -34,6 +35,7 @@ export class EclipseBoss extends Phaser.Physics.Arcade.Sprite implements BossLik
   private attackTimer = 0;
   private attacks = 0;
   private flipTimer = 0;
+  private flipWarned = false;
   private invulnerable = 0;
   private t = 0;
   private phaseShown = 1;
@@ -61,9 +63,9 @@ export class EclipseBoss extends Phaser.Physics.Arcade.Sprite implements BossLik
 
   /** Fase de ataque (1 a 4), conforme a vida. */
   get phase(): 1 | 2 | 3 | 4 {
-    if (this.hp > 12) return 1;
-    if (this.hp > 8) return 2;
-    if (this.hp > 4) return 3;
+    if (this.hp > 9) return 1;
+    if (this.hp > 6) return 2;
+    if (this.hp > 3) return 3;
     return 4;
   }
 
@@ -120,7 +122,10 @@ export class EclipseBoss extends Phaser.Physics.Arcade.Sprite implements BossLik
       sfx.play('thunder');
       this.hooks.shake(700, 0.016);
       // A fase da gravidade começa invertendo; a fúria final restaura o normal.
-      if (this.phase === 3) this.flipTimer = 600;
+      if (this.phase === 3) {
+        this.flipTimer = 1400;
+        this.flipWarned = false;
+      }
       if (this.phase === 4) this.hooks.setGravity(1);
     } else if (this.mode === 'rest') {
       this.mode = 'rise';
@@ -198,8 +203,15 @@ export class EclipseBoss extends Phaser.Physics.Arcade.Sprite implements BossLik
     // Fase 3: a gravidade da arena vira de tempos em tempos.
     if (phase === 3 && this.isActive && this.mode !== 'roar') {
       this.flipTimer -= delta;
+      // Aviso antes de virar: a tela treme de leve e o chefe pisca (dá tempo de se preparar).
+      if (this.flipTimer <= 900 && !this.flipWarned) {
+        this.flipWarned = true;
+        this.hooks.shake(500, 0.004);
+        sfx.play('select');
+      }
       if (this.flipTimer <= 0) {
-        this.flipTimer = 4200;
+        this.flipTimer = 5600;
+        this.flipWarned = false;
         this.hooks.setGravity(this.hooks.gravity() === 1 ? -1 : 1);
         this.hooks.shake(300, 0.012);
         sfx.play('gate');
@@ -225,17 +237,19 @@ export class EclipseBoss extends Phaser.Physics.Arcade.Sprite implements BossLik
         this.attackTimer -= delta;
         if (this.attackTimer <= 0) {
           this.attacks++;
-          this.attackTimer = 1500 - phase * 180;
-          if (phase === 1) this.aimedVolley(player, [-0.2, 0, 0.2], 150);
+          // Ataques mais espaçados, tiros mais lentos e em menor número que antes.
+          this.attackTimer = 1750 - phase * 150;
+          if (phase === 1) this.aimedVolley(player, [-0.2, 0, 0.2], 125);
           else if (phase === 2) {
-            if (this.attacks % 2 === 0) this.hooks.beam(player.y, 700, 650);
-            else this.aimedVolley(player, [-0.15, 0.15], 170);
-          } else if (phase === 3) this.radial(8, 110);
+            if (this.attacks % 2 === 0) this.hooks.beam(player.y, 1000, 600);
+            else this.aimedVolley(player, [-0.15, 0.15], 140);
+          } else if (phase === 3) this.radial(6, 95);
           else {
-            this.radial(12, 130);
-            if (this.attacks % 2 === 0) this.aimedVolley(player, [-0.25, 0, 0.25], 190);
+            this.radial(9, 110);
+            if (this.attacks % 3 === 0) this.aimedVolley(player, [-0.2, 0.2], 150);
           }
-          const restEvery = phase === 4 ? 4 : 3;
+          // Desce para descansar (a hora de pisar) com mais frequência.
+          const restEvery = phase === 4 ? 3 : 2;
           if (this.attacks % restEvery === 0) {
             if (phase === 4) {
               this.mode = 'vanish';
@@ -265,10 +279,11 @@ export class EclipseBoss extends Phaser.Physics.Arcade.Sprite implements BossLik
       case 'descend': {
         // Desce até o "chão" do lado da gravidade do jogador, onde pode ser pisado.
         const restY = this.hooks.gravity() === 1 ? groundY - 18 : ceilY + 18;
-        const dist = this.seek(Phaser.Math.Clamp(player.x, minX + 24, maxX - 24), restY, 140 + phase * 35);
+        const dist = this.seek(Phaser.Math.Clamp(player.x, minX + 24, maxX - 24), restY, 120 + phase * 25);
         if (dist < 8 || this.timer <= 0) {
           this.mode = 'rest';
-          this.timer = 1600 - phase * 180;
+          // Fica mais tempo parado no chão.
+          this.timer = 2300 - phase * 150;
           this.body.setVelocity(0, 0);
           this.hooks.shake(200, 0.01);
           sfx.play('bossLand');
