@@ -4,6 +4,7 @@ import { GAME_HEIGHT, GAME_WIDTH } from '../gfx/textures';
 import { t } from '../i18n';
 import { gamepads } from '../input/gamepad';
 import { pixelText } from './text';
+import { onTap } from './tap';
 
 /**
  * Aviso no canto inferior direito: um controle desenhado e um texto curto dizendo que dá
@@ -22,8 +23,8 @@ export function addPadNotice(scene: Phaser.Scene, y = GAME_HEIGHT - 10, onClick?
   refresh();
   // Tocar no aviso abre a tela de conexão do controle.
   if (onClick) {
-    text.setInteractive({ useHandCursor: true }).on('pointerup', onClick);
-    icon.setInteractive({ useHandCursor: true }).on('pointerup', onClick);
+    onTap(text.setInteractive({ useHandCursor: true }), onClick);
+    onTap(icon.setInteractive({ useHandCursor: true }), onClick);
   }
   scene.time.addEvent({ delay: 500, loop: true, callback: refresh });
   return c;

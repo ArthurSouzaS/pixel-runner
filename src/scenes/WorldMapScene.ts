@@ -16,6 +16,7 @@ import { STAR_BITS, STAR_TIME, countStars, totalStars } from '../logic/stars';
 import { hardUnlocked } from '../logic/hardMode';
 import { playableCount } from '../systems/devMode';
 import { pixelText } from '../ui/text';
+import { onTap } from '../ui/tap';
 import { PixelButton } from '../ui/Button';
 import { abilityText, levelName, worldName } from '../i18n/data';
 
@@ -723,7 +724,7 @@ export class WorldMapScene extends Phaser.Scene {
     g.lineStyle(1, 0xffcd75).strokeEllipse(0, 0, 30, 8);
     planet.add(g);
     planet.setSize(34, 24).setInteractive();
-    planet.on('pointerup', () => {
+    onTap(planet, () => {
       if (!this.dragged) this.openSecret(planet);
     });
   }
@@ -819,7 +820,7 @@ export class WorldMapScene extends Phaser.Scene {
     if (boss && unlocked) c.add(this.add.image(0, -r - 8, `boss-icon-${LEVELS[i].boss}`));
     c.setSize(r * 2 + 10, r * 2 + 10).setInteractive({ useHandCursor: true });
     // Solta o dedo/mouse em cima da fase para escolher (se não foi um arraste do mapa).
-    c.on('pointerup', () => {
+    onTap(c, () => {
       if (this.dragged) return;
       if (this.index === i) this.play();
       else this.select(i);

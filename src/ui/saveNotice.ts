@@ -5,6 +5,7 @@ import { GAME_HEIGHT } from '../gfx/textures';
 import { t } from '../i18n';
 import { saveManager } from '../systems/saveManager';
 import { pixelText } from './text';
+import { onTap } from './tap';
 
 /** Disquete (ícone dos saves). */
 const SAVE_ICON = ['kkkkkkkk.', 'kgwwwwgkk', 'kgwwwwgGk', 'kgggggggk', 'kbbbbbbbk', 'kbwwwwwbk', 'kbwkkkwbk', 'kbwwwwwbk', 'kkkkkkkkk'];
@@ -23,7 +24,7 @@ export function addSaveNotice(scene: Phaser.Scene, onClick: () => void, y = GAME
   const hit = scene.add.zone(0, y - 12, text.x + text.width + 8, 24).setOrigin(0).setInteractive({ useHandCursor: true });
   hit.on('pointerover', () => text.setColor('#f4f4f4'));
   hit.on('pointerout', () => text.setColor('#94b0c2'));
-  hit.on('pointerup', onClick);
+  onTap(hit, onClick);
   c.add(hit);
   return c;
 }

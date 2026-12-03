@@ -11,6 +11,7 @@ import { formatTimePrecise } from '../logic/score';
 import { saveManager } from '../systems/saveManager';
 import { addBackButton, drawPanel } from '../ui/Button';
 import { pixelText } from '../ui/text';
+import { onTap } from '../ui/tap';
 import { createMenuBackdrop } from './menuBackdrop';
 
 /** Ícones desenhados dos modos (os outros usam texturas do jogo). */
@@ -222,7 +223,7 @@ export class ModesScene extends Phaser.Scene {
       this.index = i;
       this.refresh();
     });
-    hit.on('pointerup', () => {
+    onTap(hit, () => {
       this.index = i;
       this.open(i);
     });
