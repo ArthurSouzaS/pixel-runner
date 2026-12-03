@@ -11,13 +11,13 @@ import { pixelText } from '../ui/text';
 import { addBackButton, drawPanel } from '../ui/Button';
 import { PERF_MODES } from '../logic/performance';
 import { perfMode, setPerfMode } from '../systems/performance';
-import { t, tk } from '../i18n';
+import { getLang, t, tk } from '../i18n';
 import { deviceKind, installPrompt, isStandalone, promptInstall } from '../systems/install';
 import { createMenuBackdrop } from './menuBackdrop';
 import { DevTapCounter } from '../logic/devMode';
 import { devSettings, setDev } from '../systems/devMode';
 
-type Section = 'sound' | 'game' | 'controls';
+type Section = 'sound' | 'profile' | 'game' | 'controls';
 
 interface Row {
   section: Section;
@@ -44,7 +44,7 @@ interface RowView {
 }
 
 const ROW_H = 22;
-const SECTION_COLORS: Record<Section, number> = { sound: COLORS.cyan, game: COLORS.lightGreen, controls: COLORS.orange };
+const SECTION_COLORS: Record<Section, number> = { sound: COLORS.cyan, profile: 0xd9a0ff, game: COLORS.lightGreen, controls: COLORS.orange };
 
 /**
  * Opções em painéis: Som (volumes em barras de blocos e chave de som), Jogo (desempenho,
@@ -97,6 +97,9 @@ export class OptionsScene extends Phaser.Scene {
       volumeRow('music', t('options.music')),
       volumeRow('sfx', t('options.sfx')),
       { section: 'sound', name: () => t('options.sound'), toggle: () => !sfx.isMuted(), activate: () => saveManager.toggleMute(), adjust: () => saveManager.toggleMute() },
+      // Perfil: nome dos placares e idioma (o espaço embaixo do Som ficava vazio).
+      { section: 'profile', name: () => t('options.name'), value: () => saveManager.get().playerName, activate: () => this.editName() },
+      { section: 'profile', name: () => t('options.language'), value: () => (getLang() === 'pt' ? 'Português' : 'English'), adjust: () => this.toggleLanguage(), activate: () => this.toggleLanguage() },
       // Desempenho: automático (decide pelo aparelho), leve (celulares simples) ou bonito.
       { section: 'game', name: () => t('options.perfShort'), value: () => t(`options.perf.${perfMode()}`), adjust: (dir) => this.cyclePerf(dir), activate: () => this.cyclePerf(1) },
       { section: 'game', name: () => t('options.access'), activate: () => this.scene.start('Accessibility') },
@@ -147,20 +150,28 @@ export class OptionsScene extends Phaser.Scene {
     const leftX = Math.round((GAME_WIDTH - totalW) / 2);
     const rightX = leftX + colW + gap;
     const columns: { x: number; sections: Section[] }[] = [
-      { x: leftX, sections: ['sound'] },
+      { x: leftX, sections: ['sound', 'profile'] },
       { x: rightX, sections: ['game', 'controls'] },
     ];
     // Espaço vertical: cabeçalho de seção (16) + faixas; encolhe o passo se não couber.
     const need = (secs: Section[]): number => secs.reduce((sum, sec) => sum + 22 + this.rows.filter((r) => r.section === sec).length * ROW_H, 0) + (secs.length - 1) * 8;
     const maxNeed = Math.max(...columns.map((c) => need(c.sections)));
     const scale = Math.min(1, (bottom - top) / maxNeed);
-    const step = Math.max(17, Math.floor(ROW_H * scale));
+    const baseStep = Math.max(17, Math.floor(ROW_H * scale));
     const order: RowView[] = [];
     for (const col of columns) {
+      // As duas colunas terminam na mesma altura: a mais curta ganha um pouco mais de espaço
+      // entre as faixas e, se ainda sobrar, o último painel dela estica.
+      const colRows = this.rows.filter((r) => col.sections.includes(r.section)).length;
+      const missing = Math.round((maxNeed - need(col.sections)) * scale);
+      const step = baseStep + Math.min(6, Math.floor(missing / Math.max(1, colRows)));
+      let leftover = Math.max(0, missing - (step - baseStep) * colRows);
       let y = top;
-      for (const sec of col.sections) {
+      col.sections.forEach((sec, si) => {
         const rows = this.rows.filter((r) => r.section === sec);
-        const h = 20 + rows.length * step + 4;
+        const last = si === col.sections.length - 1;
+        const h = 20 + rows.length * step + 4 + (last ? leftover : 0);
+        if (last) leftover = 0;
         const g = this.add.graphics();
         drawPanel(g, col.x, y, colW, h, COLORS.ink, 0.82, SECTION_COLORS[sec], 1);
         // Faixa colorida do título da seção.
@@ -168,11 +179,11 @@ export class OptionsScene extends Phaser.Scene {
         pixelText(this, col.x + 8, y + 9, t(`options.section.${sec}`), { size: 8, color: SECTION_COLORS[sec] }).setOrigin(0, 0.5);
         let ry = y + 20;
         for (const row of rows) {
-          order.push(this.buildRow(row, col.x + 4, ry, colW - 8, step - 3));
+          order.push(this.buildRow(row, col.x + 4, ry, colW - 8, Math.min(ROW_H, step) - 3));
           ry += step;
         }
         y += h + 8;
-      }
+      });
     }
     // Ordem do teclado/controle: igual à lista (coluna da esquerda e depois a da direita).
     this.views = this.rows.map((r) => order.find((v) => v.row === r)!);
@@ -216,6 +227,17 @@ export class OptionsScene extends Phaser.Scene {
     if (row.activate) row.activate();
     else row.adjust?.(1);
     this.refresh();
+  }
+
+  private editName(): void {
+    const name = window.prompt(t('daily.namePrompt'), saveManager.get().playerName);
+    if (name) saveManager.setPlayerName(name);
+  }
+
+  private toggleLanguage(): void {
+    saveManager.setLang(getLang() === 'pt' ? 'en' : 'pt');
+    sfx.play('select');
+    this.time.delayedCall(80, () => this.scene.restart());
   }
 
   private cyclePerf(dir: 1 | -1): void {
@@ -266,9 +288,12 @@ export class OptionsScene extends Phaser.Scene {
         v.value.setText(on ? t('common.on') : t('common.off')).setX(sx - 6).setColor(hex(on ? COLORS.lightGreen : COLORS.gray));
       } else if (row.value) {
         // Valor entre setinhas desenhadas (o "< >" de texto encostava no nome).
-        v.value.setText(row.value()).setX(right - 8).setColor(hex(COLORS.cyan));
-        const lx = v.value.x - v.value.width - 6;
-        g.fillStyle(selected ? COLORS.yellow : COLORS.gray).fillTriangle(lx - 4, cy, lx, cy - 4, lx, cy + 4).fillTriangle(right, cy, right - 4, cy - 4, right - 4, cy + 4);
+        // Setinhas só quando dá para trocar com esquerda/direita (o nome abre uma caixa de texto).
+        v.value.setText(row.value()).setX(row.adjust ? right - 8 : right).setColor(hex(COLORS.cyan));
+        if (row.adjust) {
+          const lx = v.value.x - v.value.width - 6;
+          g.fillStyle(selected ? COLORS.yellow : COLORS.gray).fillTriangle(lx - 4, cy, lx, cy - 4, lx, cy + 4).fillTriangle(right, cy, right - 4, cy - 4, right - 4, cy + 4);
+        }
       } else {
         v.value.setText('>').setX(right).setColor(hex(selected ? COLORS.yellow : COLORS.gray));
       }

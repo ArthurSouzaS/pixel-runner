@@ -1353,4 +1353,7 @@ export const en: Dictionary = {
   "modes.info.rushLocked": "Beat {n} bosses",
   "modes.info.editor": "Create and share",
   "modes.touchHint": "Tap a mode to play",
+  "options.section.profile": "PROFILE",
+  "options.name": "Name",
+  "options.language": "Language",
 };

@@ -953,4 +953,7 @@ export const pt: Dictionary = {
   "modes.info.rushLocked": "Vença {n} chefes",
   "modes.info.editor": "Crie suas fases",
   "modes.touchHint": "Toque num modo para jogar",
+  "options.section.profile": "PERFIL",
+  "options.name": "Nome",
+  "options.language": "Idioma",
 };
