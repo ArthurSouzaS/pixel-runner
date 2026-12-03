@@ -159,7 +159,9 @@ export class ScarabBoss extends Phaser.Physics.Arcade.Sprite implements BossLike
   private nextAttack(player: Player): void {
     this.cycle++;
     const pick = this.phase === 1 ? ['boulder', 'spray', 'boulder', 'spray'] : this.phase === 2 ? ['burrow', 'boulder', 'spray', 'burrow', 'boulder'] : ['burrow', 'spray', 'boulder', 'burrow', 'boulder'];
-    const next = pick[this.cycle % pick.length] as ScarabState;
+    let next = pick[this.cycle % pick.length] as ScarabState;
+    // Só cava com os pés no chão da arena (nunca no ar ou em cima de algo).
+    if (next === 'burrow' && !this.onArenaFloor) next = 'spray';
     this.face(player.x);
     this.body.setVelocityX(0);
     this.mode = next;
@@ -168,20 +170,33 @@ export class ScarabBoss extends Phaser.Physics.Arcade.Sprite implements BossLike
     this.setFrame(3);
   }
 
+  /** Pés no piso da arena (onde dá para cavar). */
+  private get onArenaFloor(): boolean {
+    return this.onGround && this.body.bottom >= this.arena.groundY - 6;
+  }
+
   private toWalk(ms = 1000): void {
     this.mode = 'walk';
     this.timer = ms + Math.random() * 500 - this.phase * 120;
     this.setFrame(0).setAngle(0);
   }
 
+  /** Embaixo da areia não ataca (só ao sair). */
+  private get canAttack(): boolean {
+    return this.visible && this.body.enable && this.mode !== 'tunnel' && this.mode !== 'emerge';
+  }
+
   private rollBoulder(): void {
+    if (!this.canAttack) return;
     sfx.play('bossLand');
     const { groundY } = this.arena;
-    const b = this.hooks.fireBullet(this.x + this.dir * 34, groundY - 12, this.dir * (150 + this.phase * 20), 0, 'boulder');
+    // A pedra sai rolando do chão onde ele está.
+    const b = this.hooks.fireBullet(this.x + this.dir * 34, Math.min(groundY, this.body.bottom) - 12, this.dir * (150 + this.phase * 20), 0, 'boulder');
     b.setScale(2).setAngularVelocity(this.dir * 400);
   }
 
   private sandSpray(player: Player): void {
+    if (!this.canAttack) return;
     sfx.play('shoot');
     const n = this.phase === 1 ? 4 : 6;
     const hy = this.y - 6;
@@ -235,8 +250,9 @@ export class ScarabBoss extends Phaser.Physics.Arcade.Sprite implements BossLike
         break;
 
       case 'burrow':
-        // Cava: afunda na areia e some.
-        this.hooks.dust(this.x + Phaser.Math.Between(-24, 24), groundY - 2, 2);
+        // Cava: afunda na areia e some (a poeira sai nos pés dele).
+        this.body.setVelocityX(0);
+        this.hooks.dust(this.x + Phaser.Math.Between(-24, 24), this.body.bottom - 2, 2);
         this.setAngle(Math.sin(this.scene.time.now / 40) * 4);
         if (this.timer <= 0) {
           this.setAngle(0).setVisible(false);
@@ -273,7 +289,7 @@ export class ScarabBoss extends Phaser.Physics.Arcade.Sprite implements BossLike
           this.setVisible(true).setAlpha(1);
           this.body.enable = true;
           this.body.reset(this.tunnelX, groundY - 30);
-          this.body.setVelocity(0, -380);
+          this.body.setVelocity(0, -320);
           this.hooks.shake(300, 0.014);
           this.hooks.dust(this.tunnelX, groundY, 20);
           for (const d of [-1, 1]) this.hooks.fireBullet(this.tunnelX + d * 30, groundY - 5, d * (150 + phase * 20), 0, 'bullet');

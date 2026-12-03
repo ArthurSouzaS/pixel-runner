@@ -385,7 +385,10 @@ export class Plant extends Enemy {
 export class Wisp extends Enemy {
   readonly kind = 'wisp';
   override readonly solid = false;
+  /** Tempo da trajetória (ms), avançado só pela física. */
   private t = 0;
+  /** Tempo do brilho (só visual). */
+  private glow = 0;
   private readonly phase: number;
   private readonly homeX: number;
   private readonly homeY: number;
@@ -400,19 +403,32 @@ export class Wisp extends Enemy {
     this.body.setSize(10, 10).setOffset(1, 1);
     this.setAlpha(0.85);
     this.anims.play('wisp-float');
+    // Já nasce no ponto da trajetória (sem "pular" até ela ao acordar).
+    const o = wispOffset(0, this.phase);
+    this.setPosition(x + o.dx, y + o.dy);
   }
 
   think(_ctx: EnemyContext, delta: number): void {
     if (this.dead) return;
-    this.t += delta;
-    this.setAlpha(0.7 + Math.sin(this.t / 260) * 0.15);
+    this.glow += delta;
+    this.setAlpha(0.7 + Math.sin(this.glow / 260) * 0.15);
   }
 
+  /**
+   * O relógio da trajetória anda só aqui, a cada passo fixo da física. Antes ele andava por
+   * quadro desenhado (e continuava andando com o fantasma longe do jogador, quando a física
+   * dele não roda): ao voltar, a diferença virava uma velocidade enorme e ele "teleportava".
+   */
   override physicsStep(h: number): void {
     if (this.dead) return;
-    const o = wispOffset(this.t + h * 1000, this.phase);
-    // Velocidade até a próxima posição da trajetória (não teleporta em telas rápidas).
-    this.body.setVelocity((this.homeX + o.dx - this.x) / Math.max(h, 0.001), (this.homeY + o.dy - this.y) / Math.max(h, 0.001));
+    this.t += h * 1000;
+    const o = wispOffset(this.t, this.phase);
+    const tx = this.homeX + o.dx;
+    const ty = this.homeY + o.dy;
+    const c = this.body.center;
+    // Longe demais do ponto (não deveria acontecer): vai direto, sem disparar.
+    if (Math.abs(tx - c.x) > 24 || Math.abs(ty - c.y) > 24) this.body.reset(tx, ty);
+    else this.body.setVelocity((tx - c.x) / h, (ty - c.y) / h);
     this.setFlipX(o.facing > 0);
   }
 }

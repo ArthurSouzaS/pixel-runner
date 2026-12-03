@@ -1235,7 +1235,11 @@ export class LevelScene extends Phaser.Scene {
     for (const c of this.cottons) this.physics.add.collider(solidEnemies, c.sprite);
     this.physics.add.collider(this.bullets, this.layer, (bullet) => this.popBullet(bullet as Phaser.Physics.Arcade.Image));
     // O Barão Espectral flutua: atravessa o cenário (senão pousava nas plataformas da arena).
-    if (this.boss && this.level.boss !== 'baron') this.physics.add.collider(this.boss, this.layer);
+    // Os chefes de chão também atravessam as plataformas da arena (são para o jogador alcançar
+    // os orbes): pousando nelas, o Escaravelho cavava "no ar" e o rastro saía no chão lá embaixo.
+    if (this.boss && this.level.boss !== 'baron') {
+      this.physics.add.collider(this.boss, this.layer, undefined, (_b, tile) => (tile as Phaser.Tilemaps.Tile).index !== TileIndex.Platform);
+    }
 
     if (this.ghost) {
       this.physics.add.collider(this.ghost, this.layer);
@@ -1722,7 +1726,8 @@ export class LevelScene extends Phaser.Scene {
 
   private touchBoss(player: Player): void {
     const boss = this.boss;
-    if (!boss || !boss.active || player.dead) return;
+    // Chefe escondido (embaixo da areia, sumido) não machuca nem é ferido por contato.
+    if (!boss || !boss.active || !boss.visible || player.dead) return;
     const pb = player.body;
     const stomp = this.isStomp(player, boss.body, 12);
     if (player.isRushing) {
