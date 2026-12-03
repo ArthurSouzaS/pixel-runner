@@ -79,7 +79,7 @@ export class OptionsScene extends Phaser.Scene {
         : []),
       { label: () => t('options.gamepad'), activate: () => this.scene.start('Gamepad', { back: 'Options' }) },
       { label: () => t('options.controls'), activate: () => this.toggleControls(true) },
-      { label: () => t('options.saves'), activate: () => this.scene.start('SaveSlots') },
+      { label: () => t('options.saves'), activate: () => this.scene.start('SaveSlots', { from: 'Options' }) },
       ...(devSettings().enabled ? [{ label: () => t('dev.menu'), activate: () => this.scene.start('Dev') }] : []),
     ];
     // Com mais opções as linhas ficam mais juntas (sem passar do aviso do controle embaixo).

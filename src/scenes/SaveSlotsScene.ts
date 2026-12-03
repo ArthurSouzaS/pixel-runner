@@ -12,6 +12,24 @@ import { PixelButton, addBackButton, drawPanel } from '../ui/Button';
 import { pixelText } from '../ui/text';
 import { createMenuBackdrop } from './menuBackdrop';
 
+const BACK_KEY = 'pixel-runner:saves-back';
+
+function readBack(): string | null {
+  try {
+    return sessionStorage.getItem(BACK_KEY);
+  } catch {
+    return null;
+  }
+}
+
+function writeBack(scene: string): void {
+  try {
+    sessionStorage.setItem(BACK_KEY, scene);
+  } catch {
+    // ignora
+  }
+}
+
 interface Action {
   label: string;
   run: () => void;
@@ -35,13 +53,16 @@ export class SaveSlotsScene extends Phaser.Scene {
     super('SaveSlots');
   }
 
-  create(): void {
+  create(data: { from?: string } = {}): void {
+    // Volta para onde veio (Menu ou Opções), mesmo depois de recarregar ao trocar de save.
+    const from = data.from ?? readBack() ?? 'Options';
+    writeBack(from);
     this.tick = createMenuBackdrop(this, 3);
     this.busy = false;
     this.add.rectangle(0, 0, GAME_WIDTH, GAME_HEIGHT, COLORS.ink, 0.72).setOrigin(0);
     pixelText(this, 16, 12, t('saves.title'), { size: 14, color: COLORS.yellow });
     const back = (): void => {
-      this.scene.start('Options');
+      this.scene.start(from);
     };
     addBackButton(this, back);
     this.message = pixelText(this, GAME_WIDTH / 2, GAME_HEIGHT - 12, '', { size: 8, color: COLORS.cyan, align: 'center', wrap: GAME_WIDTH - 24 }).setOrigin(0.5);

@@ -13,6 +13,7 @@ import { pixelText } from '../ui/text';
 import { TILE_SIZE } from '../logic/levelParser';
 import { createMenuBackdrop } from './menuBackdrop';
 import { addPadNotice } from '../ui/padNotice';
+import { addSaveNotice } from '../ui/saveNotice';
 
 /** Menu inicial. */
 /** A abertura (descida do espaço até o menu) já passou nesta sessão? */
@@ -74,6 +75,8 @@ export class MenuScene extends Phaser.Scene {
     pixelText(this, GAME_WIDTH - 76, 6, `${save.wallet}`, { size: 8, color: COLORS.yellow });
     pixelText(this, cx, 230, t('menu.progress', { levels: save.unlockedLevels, total: TOTAL_LEVELS, ach: save.achievements.length }), { size: 8, color: COLORS.white }).setOrigin(0.5);
     addPadNotice(this, undefined, () => this.scene.start('Gamepad', { back: 'Menu' }));
+    // Saves no canto oposto, para trocar de save ou levar o save para outro aparelho.
+    addSaveNotice(this, () => this.scene.start('SaveSlots', { from: 'Menu' }));
 
 
     // A abertura só passa uma vez por sessão (o Phaser reaproveita os dados do último

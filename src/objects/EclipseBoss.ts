@@ -6,6 +6,10 @@ import type { Player } from './Player';
 
 /** 12 de vida (antes 16): a luta mais reclamada pelos jogadores ficou mais curta. */
 export const ECLIPSE_MAX_HP = 12;
+/** Quanto o chefe balança para cada lado em volta do jogador (cabe na tela de 480). */
+const HOVER_RANGE = 120;
+/** Metade da altura do desenho: centro do chefe quando está encostado no chão/teto. */
+const REST_OFFSET = 16;
 
 export interface EclipseHooks extends BossHooks {
   /** Varredura de laser horizontal na altura `y`: avisa por `warnMs` e fica ligada por `onMs`. */
@@ -36,6 +40,11 @@ export class EclipseBoss extends Phaser.Physics.Arcade.Sprite implements BossLik
   private attacks = 0;
   private flipTimer = 0;
   private flipWarned = false;
+  private readonly glow: Phaser.GameObjects.Arc;
+  /** Centro do balanço no ar (acompanha o jogador). */
+  private anchorX = 0;
+  /** Onde vai pousar (escolhido quando começa a descer). */
+  private restX: number | null = null;
   private invulnerable = 0;
   private t = 0;
   private phaseShown = 1;
@@ -52,9 +61,20 @@ export class EclipseBoss extends Phaser.Physics.Arcade.Sprite implements BossLik
     scene.add.existing(this);
     scene.physics.add.existing(this);
     this.home = new Phaser.Math.Vector2(x, y);
+    this.anchorX = x;
     this.setDepth(6);
     this.body.setAllowGravity(false);
     this.body.setSize(24, 22).setOffset(4, 4);
+    // Halo claro atrás do chefe: o desenho é escuro e sumia no céu noturno da cidadela.
+    this.glow = scene.add.circle(x, y, 22, 0x9aa7ff, 0.22).setDepth(5).setBlendMode(Phaser.BlendModes.ADD).setVisible(false);
+    scene.tweens.add({ targets: this.glow, scale: 1.18, alpha: 0.12, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+    this.once(Phaser.GameObjects.Events.DESTROY, () => this.glow.destroy());
+  }
+
+  /** Mantém o halo junto do chefe (some com ele ao desaparecer). */
+  preUpdate(time: number, delta: number): void {
+    super.preUpdate(time, delta);
+    this.glow.setPosition(this.x, this.y).setVisible(this.visible && this.mode !== 'sleep').setAlpha(this.mode === 'vanish' ? 0 : this.glow.alpha);
   }
 
   get displayName(): string {
@@ -96,6 +116,8 @@ export class EclipseBoss extends Phaser.Physics.Arcade.Sprite implements BossLik
     this.attacks = 0;
     this.phaseShown = 1;
     this.invulnerable = 0;
+    this.anchorX = this.home.x;
+    this.restX = null;
     this.setFrame(0).setAlpha(1).setVisible(true);
     this.body.reset(this.home.x, this.home.y);
     this.hooks.setGravity(1);
@@ -117,6 +139,7 @@ export class EclipseBoss extends Phaser.Physics.Arcade.Sprite implements BossLik
     if (this.phase !== this.phaseShown) {
       this.phaseShown = this.phase;
       this.mode = 'roar';
+      this.restX = null;
       this.timer = 1200;
       this.invulnerable = 1600;
       sfx.play('thunder');
@@ -225,15 +248,20 @@ export class EclipseBoss extends Phaser.Physics.Arcade.Sprite implements BossLik
         break;
 
       case 'roar':
-        this.seek((minX + maxX) / 2, this.hoverY, 160);
+        // Perto do jogador (o centro da arena pode estar fora da tela).
+        this.followX(player.x, delta);
+        this.seek(this.anchorX, this.hoverY, 160);
         this.setFrame(Math.floor(this.timer / 90) % 2 ? 1 : 2);
         if (this.timer <= 0) this.toHover();
         break;
 
       case 'hover': {
-        const cx = (minX + maxX) / 2;
-        const range = (maxX - minX) / 2 - 30;
-        this.seek(cx + Math.sin(this.t * (0.7 + phase * 0.1)) * range, this.hoverY + Math.sin(this.t * 2.4) * 18, 150 + phase * 25);
+        // Balança em volta de um ponto que acompanha o jogador devagar: a arena é mais larga
+        // que a tela e, varrendo ela toda, o chefe saía do enquadramento (parecia invisível).
+        this.followX(player.x, delta);
+        const range = Math.min(HOVER_RANGE, (maxX - minX) / 2 - 30);
+        const tx = Phaser.Math.Clamp(this.anchorX + Math.sin(this.t * (0.7 + phase * 0.1)) * range, minX + 24, maxX - 24);
+        this.seek(tx, this.hoverY + Math.sin(this.t * 2.4) * 18, 150 + phase * 25);
         this.attackTimer -= delta;
         if (this.attackTimer <= 0) {
           this.attacks++;
@@ -269,7 +297,8 @@ export class EclipseBoss extends Phaser.Physics.Arcade.Sprite implements BossLik
         this.body.setVelocity(0, 0);
         if (this.timer <= 0) {
           const x = Phaser.Math.Clamp(player.x + (Math.random() < 0.5 ? -70 : 70), minX + 24, maxX - 24);
-          this.setPosition(x, this.hoverY);
+          this.body.reset(x, this.hoverY);
+          this.anchorX = x;
           this.mode = 'descend';
           this.timer = 1600;
           this.hooks.dust(this.x, this.y, 16);
@@ -277,10 +306,17 @@ export class EclipseBoss extends Phaser.Physics.Arcade.Sprite implements BossLik
         break;
 
       case 'descend': {
-        // Desce até o "chão" do lado da gravidade do jogador, onde pode ser pisado.
-        const restY = this.hooks.gravity() === 1 ? groundY - 18 : ceilY + 18;
-        const dist = this.seek(Phaser.Math.Clamp(player.x, minX + 24, maxX - 24), restY, 120 + phase * 25);
-        if (dist < 8 || this.timer <= 0) {
+        // Desce até encostar no "chão" do lado da gravidade do jogador, onde pode ser pisado.
+        // O desenho tem 32 px: o centro fica 16 px acima do piso (antes ficava 18, flutuando).
+        // Sem prazo para "desistir" no ar: se demorar, só desce mais rápido.
+        const restY = this.hooks.gravity() === 1 ? groundY - REST_OFFSET : ceilY + REST_OFFSET;
+        const restX = this.restX ?? Phaser.Math.Clamp(player.x, minX + 24, maxX - 24);
+        this.restX = restX;
+        const dist = this.seek(restX, restY, (120 + phase * 25) * (this.timer > 0 ? 1 : 2.2));
+        if (dist < 3) {
+          this.body.reset(restX, restY);
+          this.restX = null;
+          this.anchorX = restX;
           this.mode = 'rest';
           // Fica mais tempo parado no chão.
           this.timer = 2300 - phase * 150;
@@ -305,8 +341,16 @@ export class EclipseBoss extends Phaser.Physics.Arcade.Sprite implements BossLik
     this.x = Phaser.Math.Clamp(this.x, minX + 16, maxX - 16);
   }
 
+  /** Ponto de referência do voo, que vai até o jogador sem pressa. */
+  private followX(playerX: number, delta: number): void {
+    const { minX, maxX } = this.arena;
+    const target = Phaser.Math.Clamp(playerX, minX + 24, maxX - 24);
+    this.anchorX += (target - this.anchorX) * Math.min(1, delta / 900);
+  }
+
   private toHover(): void {
     this.mode = 'hover';
+    this.restX = null;
     this.attackTimer = 800;
     this.setFrame(this.phase >= 3 ? 1 : 0);
   }

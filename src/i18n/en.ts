@@ -1337,4 +1337,5 @@ export const en: Dictionary = {
   "saves.error.read": "Could not read the file.",
   "saves.error.write": "Could not write the save on this device.",
   "saves.error.download": "Could not download the file. Use the code.",
+  "menu.saves": "Saves · {n}",
 };

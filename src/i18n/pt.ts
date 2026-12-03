@@ -937,4 +937,5 @@ export const pt: Dictionary = {
   "saves.error.read": "Não deu para ler o arquivo.",
   "saves.error.write": "Não deu para gravar o save neste aparelho.",
   "saves.error.download": "Não deu para baixar o arquivo. Use o código.",
+  "menu.saves": "Saves · {n}",
 };
