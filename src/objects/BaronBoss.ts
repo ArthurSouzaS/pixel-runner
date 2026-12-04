@@ -17,7 +17,8 @@ type BaronState = 'sleep' | 'intro' | 'float' | 'flames' | 'windup' | 'swoop' | 
  *  2. Também some e reaparece em cima do jogador (um círculo no chão avisa), soltando
  *     uma chuva de chamas.
  *  3. Tudo mais rápido, com um anel de chamas em volta dele.
- * Só leva dano com pisões (e com os orbes de energia); depois de cada pisão sobe de volta.
+ * Só leva dano com pisões (e com os orbes de energia); depois de cada pisão some e reaparece
+ * em cima do Pix, soltando a chuva de chamas.
  */
 export class BaronBoss extends Phaser.Physics.Arcade.Sprite implements BossLike {
   declare body: Phaser.Physics.Arcade.Body;
@@ -122,8 +123,10 @@ export class BaronBoss extends Phaser.Physics.Arcade.Sprite implements BossLike 
       this.hooks.shake(700, 0.014);
       return true;
     }
-    this.mode = 'rise';
-    this.timer = 200;
+    // Depois do pisão some como fumaça e reaparece em cima do Pix com a chuva de chamas
+    // (o círculo no chão e os avisos mostram onde).
+    this.mode = 'vanish';
+    this.timer = 450;
     return true;
   }
 

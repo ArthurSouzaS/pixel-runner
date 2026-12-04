@@ -7,7 +7,7 @@ import { warnSign } from '../gfx/warnSign';
 
 export const SCARAB_MAX_HP = 15;
 
-type ScarabState = 'sleep' | 'intro' | 'walk' | 'boulder' | 'spray' | 'burrow' | 'tunnel' | 'emerge' | 'dizzy' | 'roar' | 'hop' | 'dying';
+type ScarabState = 'sleep' | 'intro' | 'walk' | 'boulder' | 'spray' | 'burrow' | 'tunnel' | 'emerge' | 'dizzy' | 'roar' | 'dying';
 
 /**
  * Escaravelho Dourado — chefe do Mundo 8 (fase 40), guardião da pirâmide.
@@ -15,7 +15,8 @@ type ScarabState = 'sleep' | 'intro' | 'walk' | 'boulder' | 'spray' | 'burrow' |
  *  2. Também se enterra: um rastro de poeira anda por baixo da areia até o jogador e ele
  *     salta para fora (a areia pula antes, avisando). Ao sair fica tonto.
  *  3. Tudo mais rápido, com duas rochas por vez.
- * Só leva dano com pisões (e com os orbes de energia); depois de cada pisão pula para longe.
+ * Corre de parede a parede (não persegue o Pix). Só leva dano com pisões (e com os orbes de
+ * energia); depois de cada pisão se enterra e sai da areia embaixo do Pix.
  */
 export class ScarabBoss extends Phaser.Physics.Arcade.Sprite implements BossLike {
   declare body: Phaser.Physics.Arcade.Body;
@@ -34,6 +35,8 @@ export class ScarabBoss extends Phaser.Physics.Arcade.Sprite implements BossLike
   private tunnelX = 0;
   private sign: Phaser.GameObjects.Image | null = null;
   private phaseShown = 1;
+  /** Enterrou-se para fugir de um pisão (sai sem ficar tonto). */
+  private escape = false;
   private readonly home: Phaser.Math.Vector2;
 
   constructor(
@@ -62,7 +65,7 @@ export class ScarabBoss extends Phaser.Physics.Arcade.Sprite implements BossLike
   get isVulnerable(): boolean {
     // Saindo da areia ainda está escondido: antes contava como atingível e, acertado nesse
     // instante (pelo orbe de energia, por exemplo), voltava a andar invisível para sempre.
-    return this.invulnerable <= 0 && this.visible && this.body.enable && !['sleep', 'intro', 'dying', 'roar', 'hop', 'burrow', 'tunnel', 'emerge'].includes(this.mode);
+    return this.invulnerable <= 0 && this.visible && this.body.enable && !['sleep', 'intro', 'dying', 'roar', 'burrow', 'tunnel', 'emerge'].includes(this.mode);
   }
 
   get isActive(): boolean {
@@ -89,6 +92,7 @@ export class ScarabBoss extends Phaser.Physics.Arcade.Sprite implements BossLike
   }
 
   reset(): void {
+    this.escape = false;
     this.clearSign();
     this.hp = this.maxHp;
     this.mode = 'sleep';
@@ -124,9 +128,12 @@ export class ScarabBoss extends Phaser.Physics.Arcade.Sprite implements BossLike
       this.hooks.shake(700, 0.016);
       return true;
     }
-    this.mode = 'hop';
-    this.timer = 250;
+    // Depois do pisão ele se enterra na hora e sai da areia embaixo do Pix (sem ficar tonto).
     this.body.setVelocityX(0);
+    this.escape = true;
+    this.mode = 'burrow';
+    this.timer = 350;
+    this.setFrame(3);
     return true;
   }
 
@@ -226,11 +233,14 @@ export class ScarabBoss extends Phaser.Physics.Arcade.Sprite implements BossLike
         break;
 
       case 'walk': {
+        // Corre de parede a parede (como um besouro em disparada), sem perseguir o Pix:
+        // dá para pular por cima dele quando ele passa.
         if (!this.onGround) break;
-        this.face(player.x);
-        const close = Math.abs(player.x - this.x) < 40;
-        this.body.setVelocityX(close ? 0 : this.dir * (70 + phase * 18));
-        if (this.invulnerable <= 0) this.setFrame(close ? 0 : Math.floor(this.scene.time.now / 120) % 2);
+        if (this.x <= minX + 40) this.dir = 1;
+        else if (this.x >= maxX - 40) this.dir = -1;
+        this.setFlipX(this.dir > 0);
+        this.body.setVelocityX(this.dir * (80 + phase * 20));
+        if (this.invulnerable <= 0) this.setFrame(Math.floor(this.scene.time.now / 120) % 2);
         if (this.timer <= 0) this.nextAttack(player);
         break;
       }
@@ -295,9 +305,15 @@ export class ScarabBoss extends Phaser.Physics.Arcade.Sprite implements BossLike
           this.hooks.shake(300, 0.014);
           this.hooks.dust(this.tunnelX, groundY, 20);
           for (const d of [-1, 1]) this.hooks.fireBullet(this.tunnelX + d * 30, groundY - 5, d * (150 + phase * 20), 0, 'bullet');
-          // Ao sair da areia fica tonto (boa hora para pisar nele).
-          this.mode = 'dizzy';
-          this.timer = 1300 - phase * 100;
+          if (this.escape) {
+            // Saída de fuga (depois de um pisão): já volta a correr.
+            this.escape = false;
+            this.toWalk(700);
+          } else {
+            // Ao sair da areia fica tonto (boa hora para pisar nele).
+            this.mode = 'dizzy';
+            this.timer = 1300 - phase * 100;
+          }
         }
         break;
 
@@ -307,15 +323,6 @@ export class ScarabBoss extends Phaser.Physics.Arcade.Sprite implements BossLike
         if (this.timer <= 0) this.toWalk();
         break;
 
-      case 'hop':
-        if (this.timer <= 0) {
-          const away = player.x < this.x ? 1 : -1;
-          const room = away > 0 ? maxX - this.x : this.x - minX;
-          this.body.setVelocity(away * Math.min(200, Math.max(60, room - 50)), -360);
-          this.mode = 'walk';
-          this.timer = 900;
-        }
-        break;
     }
     if (this.body.enable) this.x = Phaser.Math.Clamp(this.x, minX + 36, maxX - 36);
   }

@@ -17,7 +17,8 @@ type PuddingState = 'sleep' | 'intro' | 'idle' | 'crouch' | 'hop' | 'spit' | 'le
  *  2. Dá um salto enorme e some no alto: uma sombra no chão segue o jogador e ele cai em cima
  *     dela. Ao cair fica grudado no chão por um instante (hora de pisar nele).
  *  3. Tudo mais rápido, com três pulos seguidos.
- * Só leva dano com pisões (e com os orbes de energia); depois de cada pisão pula para longe.
+ * Só leva dano com pisões (e com os orbes de energia); depois de cada pisão fica onde está,
+ * treme e espirra balas de goma para todo lado.
  */
 export class PuddingBoss extends Phaser.Physics.Arcade.Sprite implements BossLike {
   declare body: Phaser.Physics.Arcade.Body;
@@ -125,8 +126,9 @@ export class PuddingBoss extends Phaser.Physics.Arcade.Sprite implements BossLik
       this.hooks.shake(700, 0.016);
       return true;
     }
+    // Depois do pisão ele não foge: treme inteiro e espirra balas de goma para todo lado.
     this.mode = 'away';
-    this.timer = 250;
+    this.timer = 350;
     return true;
   }
 
@@ -359,12 +361,18 @@ export class PuddingBoss extends Phaser.Physics.Arcade.Sprite implements BossLik
         break;
 
       case 'away':
+        // (Nome antigo do estado.) Espirro de goma: meio anel para cima + duas rolando no chão.
+        this.body.setVelocityX(0);
         if (this.timer <= 0) {
-          const away = player.x < this.x ? 1 : -1;
-          const room = away > 0 ? maxX - this.x : this.x - minX;
-          this.body.setVelocity(away * Math.min(200, Math.max(60, room - 50)), -360);
-          this.mode = 'idle';
-          this.timer = 900;
+          sfx.play('shoot');
+          this.wobble();
+          const n = this.phase === 3 ? 7 : 5;
+          for (let i = 0; i < n; i++) {
+            const a = Math.PI + (i + 1) * (Math.PI / (n + 1));
+            this.hooks.fireBullet(this.x, this.y - 6, Math.cos(a) * 150, Math.sin(a) * 150, 'gumdrop');
+          }
+          for (const d of [-1, 1]) this.hooks.fireBullet(this.x + d * 30, groundY - 6, d * (130 + this.phase * 20), 0, 'gumdrop');
+          this.toIdle(1000);
         }
         break;
     }

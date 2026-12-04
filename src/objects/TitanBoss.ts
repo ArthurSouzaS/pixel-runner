@@ -6,7 +6,7 @@ import type { Player } from './Player';
 
 export const TITAN_MAX_HP = 15;
 
-type TitanState = 'sleep' | 'intro' | 'walk' | 'crouch' | 'leap' | 'missiles' | 'beamCharge' | 'overheat' | 'roar' | 'hop' | 'beaten' | 'dying';
+type TitanState = 'sleep' | 'intro' | 'walk' | 'crouch' | 'leap' | 'missiles' | 'beamCharge' | 'overheat' | 'roar' | 'purge' | 'beaten' | 'dying';
 
 export interface TitanHooks extends BossHooks {
   /** Varredura de laser horizontal na altura `y` (avisa `warnMs` antes, fica `onMs` ligada). */
@@ -19,7 +19,8 @@ export interface TitanHooks extends BossHooks {
  *  2. Também varre a arena com lasers (um rente ao chão, outro no alto: pule ou fique embaixo).
  *     Depois dos lasers ele superaquece e solta vapor (boa hora para pisar nele).
  *  3. Tudo mais rápido, com lasers em sequência.
- * Só leva dano com pisões (e orbes de energia). Ao perder, o Vulto conversa com o Pix e foge.
+ * Patrulha de parede a parede (não persegue o Pix). Só leva dano com pisões (e orbes de energia);
+ * depois de cada pisão solta vapor para cima e bate o pé. Ao perder, o Vulto conversa com o Pix e foge.
  */
 export class TitanBoss extends Phaser.Physics.Arcade.Sprite implements BossLike {
   declare body: Phaser.Physics.Arcade.Body;
@@ -36,6 +37,7 @@ export class TitanBoss extends Phaser.Physics.Arcade.Sprite implements BossLike 
   private cycle = 0;
   private shots = 0;
   private phaseShown = 1;
+  private purged = false;
   private readonly home: Phaser.Math.Vector2;
 
   constructor(
@@ -62,7 +64,7 @@ export class TitanBoss extends Phaser.Physics.Arcade.Sprite implements BossLike 
   }
 
   get isVulnerable(): boolean {
-    return this.invulnerable <= 0 && !['sleep', 'intro', 'dying', 'beaten', 'roar', 'hop'].includes(this.mode);
+    return this.invulnerable <= 0 && !['sleep', 'intro', 'dying', 'beaten', 'roar', 'purge'].includes(this.mode);
   }
 
   get isActive(): boolean {
@@ -119,8 +121,11 @@ export class TitanBoss extends Phaser.Physics.Arcade.Sprite implements BossLike 
       this.hooks.shake(700, 0.016);
       return true;
     }
-    this.mode = 'hop';
-    this.timer = 250;
+    // Depois do pisão ele não foge: solta vapor pelas costas (jatos para cima) e, logo
+    // depois, bate o pé (onda de choque no chão). Quem ficou em cima ou perto precisa sair.
+    this.mode = 'purge';
+    this.timer = 650;
+    this.purged = false;
     this.body.setVelocityX(0);
     return true;
   }
@@ -256,14 +261,30 @@ export class TitanBoss extends Phaser.Physics.Arcade.Sprite implements BossLike 
         break;
 
       case 'walk': {
+        // Patrulha de robô: vai de parede a parede no mesmo passo, sem perseguir o Pix.
         if (!this.onGround) break;
-        this.face(player.x);
-        const close = Math.abs(player.x - this.x) < 44;
-        this.body.setVelocityX(close ? 0 : this.dir * (45 + phase * 15));
-        if (this.invulnerable <= 0) this.setFrame(close ? 0 : Math.floor(this.scene.time.now / 220) % 2);
+        if (this.x <= minX + 48) this.dir = 1;
+        else if (this.x >= maxX - 48) this.dir = -1;
+        this.body.setVelocityX(this.dir * (50 + phase * 15));
+        if (this.invulnerable <= 0) this.setFrame(Math.floor(this.scene.time.now / 220) % 2);
         if (this.timer <= 0) this.nextAttack(player);
         break;
       }
+
+      case 'purge':
+        this.body.setVelocityX(0);
+        this.setFrame(3);
+        if (!this.purged) {
+          this.purged = true;
+          sfx.play('vent');
+          for (const dx of [-14, 0, 14]) this.hooks.fireBullet(this.x + dx, this.y - 30, dx * 4, -230, 'bullet');
+        }
+        if (Math.random() < 0.4) this.hooks.dust(this.x + Phaser.Math.Between(-20, 20), this.y - 34, 1);
+        if (this.timer <= 0) {
+          this.shockwave();
+          this.toWalk(700);
+        }
+        break;
 
       case 'missiles':
         if (this.timer <= 0) {
@@ -311,15 +332,6 @@ export class TitanBoss extends Phaser.Physics.Arcade.Sprite implements BossLike 
         if (this.timer <= 0) this.toWalk();
         break;
 
-      case 'hop':
-        if (this.timer <= 0) {
-          const away = player.x < this.x ? 1 : -1;
-          const room = away > 0 ? maxX - this.x : this.x - minX;
-          this.body.setVelocity(away * Math.min(200, Math.max(60, room - 50)), -360);
-          this.mode = 'walk';
-          this.timer = 900;
-        }
-        break;
     }
     this.x = Phaser.Math.Clamp(this.x, minX + 40, maxX - 40);
   }

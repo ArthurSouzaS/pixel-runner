@@ -7,7 +7,7 @@ import { warnSign } from '../gfx/warnSign';
 
 export const TREE_MAX_HP = 14;
 
-type TreeState = 'sleep' | 'intro' | 'walk' | 'aim' | 'gust' | 'rootsWarn' | 'bow' | 'roar' | 'hop' | 'dying';
+type TreeState = 'sleep' | 'intro' | 'walk' | 'aim' | 'gust' | 'rootsWarn' | 'bow' | 'roar' | 'sink' | 'dying';
 
 /**
  * Árvore Anciã — chefe do Mundo 6 (fase 30): uma árvore gigante que anda devagar.
@@ -15,7 +15,8 @@ type TreeState = 'sleep' | 'intro' | 'walk' | 'aim' | 'gust' | 'rootsWarn' | 'bo
  *     solta terra onde elas vão sair). Depois das raízes ela se curva, cansada.
  *  2. Também solta um vendaval de folhas cortantes em ondas.
  *  3. Tudo mais rápido, com raízes em duas levas.
- * Só leva dano com pisões na copa (e com os orbes de energia); depois de cada pisão pula para longe.
+ * Enraizada (não anda atrás do Pix). Só leva dano com pisões na copa (e com os orbes de energia);
+ * depois de cada pisão afunda na terra e brota do outro lado, com bolotas caindo da copa.
  */
 export class AncientTreeBoss extends Phaser.Physics.Arcade.Sprite implements BossLike {
   declare body: Phaser.Physics.Arcade.Body;
@@ -32,6 +33,7 @@ export class AncientTreeBoss extends Phaser.Physics.Arcade.Sprite implements Bos
   private cycle = 0;
   private waves = 0;
   private phaseShown = 1;
+  private lastPlayerX = 0;
   private readonly home: Phaser.Math.Vector2;
 
   constructor(
@@ -58,11 +60,11 @@ export class AncientTreeBoss extends Phaser.Physics.Arcade.Sprite implements Bos
   }
 
   get isVulnerable(): boolean {
-    return this.invulnerable <= 0 && !['sleep', 'intro', 'dying', 'roar', 'hop'].includes(this.mode);
+    return this.invulnerable <= 0 && !['sleep', 'intro', 'dying', 'roar', 'sink'].includes(this.mode);
   }
 
   get isActive(): boolean {
-    return this.mode !== 'sleep' && this.mode !== 'dying';
+    return this.mode !== 'sleep' && this.mode !== 'dying' && this.mode !== 'sink';
   }
 
   private get onGround(): boolean {
@@ -85,6 +87,8 @@ export class AncientTreeBoss extends Phaser.Physics.Arcade.Sprite implements Bos
     this.cycle = 0;
     this.phaseShown = 1;
     this.invulnerable = 0;
+    this.scene.tweens.killTweensOf(this);
+    this.body.enable = true;
     this.setFrame(0).setAlpha(1).setAngle(0).setScale(1);
     this.body.reset(this.home.x, this.home.y);
     this.hooks.onHealthChange(this.hp, this.maxHp);
@@ -112,9 +116,8 @@ export class AncientTreeBoss extends Phaser.Physics.Arcade.Sprite implements Bos
       this.hooks.shake(700, 0.016);
       return true;
     }
-    this.mode = 'hop';
-    this.timer = 250;
-    this.body.setVelocityX(0);
+    // Depois do pisão ela afunda na terra e brota do outro lado da arena.
+    this.sink();
     return true;
   }
 
@@ -216,6 +219,63 @@ export class AncientTreeBoss extends Phaser.Physics.Arcade.Sprite implements Bos
     this.timer = 1500 + (volleys - 1) * 900 - this.phase * 100;
   }
 
+  /**
+   * Depois de um pisão: afunda na terra (intocável) enquanto bolotas caem da copa em cima do
+   * Pix (com aviso), e brota do lado oposto da arena (a terra pula antes, avisando).
+   */
+  private sink(): void {
+    const { minX, maxX, groundY } = this.arena;
+    this.mode = 'sink';
+    this.setScale(1);
+    this.body.setVelocity(0, 0);
+    this.body.enable = false;
+    const startY = this.y;
+    sfx.play('crumble');
+    this.hooks.dust(this.x, groundY, 18);
+    const n = 2 + this.phase;
+    for (let i = 0; i < n; i++) {
+      const x = Phaser.Math.Clamp(this.lastPlayerX + (i - (n - 1) / 2) * 44, minX + 20, maxX - 20);
+      warnSign(this.scene, x, groundY, 650).setDepth(20);
+      this.scene.time.delayedCall(650, () => {
+        if (!this.active || this.mode === 'dying') return;
+        const acorn = this.hooks.fireBullet(x, groundY - 170, 0, 210, 'acorn');
+        acorn.setScale(2).setAngularVelocity(360);
+      });
+    }
+    const dest = this.lastPlayerX < (minX + maxX) / 2 ? maxX - 60 : minX + 60;
+    this.scene.tweens.add({
+      targets: this,
+      y: startY + 50,
+      alpha: 0,
+      duration: 500,
+      ease: 'Quad.easeIn',
+      onComplete: () => {
+        if (this.mode !== 'sink') return;
+        this.x = dest;
+        const warn = this.scene.time.addEvent({ delay: 90, repeat: 6, callback: () => this.hooks.dust(dest, groundY - 2, 3) });
+        this.scene.tweens.add({
+          targets: this,
+          y: startY,
+          alpha: 1,
+          delay: 650,
+          duration: 450,
+          ease: 'Back.easeOut',
+          onStart: () => {
+            warn.remove();
+            sfx.play('bossLand');
+            this.hooks.shake(300, 0.012);
+          },
+          onComplete: () => {
+            if (this.mode !== 'sink') return;
+            this.body.enable = true;
+            this.body.reset(this.x, this.y);
+            this.toWalk(600);
+          },
+        });
+      },
+    });
+  }
+
   /** Vendaval de folhas: ondas de folhas cortantes em alturas diferentes. */
   private gust(): void {
     sfx.play('dash');
@@ -229,6 +289,12 @@ export class AncientTreeBoss extends Phaser.Physics.Arcade.Sprite implements Bos
 
   think(player: Player, delta: number): void {
     if (this.mode === 'sleep' || this.mode === 'dying') return;
+    this.lastPlayerX = player.x;
+    // Embaixo da terra: quem manda são as animações de afundar e brotar.
+    if (this.mode === 'sink') {
+      this.invulnerable -= delta;
+      return;
+    }
     this.timer -= delta;
     this.invulnerable -= delta;
     this.setAlpha(this.invulnerable > 0 ? (Math.floor(this.invulnerable / 70) % 2 ? 0.5 : 1) : 1);
@@ -244,11 +310,11 @@ export class AncientTreeBoss extends Phaser.Physics.Arcade.Sprite implements Bos
         break;
 
       case 'walk': {
+        // Enraizada: não anda atrás do Pix, só se vira e balança os galhos.
         if (!this.onGround) break;
         this.face(player.x);
-        const close = Math.abs(player.x - this.x) < 40;
-        this.body.setVelocityX(close ? 0 : this.dir * (40 + phase * 14));
-        if (this.invulnerable <= 0) this.setFrame(close ? 0 : Math.floor(this.scene.time.now / 260) % 2);
+        this.body.setVelocityX(0);
+        if (this.invulnerable <= 0) this.setFrame(0);
         if (this.timer <= 0) this.nextAttack(player);
         break;
       }
@@ -277,16 +343,6 @@ export class AncientTreeBoss extends Phaser.Physics.Arcade.Sprite implements Bos
         if (this.timer <= 0) this.toWalk();
         break;
 
-      case 'hop':
-        if (this.timer <= 0) {
-          const away = player.x < this.x ? 1 : -1;
-          const room = away > 0 ? maxX - this.x : this.x - minX;
-          this.setScale(1);
-          this.body.setVelocity(away * Math.min(200, Math.max(60, room - 50)), -360);
-          this.mode = 'walk';
-          this.timer = 900;
-        }
-        break;
     }
     this.x = Phaser.Math.Clamp(this.x, minX + 36, maxX - 36);
   }

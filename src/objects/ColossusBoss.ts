@@ -10,7 +10,7 @@ export const COLOSSUS_MAX_HP = 14;
 const SHARD_SPEED = 150;
 const SHARD_WARN_MS = 800;
 
-type ColossusState = 'sleep' | 'intro' | 'walk' | 'raise' | 'kneel' | 'aim' | 'curl' | 'roll' | 'dizzy' | 'hop' | 'roar' | 'dying';
+type ColossusState = 'sleep' | 'intro' | 'walk' | 'raise' | 'kneel' | 'aim' | 'curl' | 'roll' | 'dizzy' | 'roar' | 'dying';
 
 /**
  * Colosso de Cristal — chefe do Mundo 5 (fase 25), um gigante de pedra e cristal.
@@ -19,7 +19,8 @@ type ColossusState = 'sleep' | 'intro' | 'walk' | 'raise' | 'kneel' | 'aim' | 'c
  *  2. Também se enrola numa bola de cristal (aí é intocável) e rola pela arena,
  *     batendo nas paredes; ao desenrolar fica tonto.
  *  3. Tudo mais rápido e com mais cristais.
- * Só leva dano com pisões (e com os orbes de energia); depois de cada pisão dá um pulo para longe.
+ * Fica plantado (não persegue o Pix). Só leva dano com pisões (e com os orbes de energia);
+ * depois de cada pisão se enrola e foge rolando até a outra parede.
  */
 export class ColossusBoss extends Phaser.Physics.Arcade.Sprite implements BossLike {
   declare body: Phaser.Physics.Arcade.Body;
@@ -36,6 +37,9 @@ export class ColossusBoss extends Phaser.Physics.Arcade.Sprite implements BossLi
   private cycle = 0;
   private bounces = 0;
   private phaseShown = 1;
+  /** Rolando para fugir depois de um pisão (não fica tonto no fim). */
+  private escape = false;
+  private lastPlayerX = 0;
   private readonly home: Phaser.Math.Vector2;
 
   constructor(
@@ -62,7 +66,7 @@ export class ColossusBoss extends Phaser.Physics.Arcade.Sprite implements BossLi
   }
 
   get isVulnerable(): boolean {
-    return this.invulnerable <= 0 && !['sleep', 'intro', 'dying', 'curl', 'roll', 'roar', 'hop'].includes(this.mode);
+    return this.invulnerable <= 0 && !['sleep', 'intro', 'dying', 'curl', 'roll', 'roar'].includes(this.mode);
   }
 
   get isActive(): boolean {
@@ -84,6 +88,7 @@ export class ColossusBoss extends Phaser.Physics.Arcade.Sprite implements BossLi
   }
 
   reset(): void {
+    this.escape = false;
     this.hp = this.maxHp;
     this.mode = 'sleep';
     this.cycle = 0;
@@ -117,9 +122,13 @@ export class ColossusBoss extends Phaser.Physics.Arcade.Sprite implements BossLi
       this.hooks.shake(700, 0.016);
       return true;
     }
-    this.mode = 'hop';
-    this.timer = 250;
+    // Depois do pisão ele se enrola e foge rolando até a parede do outro lado (intocável).
+    this.escape = true;
+    this.dir = this.lastPlayerX < this.x ? 1 : -1;
     this.body.setVelocityX(0);
+    this.mode = 'curl';
+    this.timer = 350;
+    this.setFrame(4);
     return true;
   }
 
@@ -223,6 +232,7 @@ export class ColossusBoss extends Phaser.Physics.Arcade.Sprite implements BossLi
     if (this.invulnerable <= 0 && this.frame.name === '2') this.setFrame(0);
     const { minX, maxX } = this.arena;
     const phase = this.phase;
+    this.lastPlayerX = player.x;
 
     switch (this.mode) {
       case 'intro':
@@ -232,12 +242,12 @@ export class ColossusBoss extends Phaser.Physics.Arcade.Sprite implements BossLi
         break;
 
       case 'walk': {
-        // No ar (pulo depois do pisão): mantém o impulso.
+        // Gigante plantado: não corre atrás do Pix; só se vira e ataca de onde está
+        // (cristais, soco com chuva do teto e a bola rolando cobrem a arena).
         if (!this.onGround) break;
         this.face(player.x);
-        const close = Math.abs(player.x - this.x) < 36;
-        this.body.setVelocityX(close ? 0 : this.dir * (45 + phase * 15));
-        if (this.invulnerable <= 0) this.setFrame(close ? 0 : Math.floor(this.scene.time.now / 220) % 2);
+        this.body.setVelocityX(0);
+        if (this.invulnerable <= 0) this.setFrame(0);
         if (this.timer <= 0) this.nextAttack(player);
         break;
       }
@@ -276,7 +286,7 @@ export class ColossusBoss extends Phaser.Physics.Arcade.Sprite implements BossLi
         this.setAngle(this.angle + this.dir * 8);
         if (this.timer <= 0) {
           this.mode = 'roll';
-          this.bounces = phase === 3 ? 3 : 2;
+          this.bounces = this.escape ? 1 : phase === 3 ? 3 : 2;
           sfx.play('dash');
         }
         break;
@@ -295,8 +305,14 @@ export class ColossusBoss extends Phaser.Physics.Arcade.Sprite implements BossLi
           if (this.bounces <= 0) {
             this.body.setVelocityX(0);
             this.setAngle(0).setFrame(0);
-            this.mode = 'dizzy';
-            this.timer = phase === 3 ? 1100 : 1500;
+            if (this.escape) {
+              // Fuga depois do pisão: para na parede e volta a atacar (sem ficar tonto).
+              this.escape = false;
+              this.toWalk(700);
+            } else {
+              this.mode = 'dizzy';
+              this.timer = phase === 3 ? 1100 : 1500;
+            }
           }
         }
         break;
@@ -308,15 +324,6 @@ export class ColossusBoss extends Phaser.Physics.Arcade.Sprite implements BossLi
         if (this.timer <= 0) this.toWalk();
         break;
 
-      case 'hop':
-        if (this.timer <= 0) {
-          const away = player.x < this.x ? 1 : -1;
-          const room = away > 0 ? maxX - this.x : this.x - minX;
-          this.body.setVelocity(away * Math.min(200, Math.max(60, room - 50)), -360);
-          this.mode = 'walk';
-          this.timer = 900;
-        }
-        break;
     }
     this.x = Phaser.Math.Clamp(this.x, minX + 32, maxX - 32);
   }
