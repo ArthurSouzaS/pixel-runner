@@ -1389,7 +1389,7 @@ export const es: Dictionary = {
   "dev.unlocked": "Menú de desarrollador desbloqueado en Opciones.",
   "dev.allLevels": "Todos los niveles desbloqueados: {state}",
   "dev.disable": "Desactivar modo desarrollador",
-  "dev.info": "Con todos los niveles desbloqueados puedes entrar en cualquier nivel desde el mapa (y en el modo de 2 jugadores). Los niveles más allá de tu progreso no guardan nada: ni desbloqueos, estrellas, monedas, récords ni habilidades. Útil para pruebas y demostraciones.",
+  "dev.info": "Con todos los niveles desbloqueados puedes entrar en cualquier nivel desde el mapa (y en el modo de 2 jugadores). Los niveles más allá de tu progreso no guardan nada: ni desbloqueos, estrellas, monedas, récords ni habilidades. Útil para pruebas y demostraciones. En modo desarrollador todos los objetos de la tienda quedan desbloqueados para probar (sin gastar monedas) y no se ganan logros.",
   "dev.noProgress": "Modo desarrollador: no se guardó nada",
   "options.saves": "Partidas guardadas",
   "saves.title": "PARTIDAS GUARDADAS",

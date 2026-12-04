@@ -1389,7 +1389,7 @@ export const en: Dictionary = {
   "dev.unlocked": "Developer menu unlocked in Options.",
   "dev.allLevels": "All levels unlocked: {state}",
   "dev.disable": "Turn off developer mode",
-  "dev.info": "With all levels unlocked you can enter any level from the map (and in 2-player mode). Levels beyond your progress save nothing: no unlocks, stars, coins, records or abilities. Good for testing and demos.",
+  "dev.info": "With all levels unlocked you can enter any level from the map (and in 2-player mode). Levels beyond your progress save nothing: no unlocks, stars, coins, records or abilities. Good for testing and demos. In developer mode every shop item is unlocked for testing (no coins spent) and no achievements are earned.",
   "dev.noProgress": "Developer mode: nothing was saved",
   "options.saves": "Save files",
   "saves.title": "SAVE FILES",

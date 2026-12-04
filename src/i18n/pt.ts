@@ -955,7 +955,7 @@ export const pt: Dictionary = {
   "dev.unlocked": "Menu do desenvolvedor liberado nas Opções.",
   "dev.allLevels": "Todas as fases liberadas: {state}",
   "dev.disable": "Desligar modo desenvolvedor",
-  "dev.info": "Com as fases liberadas, dá para entrar em qualquer fase pelo mapa (e no modo 2 jogadores). As fases além do seu progresso não salvam nada: não liberam fases, não dão estrelas, moedas, recordes nem habilidades. Bom para testes e demonstrações.",
+  "dev.info": "Com as fases liberadas, dá para entrar em qualquer fase pelo mapa (e no modo 2 jogadores). As fases além do seu progresso não salvam nada: não liberam fases, não dão estrelas, moedas, recordes nem habilidades. Bom para testes e demonstrações. No modo desenvolvedor todos os itens da loja ficam liberados para testar (sem gastar moedas) e nenhuma conquista é ganha.",
   "dev.noProgress": "Modo desenvolvedor: nada foi salvo",
   "options.saves": "Saves",
   "saves.title": "SAVES",

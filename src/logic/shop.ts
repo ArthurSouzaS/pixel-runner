@@ -264,6 +264,26 @@ export function grantItem<T extends ShopState>(state: T, category: ShopCategory,
   return { ...state, [key]: [...state[key], id], [equippedKey(category)]: id };
 }
 
+/**
+ * Modo desenvolvedor: a mesma loja com todos os itens (inclusive os exclusivos) como se
+ * fossem do jogador. Só para consulta: nunca é gravado no save.
+ */
+export function withAllItems<T extends ShopState>(state: T): T {
+  const out = { ...state };
+  for (const category of SHOP_CATEGORIES) (out as ShopState)[ownedKey(category)] = CATALOGS[category].map((i) => i.id);
+  return out;
+}
+
+/** Tira os itens equipados que o jogador não tem (volta para o padrão de cada categoria). */
+export function dropUnowned<T extends ShopState>(state: T): T {
+  const out = { ...state };
+  for (const category of SHOP_CATEGORIES) {
+    const [owned, equipped, fallback] = KEYS[category];
+    if (!out[owned].includes(out[equipped])) (out as ShopState)[equipped] = fallback;
+  }
+  return out;
+}
+
 /** Equipa um item já comprado. */
 export function equip<T extends ShopState>(state: T, category: ShopCategory, id: string): T {
   if (!isOwned(state, category, id)) return state;

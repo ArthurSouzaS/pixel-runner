@@ -14,6 +14,7 @@ function read(): DevSettings {
 }
 
 let settings: DevSettings = read();
+saveManager.setDevMode(settings.enabled);
 
 export function devSettings(): Readonly<DevSettings> {
   return settings;
@@ -21,6 +22,7 @@ export function devSettings(): Readonly<DevSettings> {
 
 export function setDev(patch: Partial<DevSettings>): void {
   settings = sanitizeDev({ ...settings, ...patch });
+  saveManager.setDevMode(settings.enabled);
   try {
     localStorage.setItem(DEV_KEY, JSON.stringify(settings));
   } catch {

@@ -2,7 +2,7 @@ import { sfx } from '../audio/Sfx';
 import { LEVELS, TOTAL_LEVELS } from '../levels';
 import type { AbilityId } from '../logic/abilities';
 import { type Achievement, type AchievementContext, findAchievement, newlyUnlocked } from '../logic/achievements';
-import { PETS, buy, deposit, equip, grantItem, isOwned, type ShopCategory } from '../logic/shop';
+import { PETS, buy, deposit, dropUnowned, equip, grantItem, isOwned, type ShopCategory, type ShopState, withAllItems } from '../logic/shop';
 import { type WorldStatKey, addWorldStat } from '../logic/worldStats';
 import { addHardClear, hardComplete } from '../logic/hardMode';
 import { offerRushTime } from '../logic/bossRush';
@@ -280,6 +280,8 @@ class SaveManager {
   }
 
   private checkAchievements(): void {
+    // Modo desenvolvedor: nada de conquistas (os testes não contam como feitos).
+    if (this.devMode) return;
     const fresh = newlyUnlocked(this.context(), this.data.achievements);
     if (fresh.length === 0) return;
     this.data = { ...this.data, achievements: [...this.data.achievements, ...fresh] };
@@ -328,7 +330,25 @@ class SaveManager {
   }
 
   equipItem(category: ShopCategory, id: string): void {
-    this.commit(equip(this.data, category, id));
+    // No modo desenvolvedor dá para equipar qualquer item (só o que está equipado é gravado).
+    const view = equip(this.shopView(), category, id);
+    const picked = { equippedSkin: view.equippedSkin, equippedTrail: view.equippedTrail, equippedHat: view.equippedHat, equippedEffect: view.equippedEffect, equippedPet: view.equippedPet };
+    this.commit({ ...this.data, ...picked });
+  }
+
+  /** Modo desenvolvedor ligado: todos os itens da loja e nenhuma conquista nova. */
+  private devMode = false;
+
+  setDevMode(on: boolean): void {
+    if (this.devMode === on) return;
+    this.devMode = on;
+    // Saiu do modo: o que estava equipado sem ser comprado volta para o padrão.
+    if (!on) this.commit(dropUnowned(this.data));
+  }
+
+  /** A loja como o jogador a vê (com tudo liberado no modo desenvolvedor). */
+  shopView(): ShopState {
+    return this.devMode ? withAllItems(this.data) : this.data;
   }
 
   onMissionComplete(listener: (mission: Mission) => void): () => void {

@@ -151,6 +151,7 @@ export class MagmaBoss extends Phaser.Physics.Arcade.Sprite implements BossLike 
     this.clearPools();
     this.clearSign();
     this.scene.tweens.killTweensOf(this);
+    this.unsurface();
     this.setFrame(FRAME.walkA).setAlpha(1).setAngle(0).setScale(1).setFlipY(false).setFlipX(true).clearTint().setVisible(true);
     this.body.enable = true;
     this.body.setAllowGravity(true);
@@ -180,6 +181,7 @@ export class MagmaBoss extends Phaser.Physics.Arcade.Sprite implements BossLike 
 
   private die(): void {
     this.mode = 'dying';
+    this.unsurface();
     this.setTide(null);
     this.clearPools();
     this.clearSign();
@@ -322,6 +324,26 @@ export class MagmaBoss extends Phaser.Physics.Arcade.Sprite implements BossLike 
     return pool[Math.floor(Math.random() * pool.length)];
   }
 
+  /**
+   * Nadando: só a cabeça e as costas aparecem acima da lava (o resto é cortado e o desenho
+   * fica na frente da maré). Quando a lava baixa até o chão, volta ao desenho inteiro.
+   */
+  private surface(bob: number): void {
+    const show = 20;
+    const y = this.tideY - show + 16 + 2 + bob;
+    if (y >= this.floorY) {
+      this.unsurface();
+      this.y = this.floorY;
+      return;
+    }
+    this.setDepth(14).setCrop(0, 0, 64, show);
+    this.y = y;
+  }
+
+  private unsurface(): void {
+    this.setDepth(6).setCrop();
+  }
+
   private drip(): void {
     const drop = this.hooks.fireBullet(this.x, this.y + 12, 0, 20, 'magma-drip');
     (drop.body as Phaser.Physics.Arcade.Body).setAccelerationY(380);
@@ -393,7 +415,7 @@ export class MagmaBoss extends Phaser.Physics.Arcade.Sprite implements BossLike 
         if (this.body.enable && this.tideY < this.y - 4) {
           this.body.enable = false;
         }
-        if (!this.body.enable) this.y = this.tideY + 8;
+        if (!this.body.enable) this.surface(0);
         if (this.timer <= 0) {
           this.body.enable = false;
           this.mode = 'swim';
@@ -409,7 +431,8 @@ export class MagmaBoss extends Phaser.Physics.Arcade.Sprite implements BossLike 
         if (Math.abs(this.targetX - this.x) < 8 || Math.random() < 0.01) this.targetX = Phaser.Math.Clamp(player.x + Phaser.Math.Between(-80, 80), minX + 40, maxX - 40);
         this.face(this.targetX);
         this.x += this.dir * (60 + phase * 10) * (delta / 1000);
-        this.y = this.tideY + 8 + Math.sin(now / 180) * 2;
+        this.surface(Math.sin(now / 180) * 1.5);
+        if (Math.random() < 0.12) this.hooks.dust(this.x - this.dir * 18, this.tideY, 1);
         this.setFrame(Math.floor(now / 200) % 2 ? FRAME.walkB : FRAME.walkA);
         this.spitIn -= delta;
         if (this.spitIn <= 0) {
@@ -436,9 +459,10 @@ export class MagmaBoss extends Phaser.Physics.Arcade.Sprite implements BossLike 
         this.setTide(Phaser.Math.Linear(tideHighY, groundY + 8, Phaser.Math.Easing.Sine.In(k)));
         this.face(this.targetX);
         this.x = Phaser.Math.Linear(this.x, this.targetX, Math.min(1, delta / 200));
-        this.y = Math.min(this.floorY, this.tideY + 8);
+        this.surface(0);
         if (this.timer <= 0) {
           this.setTide(null);
+          this.unsurface();
           this.body.enable = true;
           this.body.reset(this.x, this.floorY);
           this.mode = 'cooled';

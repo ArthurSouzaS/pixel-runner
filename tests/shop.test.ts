@@ -148,3 +148,18 @@ describe('chapéus, efeitos e bichinhos', () => {
     for (const c of SHOP_CATEGORIES) expect(catalog(c)[0].price).toBe(0);
   });
 });
+
+describe('modo desenvolvedor na loja', () => {
+  it('libera todos os itens só na consulta e volta ao padrão ao sair', async () => {
+    const { withAllItems, dropUnowned, defaultShopState, catalog, isOwned, equip, SHOP_CATEGORIES } = await import('../src/logic/shop');
+    const base = defaultShopState();
+    const all = withAllItems(base);
+    for (const c of SHOP_CATEGORIES) for (const item of catalog(c)) expect(isOwned(all, c, item.id)).toBe(true);
+    // O original não muda.
+    expect(base.ownedSkins.length).toBe(1);
+    const rare = catalog('skin')[catalog('skin').length - 1].id;
+    const equipped = { ...base, equippedSkin: equip(all, 'skin', rare).equippedSkin };
+    expect(equipped.equippedSkin).toBe(rare);
+    expect(dropUnowned(equipped).equippedSkin).toBe(base.equippedSkin);
+  });
+});

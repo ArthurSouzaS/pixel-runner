@@ -1,4 +1,6 @@
 import Phaser from 'phaser';
+import { seededRandom } from '../gfx/pixelArt';
+import { isLightMode } from '../systems/performance';
 import { renderScale } from '../gfx/renderScale';
 import { type Intensity, bossIntensity, bossTempo } from '../audio/arranger';
 import { sfx } from '../audio/Sfx';
@@ -216,6 +218,9 @@ export class LevelScene extends Phaser.Scene {
   private pendingFade: (() => void) | null = null;
   /** Fase vencida (o painel é de vitória, não de fim de jogo). */
   private cleared = false;
+  /** Arena em que a câmera trava durante a luta (Salamandra), ou null. */
+  private lockArena: { minX: number; maxX: number } | null = null;
+  private arenaLocked = false;
   /** Painel de vitória aberto: a fase só sai quando o jogador mandar continuar. */
   private waitContinue = false;
   /** A saída já está pronta (o botão Continuar apareceu). */
@@ -425,6 +430,8 @@ export class LevelScene extends Phaser.Scene {
     this.coinsCollected = 0;
     this.finished = false;
     this.cleared = false;
+    this.lockArena = null;
+    this.arenaLocked = false;
     this.mapAfterClear = null;
     this.waitContinue = false;
     this.continueReady = false;
@@ -886,6 +893,9 @@ export class LevelScene extends Phaser.Scene {
             runStart = -1;
           }
         }
+        // A arena inteira cabe na tela: durante a luta a câmera fica parada nela (senão a
+        // salamandra esfriava fora da tela, justo na hora de pisar).
+        this.lockArena = arena;
         this.boss = new MagmaBoss(this, c.x, c.y, { ...arena, ceilY: TILE_SIZE, tideHighY: (refugeRow + 1) * TILE_SIZE + 2, gaps }, magmaHooks);
       } else if (this.level.boss === 'storm') {
         const gateX = p.gate.length > 0 ? p.gate[0].x : 0;
@@ -1537,6 +1547,7 @@ export class LevelScene extends Phaser.Scene {
   /** Com 2 jogadores, a câmera mira o ponto médio e se afasta para mostrar os dois. */
   private updateCamera(): void {
     const cam = this.cameras.main;
+    if (this.updateArenaLock(cam)) return;
     if (this.mode === 'single' || this.finished) {
       if (this.finished && cam.zoom !== renderScale()) cam.setZoom(Phaser.Math.Linear(cam.zoom / renderScale(), 1, 0.1) * renderScale());
       return;
@@ -1568,6 +1579,31 @@ export class LevelScene extends Phaser.Scene {
       if (this.mode === 'race') behind.stun(900);
       this.fx.sparkle.explode(12, behind.x, behind.y);
     }
+  }
+
+  /** Luta da Salamandra (sozinho): a câmera centraliza a arena em vez de seguir o Pix. */
+  private updateArenaLock(cam: Phaser.Cameras.Scene2D.Camera): boolean {
+    const a = this.lockArena;
+    const on = !!a && this.mode === 'single' && !!this.boss?.isActive && !this.talking;
+    if (!on) {
+      if (this.arenaLocked) {
+        this.arenaLocked = false;
+        cam.startFollow(this.player, true, 0.15, 0.12);
+      }
+      return false;
+    }
+    if (!this.arenaLocked) {
+      this.arenaLocked = true;
+      cam.stopFollow();
+    }
+    const cx = (a.minX + a.maxX) / 2;
+    // A câmera tem origem no canto: scroll é o canto esquerdo da vista (em pixels do mundo).
+    const viewW = cam.width / cam.zoom;
+    const tx = Phaser.Math.Clamp(cx - viewW / 2, 0, Math.max(0, this.parsed.width * TILE_SIZE - viewW));
+    // Com pixels arredondados, passos pequenos não andam: perto do alvo, encaixa nele.
+    const d = tx - cam.scrollX;
+    cam.setScroll(Math.abs(d) <= 2 ? tx : cam.scrollX + Math.sign(d) * Math.max(2, Math.abs(d) * 0.08), cam.scrollY);
+    return true;
   }
 
   private updateBackground(dt: number): void {
@@ -2030,6 +2066,111 @@ export class LevelScene extends Phaser.Scene {
     });
   }
 
+  /**
+   * Caverna da Salamandra: parede de basalto ao fundo (a fase toda fica sob o teto), veios
+   * de lava pulsando na rocha, duas cascatas de lava, estalactites com a ponta acesa, pedras
+   * brilhando no chão e brasas subindo.
+   */
+  private decorateMagmaCave(arena: { minX: number; maxX: number; groundY: number }): void {
+    const worldW = this.parsed.width * TILE_SIZE;
+    const top = TILE_SIZE;
+    const gy = arena.groundY;
+    const rnd = seededRandom(71);
+    const wall = this.add.graphics().setDepth(-3);
+    // Parede: faixas de basalto, mais escuras em cima, com borda irregular de pedras.
+    const bands = [0x1a1c2c, 0x22223a, 0x2b2840, 0x332c44];
+    bands.forEach((c, i) => {
+      const y0 = top + ((gy - top) * i) / bands.length;
+      wall.fillStyle(c, 0.96).fillRect(0, y0, worldW, (gy - top) / bands.length + 1);
+    });
+    // Blocos de rocha (pedras maiores com brilho em cima) e pontinhos de textura.
+    for (let i = 0; i < worldW / 9; i++) {
+      const x = Math.floor(rnd() * worldW);
+      const y = top + 8 + Math.floor(rnd() * (gy - top - 16));
+      const w = 6 + Math.floor(rnd() * 14);
+      const h = 4 + Math.floor(rnd() * 6);
+      wall.fillStyle(0x1a1c2c, 0.55).fillRect(x, y + 1, w, h);
+      wall.fillStyle(0x3d3550, 0.7).fillRect(x, y, w, h);
+      wall.fillStyle(0x566c86, 0.35).fillRect(x + 1, y, w - 2, 1);
+    }
+    // Brilho quente vindo do chão (lava logo abaixo da caverna).
+    for (let k = 0; k < 6; k++) wall.fillStyle(0xb13e53, 0.05 + k * 0.025).fillRect(0, gy - 42 + k * 7, worldW, 7);
+    // Veios de lava na rocha: linhas tortas que se ramificam e pulsam devagar.
+    for (let x = arena.minX + 36; x < arena.maxX - 20; x += 104) {
+      const vein = this.add.graphics().setDepth(-2);
+      let vx = x;
+      let vy = top + 22 + Math.floor(rnd() * 20);
+      const pts: [number, number][] = [[vx, vy]];
+      while (vy < gy - 30) {
+        vx += Math.floor(rnd() * 15) - 7;
+        vy += 10 + Math.floor(rnd() * 10);
+        pts.push([vx, vy]);
+      }
+      const stroke = (w: number, c: number, a: number): void => {
+        vein.lineStyle(w, c, a).beginPath().moveTo(pts[0][0], pts[0][1]);
+        for (const [px, py] of pts.slice(1)) vein.lineTo(px, py);
+        vein.strokePath();
+      };
+      stroke(4, 0xb13e53, 0.35);
+      stroke(2, 0xef7d57, 0.9);
+      stroke(1, 0xffcd75, 0.9);
+      // Galho saindo do meio.
+      const [bx, by] = pts[Math.floor(pts.length / 2)];
+      vein.lineStyle(1, 0xef7d57, 0.8).beginPath().moveTo(bx, by).lineTo(bx + 10, by + 6).lineTo(bx + 14, by + 14).strokePath();
+      this.tweens.add({ targets: vein, alpha: 0.45, duration: 1100 + (x % 500), yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+    }
+    // Cascatas de lava ao fundo, caindo do teto até o chão, com brilho e respingos embaixo.
+    for (const fx of [arena.minX + (arena.maxX - arena.minX) * 0.27, arena.minX + (arena.maxX - arena.minX) * 0.73]) {
+      const x = Math.round(fx / 2) * 2;
+      const glow = this.add.rectangle(x, (top + gy) / 2, 26, gy - top, 0xef7d57, 0.16).setDepth(-2);
+      const fall = this.add.tileSprite(x, top, 12, gy - top, 'lava-deep').setOrigin(0.5, 0).setDepth(-2).setAlpha(0.9);
+      const edgeL = this.add.rectangle(x - 6, (top + gy) / 2, 1, gy - top, 0xffcd75, 0.8).setDepth(-2);
+      const edgeR = this.add.rectangle(x + 6, (top + gy) / 2, 1, gy - top, 0x5d275d, 0.8).setDepth(-2);
+      this.tweens.addCounter({ from: 0, to: 64, duration: 1400, repeat: -1, onUpdate: (tw) => (fall.tilePositionY = -(tw.getValue() ?? 0)) });
+      this.tweens.add({ targets: glow, alpha: 0.32, duration: 700, yoyo: true, repeat: -1 });
+      const pool = this.add.ellipse(x, gy - 1, 34, 8, 0xffcd75, 0.55).setDepth(-2);
+      this.tweens.add({ targets: pool, scaleX: 1.2, alpha: 0.3, duration: 500, yoyo: true, repeat: -1 });
+      void edgeL;
+      void edgeR;
+    }
+    // Estalactites (de toda a caverna) com a ponta acesa pingando de leve.
+    const g = this.add.graphics().setDepth(-1);
+    for (let x = 10; x < worldW; x += 22 + Math.floor(rnd() * 14)) {
+      const h = 10 + Math.floor(rnd() * 14);
+      g.fillStyle(0x1a1c2c).fillTriangle(x - 7, top, x + 7, top, x, top + h + 2);
+      g.fillStyle(0x333c57).fillTriangle(x - 5, top, x + 5, top, x, top + h);
+      g.fillStyle(0x566c86).fillTriangle(x - 4, top, x - 1, top, x - 1, top + h * 0.6);
+      if (x > arena.minX && rnd() < 0.45) {
+        const tip = this.add.rectangle(x, top + h - 1, 2, 2, 0xffcd75).setDepth(-1);
+        this.tweens.add({ targets: tip, alpha: 0.2, duration: 600 + Math.floor(rnd() * 600), yoyo: true, repeat: -1 });
+      }
+    }
+    // Pedras de obsidiana no pé da parede, com rachaduras acesas.
+    for (let x = 6; x < worldW; x += 30 + Math.floor(rnd() * 30)) {
+      const w = 8 + Math.floor(rnd() * 10);
+      const h = 4 + Math.floor(rnd() * 5);
+      // Pedra arredondada: base larga, topo mais estreito, brilho de um lado e sombra do outro.
+      g.fillStyle(0x1a1c2c).fillRect(x - 1, gy - h + 1, w + 2, h - 1).fillRect(x + 1, gy - h - 1, w - 2, 2);
+      g.fillStyle(0x333c57).fillRect(x, gy - h + 1, w, h - 1).fillRect(x + 2, gy - h, w - 4, 1);
+      g.fillStyle(0x566c86).fillRect(x + 2, gy - h, Math.max(1, Math.floor(w / 3)), 1).fillRect(x + 1, gy - h + 1, 1, 2);
+      g.fillStyle(0x1a1c2c, 0.5).fillRect(x + w - 2, gy - h + 2, 2, h - 2);
+      if (rnd() < 0.6) g.fillStyle(0xef7d57).fillRect(x + Math.floor(w / 2), gy - h + 2, 1, h - 2);
+    }
+    // Brasas subindo pela caverna (poucas no modo leve).
+    const embers = this.add.particles(0, 0, 'px', {
+      x: { min: arena.minX, max: arena.maxX },
+      y: gy,
+      lifespan: 3200,
+      speedY: { min: -40, max: -18 },
+      speedX: { min: -8, max: 8 },
+      alpha: { start: 0.9, end: 0 },
+      scale: { start: 1, end: 0.5 },
+      tint: [0xffcd75, 0xef7d57, 0xb13e53],
+      frequency: isLightMode() ? 420 : 160,
+    });
+    embers.setDepth(-1);
+  }
+
   /** Cenário das arenas secretas: casinha e cerca no quintal, canos e luzes na nave. */
   private decorateArena(arena: { minX: number; maxX: number; groundY: number }): void {
     const g = this.add.graphics().setDepth(-1);
@@ -2050,19 +2191,7 @@ export class LevelScene extends Phaser.Scene {
       g.fillStyle(0xffcd75).fillRect(hx - 10, gy - 38, 20, 6);
       pixelText(this, hx, gy - 35, t('secret.doghouse'), { size: 8, color: COLORS.ink, strokeThickness: 0 }).setOrigin(0.5).setDepth(-1).setScale(0.5);
     } else if (this.level.boss === 'magma') {
-      // Caverna sob o lago de lava: estalactites no teto e rachaduras de lava brilhando ao fundo.
-      for (let x = arena.minX + 10; x < arena.maxX; x += 28) {
-        const h = 10 + ((x * 7) % 13);
-        g.fillStyle(0x1a1c2c).fillTriangle(x - 7, 16, x + 7, 16, x, 16 + h + 2);
-        g.fillStyle(0x333c57).fillTriangle(x - 5, 16, x + 5, 16, x, 16 + h);
-        g.fillStyle(0x566c86).fillTriangle(x - 4, 16, x - 1, 16, x - 1, 16 + h * 0.6);
-      }
-      for (let x = arena.minX + 40; x < arena.maxX - 20; x += 90) {
-        const crack = this.add.graphics().setDepth(-1);
-        crack.lineStyle(2, 0xef7d57).beginPath().moveTo(x, 60).lineTo(x + 8, 84).lineTo(x + 2, 104).lineTo(x + 12, 132).strokePath();
-        crack.lineStyle(1, 0xffcd75).beginPath().moveTo(x, 60).lineTo(x + 8, 84).lineTo(x + 2, 104).strokePath();
-        this.tweens.add({ targets: crack, alpha: 0.35, duration: 900 + (x % 400), yoyo: true, repeat: -1 });
-      }
+      this.decorateMagmaCave(arena);
     } else if (this.level.theme.key === 'ship') {
       // Canos na parede e luzes de alerta piscando.
       for (let x = arena.minX + 20; x < arena.maxX; x += 64) {

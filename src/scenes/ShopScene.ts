@@ -260,8 +260,7 @@ export class ShopScene extends Phaser.Scene {
   private activate(): void {
     sfx.unlock();
     const item = catalog(this.category)[this.index];
-    const save = saveManager.get();
-    if (isOwned(save, this.category, item.id)) {
+    if (isOwned(saveManager.shopView(), this.category, item.id)) {
       saveManager.equipItem(this.category, item.id);
       sfx.play('confirm');
     } else {
@@ -284,7 +283,7 @@ export class ShopScene extends Phaser.Scene {
     const save = saveManager.get();
     const info = item as ExtraInfo;
     if (isEquipped(save, this.category, item.id)) return { text: t('shop.equipped'), color: COLORS.lightGreen, coin: false };
-    if (isOwned(save, this.category, item.id)) return { text: t('shop.owned'), color: COLORS.white, coin: false };
+    if (isOwned(saveManager.shopView(), this.category, item.id)) return { text: t('shop.owned'), color: COLORS.white, coin: false };
     if (info.boss) return { text: t('shop.boss'), color: 0xd9a0ff, coin: false };
     if (info.stars) return { text: t('shop.starsLock'), color: COLORS.yellow, coin: false };
     if (info.hard) return { text: t('shop.hardLock'), color: COLORS.red, coin: false };
@@ -382,7 +381,7 @@ export class ShopScene extends Phaser.Scene {
     this.setTrail(trail);
     const pick = (c: 'hat' | 'effect' | 'pet'): string => (this.category === c ? selected.id : save[EQUIPPED_KEY[c]]);
     this.setCosmetics({ hat: pick('hat'), effect: pick('effect'), pet: pick('pet') });
-    const owned = isOwned(save, this.category, selected.id);
+    const owned = isOwned(saveManager.shopView(), this.category, selected.id);
     this.infoText
       // O botão já diz comprar/equipar; aqui fica só como ganhar os itens que não são vendidos.
       .setText(!owned && (selected as ExtraInfo).exclusive ? this.exclusiveText(selected as ExtraInfo) : '')
