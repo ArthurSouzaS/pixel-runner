@@ -19,7 +19,7 @@ import { pixelText } from './text';
 
 export type { TouchButtonId } from '../logic/touchLayout';
 
-type ActionId = 'left' | 'right' | 'jump' | 'dash' | 'charge';
+type ActionId = 'left' | 'right' | 'jump' | 'dash' | 'charge' | 'pound';
 
 interface TouchButton {
   id: ActionId;
@@ -55,7 +55,7 @@ export function drawTouchButton(scene: Phaser.Scene, id: TouchButtonId, x: numbe
   const k = r / 24;
   // Tamanhos inteiros: escalas quebradas deixavam letras e setas com pixels desiguais.
   if (text) c.add(pixelText(scene, 0, 1, text, { size: k < 0.9 ? 8 : k < 1.35 ? 12 : 16 }).setOrigin(0.5).setAlpha(0.85));
-  else c.add(scene.add.image(0, 0, 'button-arrow').setScale(Math.max(1, Math.round(1.6 * k))).setRotation(id === 'left' ? -Math.PI / 2 : Math.PI / 2).setAlpha(0.85));
+  else c.add(scene.add.image(0, 0, 'button-arrow').setScale(Math.max(1, Math.round(1.6 * k))).setRotation(id === 'left' ? -Math.PI / 2 : id === 'pound' ? Math.PI : Math.PI / 2).setAlpha(0.85));
   return c;
 }
 
@@ -74,6 +74,7 @@ export class TouchControls {
   private layout: TouchLayout = saveManager.get().access.touch;
   private stickMode = saveManager.get().access.touchStick;
   private hasCharge = false;
+  private hasPound = false;
 
   constructor(
     private readonly scene: Phaser.Scene,
@@ -111,6 +112,7 @@ export class TouchControls {
         this.addButton('jump', state, cluster.jump, tint);
         this.addButton('dash', state, cluster.dash, tint);
         if (this.hasCharge) this.addButton('charge', state, cluster.charge, tint);
+        if (this.hasPound) this.addButton('pound', state, cluster.pound, tint);
         const tag = pixelText(this.scene, cluster.stick.x, cluster.stick.y - cluster.stick.r - 8, `P${cluster.player + 1}`, { size: 8, color: tint });
         this.objects.push(tag.setOrigin(0.5).setScrollFactor(0).setDepth(150).setVisible(this.shown).setAlpha(0.8));
       }
@@ -119,6 +121,7 @@ export class TouchControls {
     const state = touchStates[0];
     for (const id of visibleTouchIds(this.stickMode)) {
       if (id === 'charge' && !this.hasCharge) continue;
+      if (id === 'pound' && !this.hasPound) continue;
       const circle = { x: anchorX(this.layout[id].x, GAME_WIDTH), y: anchorY(this.layout[id].y, GAME_HEIGHT), r: touchRadius(id, this.layout) };
       if (id === 'stick') this.addStick(state, circle, COLORS.white);
       else this.addButton(id, state, circle, COLORS.white, id === 'dash' ? this.labels.dash : undefined);
@@ -160,15 +163,18 @@ export class TouchControls {
     }
   }
 
-  /** Adiciona um botão (a investida entra quando a habilidade é conquistada). */
+  /** Adiciona um botão (investida e pisão entram quando a habilidade é conquistada). */
   add(id: TouchButtonId): void {
-    if (id !== 'charge' || this.hasCharge) return;
-    this.hasCharge = true;
+    if (id === 'charge' && !this.hasCharge) this.hasCharge = true;
+    else if (id === 'pound' && !this.hasPound) this.hasPound = true;
+    else return;
     this.build();
   }
 
   has(id: TouchButtonId): boolean {
-    return id === 'charge' ? this.hasCharge : this.buttons.some((b) => b.id === id) || (id === 'stick' && this.sticks.length > 0);
+    if (id === 'charge') return this.hasCharge;
+    if (id === 'pound') return this.hasPound;
+    return this.buttons.some((b) => b.id === id) || (id === 'stick' && this.sticks.length > 0);
   }
 
   setVisible(visible: boolean): void {
@@ -212,6 +218,7 @@ export class TouchControls {
         sfx.unlock();
         if (button.id === 'jump') button.state.jumpQueued = true;
         if (button.id === 'dash') button.state.dashQueued = true;
+        if (button.id === 'pound') button.state.poundQueued = true;
       }
       button.pressed = pressed;
       button.state[button.id] = pressed;

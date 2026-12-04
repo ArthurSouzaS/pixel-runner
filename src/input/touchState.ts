@@ -8,12 +8,14 @@ export interface TouchState {
   jump: boolean;
   dash: boolean;
   charge: boolean;
+  pound: boolean;
   /** Pressionamentos ainda não consumidos pela fase (para "acabou de apertar"). */
   jumpQueued: boolean;
   dashQueued: boolean;
+  poundQueued: boolean;
   pauseQueued: boolean;
   reset(): void;
-  consume(flag: 'jumpQueued' | 'dashQueued' | 'pauseQueued'): boolean;
+  consume(flag: 'jumpQueued' | 'dashQueued' | 'poundQueued' | 'pauseQueued'): boolean;
 }
 
 function createTouchState(): TouchState {
@@ -23,12 +25,14 @@ function createTouchState(): TouchState {
     jump: false,
     dash: false,
     charge: false,
+    pound: false,
     jumpQueued: false,
     dashQueued: false,
+    poundQueued: false,
     pauseQueued: false,
     reset(): void {
-      this.left = this.right = this.jump = this.dash = this.charge = false;
-      this.jumpQueued = this.dashQueued = this.pauseQueued = false;
+      this.left = this.right = this.jump = this.dash = this.charge = this.pound = false;
+      this.jumpQueued = this.dashQueued = this.poundQueued = this.pauseQueued = false;
     },
     consume(flag): boolean {
       const value = this[flag];

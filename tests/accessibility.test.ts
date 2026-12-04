@@ -109,4 +109,10 @@ describe('dash com S e seta para baixo', () => {
     const taken = sanitizeAccess({ keys: { dash: ['ShiftLeft', 'ShiftRight', 'KeyX', 'KeyK'], charge: ['KeyS'] } });
     expect(taken.keys.dash).toEqual(['ShiftLeft', 'ShiftRight', 'KeyX', 'KeyK', 'ArrowDown']);
   });
+  it('pisão: saves antigos ganham as teclas padrão que estiverem livres', () => {
+    expect(sanitizeAccess({ keys: { jump: ['Space'] } }).keys.pound).toEqual(['KeyV', 'KeyJ']);
+    expect(sanitizeAccess({ keys: { jump: ['KeyJ'] } }).keys.pound).toEqual(['KeyV']);
+    expect(sanitizeAccess({ keys: { pound: ['KeyB'] } }).keys.pound).toEqual(['KeyB']);
+    expect(sanitizeAccess(undefined).keys.pound).toEqual(['KeyV', 'KeyJ']);
+  });
 });

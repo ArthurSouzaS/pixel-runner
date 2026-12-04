@@ -8,8 +8,8 @@ import { type TouchLayout, defaultTouchLayout, sanitizeTouchLayout } from './tou
 export type ColorblindMode = 'off' | 'protanopia' | 'deuteranopia' | 'tritanopia';
 export const COLORBLIND_MODES: readonly ColorblindMode[] = ['off', 'protanopia', 'deuteranopia', 'tritanopia'];
 
-export type Action = 'left' | 'right' | 'jump' | 'dash' | 'charge' | 'pause';
-export const ACTIONS: readonly Action[] = ['left', 'right', 'jump', 'dash', 'charge', 'pause'];
+export type Action = 'left' | 'right' | 'jump' | 'dash' | 'charge' | 'pound' | 'pause';
+export const ACTIONS: readonly Action[] = ['left', 'right', 'jump', 'dash', 'charge', 'pound', 'pause'];
 
 /** Teclas (KeyboardEvent.code) por ação, para o modo de um jogador. */
 export type KeyMap = Record<Action, string[]>;
@@ -22,6 +22,7 @@ export const DEFAULT_KEYS: KeyMap = {
   jump: ['Space', 'ArrowUp', 'KeyW', 'KeyZ'],
   dash: ['ShiftLeft', 'ShiftRight', 'KeyX', 'KeyK', 'KeyS', 'ArrowDown'],
   charge: ['KeyC', 'KeyL'],
+  pound: ['KeyV', 'KeyJ'],
   pause: ['Escape', 'KeyP'],
 };
 
@@ -120,6 +121,11 @@ export function sanitizeAccess(raw: unknown): AccessSettings {
       const v = (d.keys as Record<string, unknown>)[a];
       const codes = Array.isArray(v) ? v.filter((c): c is string => typeof c === 'string' && c.length > 0 && c.length < 24) : [];
       if (codes.length > 0) keys[a] = [...new Set(codes)];
+    }
+    // Saves de antes do pisão: as teclas padrão dele entram só se estiverem livres.
+    if (!Array.isArray((d.keys as Record<string, unknown>).pound)) {
+      const used = new Set(ACTIONS.filter((a) => a !== 'pound').flatMap((a) => keys[a]));
+      keys.pound = DEFAULT_KEYS.pound.filter((c) => !used.has(c));
     }
     // Quem nunca remapeou o dash ganha as teclas novas (S e seta para baixo), se estiverem livres.
     if (keys.dash.length === OLD_DEFAULT_DASH.length && keys.dash.every((c, i) => c === OLD_DEFAULT_DASH[i])) {

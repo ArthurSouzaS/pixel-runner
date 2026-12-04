@@ -10,6 +10,8 @@ export interface PlayerInput {
   dashPressed: boolean;
   /** Botão da investida segurado. */
   chargeHeld: boolean;
+  /** Para baixo acabou de ser apertado (pisão no ar). */
+  poundPressed?: boolean;
 }
 
 /** Parâmetros de movimento (px/s e ms). Ajustados para um controle responsivo. */
@@ -46,6 +48,9 @@ export const PLAYER_TUNING = {
   glideFall: 55,
   rushSpeed: 420,
   rushMs: 320,
+  /** Pisão: pausa no ar antes de despencar, e a velocidade da queda. */
+  poundHangMs: 110,
+  poundSpeed: 560,
 };
 
 /** Condições do ambiente onde o jogador está, atualizadas pela cena a cada frame. */
@@ -95,6 +100,9 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
   private chargeMs = 0;
   private rushTimer = 0;
   private rushDir: 1 | -1 = 1;
+  /** Pisão: ativo, e o tempo que ainda falta parado no ar antes de cair. */
+  private pounding = false;
+  private poundHang = 0;
   private wasInWater = false;
   /** Fantasma do speedrun: sem sons nem tremidas. */
   silent = false;
@@ -114,6 +122,8 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
   onJump?: (double: boolean) => void;
   onDash?: () => void;
   onRush?: () => void;
+  /** Pisão chegou ao chão. Retorna true se quebrou o chão (aí o Pix continua caindo). */
+  onPound?: () => boolean;
 
   /** Índice do jogador (0 = P1, 1 = P2). */
   readonly index: number;
@@ -140,6 +150,11 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
 
   get facingRush(): 1 | -1 {
     return this.rushDir;
+  }
+
+  /** Despencando num pisão (já depois da pausa no ar). */
+  get isPounding(): boolean {
+    return this.pounding && this.poundHang <= 0;
   }
 
   get isCharging(): boolean {
@@ -180,6 +195,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     this.dashTimer = 0;
     this.rushTimer = 0;
     this.chargeMs = 0;
+    this.pounding = false;
     this.combo = 0;
     this.setGravityDir(1);
     this.invulnerableTimer = PLAYER_TUNING.invulnerableMs;
@@ -188,6 +204,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
   /** Quique ao pisar num inimigo. */
   bounce(strong = false, jumpHeld = false): void {
     this.setVelocityY(-this.gravityDir * (strong ? 380 : jumpHeld ? 330 : 250));
+    this.pounding = false;
     this.jumping = false;
     this.canDoubleJump = true;
     this.canDash = true;
@@ -219,6 +236,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     // Libera o limite antes do próximo passo da física (senão a mola é cortada na velocidade de queda).
     this.body.setMaxVelocityY(Math.max(velocity, PLAYER_TUNING.maxRise));
     this.setVelocityY(-this.gravityDir * velocity);
+    this.pounding = false;
     this.jumping = false;
     this.canDoubleJump = true;
     this.canDash = true;
@@ -233,6 +251,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     this.dashTimer = 0;
     this.rushTimer = 0;
     this.chargeMs = 0;
+    this.pounding = false;
     this.onWall = 0;
     this.gliding = false;
     this.body.setAllowGravity(true);
@@ -330,6 +349,51 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
       }
       const blocked = this.rushDir > 0 ? body.blocked.right : body.blocked.left;
       if (this.rushTimer <= 0 || blocked) this.endRush();
+      this.updateAnimation();
+      return;
+    }
+
+    // Pisão: no ar, para baixo -> pausa curta e despenca --------------------
+    if (input.poundPressed && this.abilities.has('pound') && !onGround && !env.inWater && !this.pounding) {
+      this.pounding = true;
+      this.poundHang = T.poundHangMs;
+      this.dashTimer = 0;
+      this.onWall = 0;
+      this.gliding = false;
+      this.jumping = false;
+      this.setAngle(0);
+      this.scene.tweens.killTweensOf(this);
+      this.playSound('dash');
+    }
+    if (this.pounding) {
+      if (env.inWater) {
+        this.pounding = false;
+        body.setAllowGravity(true);
+      } else if (this.poundHang > 0) {
+        this.poundHang -= delta;
+        body.setAllowGravity(false);
+        body.setVelocity(0, 0);
+        this.setAngle(this.facing * (1 - this.poundHang / T.poundHangMs) * 360);
+      } else {
+        this.setAngle(0);
+        body.setAllowGravity(true);
+        body.setMaxVelocityY(T.poundSpeed);
+        body.setVelocity(0, g * T.poundSpeed);
+        this.ghostTimer -= delta;
+        if (this.ghostTimer <= 0) {
+          this.ghostTimer = 30;
+          this.spawnGhost(0xffcd75);
+        }
+        if (onGround) {
+          const broke = this.onPound?.() ?? false;
+          if (!broke) {
+            this.pounding = false;
+            body.setMaxVelocityY(T.maxRise);
+            body.setVelocityY(-g * 150);
+            if (!this.silent) this.scene.cameras.main.shake(140, 0.008);
+          }
+        }
+      }
       this.updateAnimation();
       return;
     }
@@ -490,6 +554,11 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     if (this.isDashing || this.isRushing) {
       this.anims.stop();
       this.setFrame(8);
+      return;
+    }
+    if (this.pounding) {
+      this.anims.stop();
+      this.setFrame(this.poundHang > 0 ? 6 : 7);
       return;
     }
     if (this.onWall !== 0) {

@@ -2,12 +2,12 @@
  * Posição e tamanho dos botões de toque (configuráveis pelo jogador).
  * Módulo puro (sem Phaser), coberto por testes.
  */
-export type TouchButtonId = 'left' | 'right' | 'jump' | 'dash' | 'charge' | 'stick';
-export const TOUCH_BUTTON_IDS: readonly TouchButtonId[] = ['left', 'right', 'jump', 'dash', 'charge', 'stick'];
+export type TouchButtonId = 'left' | 'right' | 'jump' | 'dash' | 'charge' | 'pound' | 'stick';
+export const TOUCH_BUTTON_IDS: readonly TouchButtonId[] = ['left', 'right', 'jump', 'dash', 'charge', 'pound', 'stick'];
 
 /** Botões que aparecem (e que o editor mostra) em cada modo de movimento. */
 export function visibleTouchIds(stick: boolean): TouchButtonId[] {
-  return stick ? ['stick', 'dash', 'jump', 'charge'] : ['left', 'right', 'dash', 'jump', 'charge'];
+  return stick ? ['stick', 'dash', 'jump', 'charge', 'pound'] : ['left', 'right', 'dash', 'jump', 'charge', 'pound'];
 }
 
 export interface TouchButtonLayout {
@@ -21,7 +21,7 @@ export interface TouchButtonLayout {
 export type TouchLayout = Record<TouchButtonId, TouchButtonLayout>;
 
 /** Raio base de cada botão (px do jogo). */
-export const TOUCH_BASE_RADIUS: Record<TouchButtonId, number> = { left: 24, right: 24, dash: 22, jump: 26, charge: 18, stick: 32 };
+export const TOUCH_BASE_RADIUS: Record<TouchButtonId, number> = { left: 24, right: 24, dash: 22, jump: 26, charge: 18, pound: 17, stick: 32 };
 
 export const TOUCH_SCALE_MIN = 0.7;
 export const TOUCH_SCALE_MAX = 1.6;
@@ -41,6 +41,7 @@ export function defaultTouchLayout(): TouchLayout {
     dash: { x: VIEW_W - 100, y: by + 6, scale: 1 },
     jump: { x: VIEW_W - 40, y: by - 12, scale: 1 },
     charge: { x: VIEW_W - 150, y: VIEW_H - 26, scale: 1 },
+    pound: { x: VIEW_W - 96, y: VIEW_H - 100, scale: 1 },
     stick: { x: 62, y: VIEW_H - 54, scale: 1 },
   };
 }
@@ -77,6 +78,7 @@ export interface PlayerTouchCluster {
   jump: TouchCircle;
   dash: TouchCircle;
   charge: TouchCircle;
+  pound: TouchCircle;
 }
 
 /** Cada jogador com joystick e botões perto dele: P1 à esquerda, P2 espelhado à direita. */
@@ -87,9 +89,10 @@ export function twoPlayerTouchLayout(viewW: number = VIEW_W): PlayerTouchCluster
     jump: { x: 118, y: VIEW_H - 74, r: 19 },
     dash: { x: 124, y: VIEW_H - 26, r: 16 },
     charge: { x: 86, y: VIEW_H - 106, r: 14 },
+    pound: { x: 152, y: VIEW_H - 114, r: 13 },
   };
   const mirror = (c: TouchCircle): TouchCircle => ({ ...c, x: viewW - c.x });
-  const p2: PlayerTouchCluster = { player: 1, stick: mirror(p1.stick), jump: mirror(p1.jump), dash: mirror(p1.dash), charge: mirror(p1.charge) };
+  const p2: PlayerTouchCluster = { player: 1, stick: mirror(p1.stick), jump: mirror(p1.jump), dash: mirror(p1.dash), charge: mirror(p1.charge), pound: mirror(p1.pound) };
   return [p1, p2];
 }
 

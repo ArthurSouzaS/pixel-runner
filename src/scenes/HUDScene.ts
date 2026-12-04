@@ -249,6 +249,9 @@ export class HUDScene extends Phaser.Scene {
     if (this.touch && !this.touch.has('charge') && this.level.hasAbility('charge')) {
       this.touch.add('charge');
     }
+    if (this.touch && !this.touch.has('pound') && this.level.hasAbility('pound')) {
+      this.touch.add('pound');
+    }
     this.touch?.update();
     const s = this.level.getHudState();
     const livesKey = s.lives2 === null ? s.lives : s.lives * 100 + s.lives2;

@@ -8,7 +8,7 @@ interface PadState {
   now: PadButtons;
   before: PadButtons;
   /** Pressionamentos ainda não consumidos pela fase. */
-  queued: { jump: boolean; dash: boolean; start: boolean };
+  queued: { jump: boolean; dash: boolean; down: boolean; start: boolean };
   raw: boolean[];
   /** Repetição de direção segurada nos menus. */
   repeatAt: number;
@@ -75,7 +75,7 @@ class GamepadManager {
     for (const gp of list) {
       if (!gp || !gp.connected) continue;
       this.order.push(gp.index);
-      const state = this.pads.get(gp.index) ?? { now: emptyButtons(), before: emptyButtons(), queued: { jump: false, dash: false, start: false }, repeatAt: 0, raw: [] };
+      const state = this.pads.get(gp.index) ?? { now: emptyButtons(), before: emptyButtons(), queued: { jump: false, dash: false, down: false, start: false }, repeatAt: 0, raw: [] };
       state.before = state.now;
       state.now = readPadButtons(gp.buttons, gp.axes, this.mapping, gp.mapping === 'standard');
       if (Object.values(state.now).some(Boolean)) setTouchMode(false);
@@ -93,9 +93,10 @@ class GamepadManager {
       if (gameplay) {
         state.queued.jump ||= edge.jump;
         state.queued.dash ||= edge.dash;
+        state.queued.down ||= edge.down;
         state.queued.start ||= edge.start;
       } else {
-        state.queued = { jump: false, dash: false, start: false };
+        state.queued = { jump: false, dash: false, down: false, start: false };
         if (!this.testMode) this.emulateMenuKeys(state, edge, now);
       }
       this.pads.set(gp.index, state);
@@ -140,7 +141,8 @@ class GamepadManager {
       input.chargeHeld ||= s.now.charge;
       input.jumpPressed ||= s.queued.jump;
       input.dashPressed ||= s.queued.dash;
-      s.queued.jump = s.queued.dash = false;
+      input.poundPressed ||= s.queued.down;
+      s.queued.jump = s.queued.dash = s.queued.down = false;
     }
     return input;
   }

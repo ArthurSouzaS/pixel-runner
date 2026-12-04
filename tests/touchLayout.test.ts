@@ -10,6 +10,7 @@ import {
   resizeTouchButton,
   sanitizeTouchLayout,
   touchRadius,
+  twoPlayerTouchLayout,
 } from '../src/logic/touchLayout';
 import { readHat, readPadButtons } from '../src/input/gamepadMapping';
 
@@ -23,6 +24,20 @@ describe('botões de toque configuráveis', () => {
       expect(l[id].x - r).toBeGreaterThanOrEqual(0);
       expect(l[id].x + r).toBeLessThanOrEqual(480);
       expect(l[id].y + r).toBeLessThanOrEqual(270);
+    }
+  });
+
+  it('o botão do pisão não encosta nos outros botões (nem no modo de 2 jogadores)', () => {
+    const l = defaultTouchLayout();
+    for (const id of TOUCH_BUTTON_IDS) {
+      if (id === 'pound') continue;
+      const gap = Math.hypot(l[id].x - l.pound.x, l[id].y - l.pound.y);
+      expect(gap).toBeGreaterThan(touchRadius(id, l) + touchRadius('pound', l));
+    }
+    for (const c of twoPlayerTouchLayout()) {
+      for (const other of [c.stick, c.jump, c.dash, c.charge]) {
+        expect(Math.hypot(other.x - c.pound.x, other.y - c.pound.y)).toBeGreaterThan(other.r + c.pound.r);
+      }
     }
   });
 

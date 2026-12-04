@@ -11,6 +11,8 @@ export interface KeyBinding {
   jump: string[];
   dash: string[];
   charge: string[];
+  /** Pisão (saves antigos de teclas remapeadas não têm: usam o padrão). */
+  pound?: string[];
 }
 
 /** Um jogador: todas as teclas clássicas. */
@@ -20,6 +22,7 @@ export const SINGLE_BINDING: KeyBinding = {
   jump: ['Space', 'ArrowUp', 'KeyW', 'KeyZ'],
   dash: ['ShiftLeft', 'ShiftRight', 'KeyX', 'KeyK'],
   charge: ['KeyC', 'KeyL'],
+  pound: ['KeyV', 'KeyJ'],
 };
 
 /** Dois jogadores no mesmo teclado: P1 à esquerda, P2 nas setas. */
@@ -29,6 +32,7 @@ export const P1_BINDING: KeyBinding = {
   jump: ['KeyW', 'Space'],
   dash: ['KeyS'],
   charge: ['KeyE'],
+  pound: ['KeyQ'],
 };
 
 export const P2_BINDING: KeyBinding = {
@@ -37,6 +41,7 @@ export const P2_BINDING: KeyBinding = {
   jump: ['ArrowUp'],
   dash: ['ArrowDown'],
   charge: ['Enter', 'NumpadEnter', 'Numpad0'],
+  pound: ['ShiftRight', 'Slash'],
 };
 
 export const PAUSE_CODES = ['Escape', 'KeyP'];
@@ -56,7 +61,7 @@ export interface InputSource {
  */
 export class InputHub {
   private held = new Set<string>();
-  private queued: { jump: boolean; dash: boolean }[];
+  private queued: { jump: boolean; dash: boolean; pound: boolean }[];
   private pauseQueued = false;
   private readonly bindings: KeyBinding[];
   extraSources: InputSource[] = [];
@@ -67,7 +72,7 @@ export class InputHub {
   constructor(scene: Phaser.Scene, mode: GameMode, custom?: KeyBinding & { pause: string[] }) {
     this.bindings = mode === 'single' && custom ? [custom] : bindingsFor(mode);
     this.pauseCodes = mode === 'single' && custom ? custom.pause : PAUSE_CODES;
-    this.queued = this.bindings.map(() => ({ jump: false, dash: false }));
+    this.queued = this.bindings.map(() => ({ jump: false, dash: false, pound: false }));
     const kb = scene.input.keyboard;
     if (!kb) return;
     const K = Phaser.Input.Keyboard.KeyCodes;
@@ -79,6 +84,7 @@ export class InputHub {
       this.bindings.forEach((b, i) => {
         if (b.jump.includes(event.code)) this.queued[i].jump = true;
         if (b.dash.includes(event.code)) this.queued[i].dash = true;
+        if ((b.pound ?? SINGLE_BINDING.pound!).includes(event.code)) this.queued[i].pound = true;
       });
     });
     kb.on('keyup', (event: KeyboardEvent) => this.held.delete(event.code));
@@ -92,7 +98,7 @@ export class InputHub {
   reset(): void {
     this.held.clear();
     this.queued.forEach((q) => {
-      q.jump = q.dash = false;
+      q.jump = q.dash = q.pound = false;
     });
     this.pauseQueued = false;
     resetAllTouch();
@@ -127,8 +133,9 @@ export class InputHub {
       jumpPressed: q.jump,
       dashPressed: q.dash,
       chargeHeld: this.any(b.charge),
+      poundPressed: q.pound,
     };
-    q.jump = q.dash = false;
+    q.jump = q.dash = q.pound = false;
     // Toque: cada jogador lê os próprios controles na tela.
     const touch = touchStates[index];
     if (touch && (index === 0 || this.bindings.length > 1)) {
@@ -138,6 +145,7 @@ export class InputHub {
       input.chargeHeld ||= touch.charge;
       input.jumpPressed ||= touch.consume('jumpQueued');
       input.dashPressed ||= touch.consume('dashQueued');
+      input.poundPressed ||= touch.consume('poundQueued');
     }
     for (const source of this.extraSources) {
       const extra = source.read(index);
@@ -148,6 +156,7 @@ export class InputHub {
       input.chargeHeld ||= !!extra.chargeHeld;
       input.jumpPressed ||= !!extra.jumpPressed;
       input.dashPressed ||= !!extra.dashPressed;
+      input.poundPressed ||= !!extra.poundPressed;
     }
     return input;
   }

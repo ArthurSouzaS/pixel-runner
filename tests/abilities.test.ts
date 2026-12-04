@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { ABILITIES, ABILITY_IDS, CHARGE_TIME_MS, chargeProgress, grantAbility, hasAbility, isAbilityId } from '../src/logic/abilities';
+import { ABILITIES, ABILITY_IDS, CHARGE_TIME_MS, POUND_RADIUS, chargeProgress, grantAbility, hasAbility, isAbilityId } from '../src/logic/abilities';
 import { LEVELS } from '../src/levels';
-import { parseLevel } from '../src/logic/levelParser';
+import { SOLID_TILES, TileIndex, parseLevel } from '../src/logic/levelParser';
 import { defaultSave, sanitizeSave, saveWithAbility } from '../src/logic/save';
 
 describe('habilidades', () => {
-  it('tem as três habilidades com textos de tutorial', () => {
-    expect(ABILITY_IDS).toEqual(['wallClimb', 'glide', 'charge']);
+  it('tem as quatro habilidades com textos de tutorial', () => {
+    expect(ABILITY_IDS).toEqual(['wallClimb', 'glide', 'charge', 'pound']);
     for (const id of ABILITY_IDS) {
       expect(ABILITIES[id].name.length).toBeGreaterThan(0);
       expect(ABILITIES[id].keyboard.length).toBeGreaterThan(0);
@@ -21,6 +21,14 @@ describe('habilidades', () => {
     expect(owned).toEqual(['wallClimb', 'charge']);
     expect(hasAbility(owned, 'charge')).toBe(true);
     expect(hasAbility(owned, 'glide')).toBe(false);
+  });
+
+  it('pisão: pedra rachada (Z) é um bloco sólido próprio', () => {
+    const parsed = parseLevel(['P..', '#Z#']);
+    expect(parsed.tiles[1][1]).toBe(TileIndex.Heavy);
+    expect(SOLID_TILES).toContain(TileIndex.Heavy);
+    expect(grantAbility(['charge'], 'pound')).toEqual(['charge', 'pound']);
+    expect(POUND_RADIUS).toBeGreaterThan(16);
   });
 
   it('valida ids', () => {

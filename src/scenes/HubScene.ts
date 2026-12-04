@@ -632,7 +632,7 @@ export class HubScene extends Phaser.Scene {
     if (this.inputs.consumePause() && !this.dialogue.open) this.leave('Menu');
     const frozen = this.dialogue.open || this.leaving;
     this.player.frozen = frozen;
-    this.player.update({ ...input, dashPressed: false, chargeHeld: false, jumpPressed: frozen ? false : input.jumpPressed }, dt);
+    this.player.update({ ...input, dashPressed: false, chargeHeld: false, poundPressed: false, jumpPressed: frozen ? false : input.jumpPressed }, dt);
     const pb = this.player.body;
     this.cosmetics?.update({ x: this.player.x, y: this.player.y, visible: this.player.visible, onFloor: this.player.onGround, vx: pb.velocity.x, vy: pb.velocity.y, dashing: false }, dt);
 

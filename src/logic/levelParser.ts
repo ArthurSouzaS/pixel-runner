@@ -14,10 +14,12 @@ export const TileIndex = {
   Platform: 3,
   Ice: 4,
   Breakable: 5,
+  /** Pedra rachada (`Z`): só o pisão quebra. */
+  Heavy: 6,
 } as const;
 
 /** Índices de tiles sólidos (usados para colisão). */
-export const SOLID_TILES: readonly number[] = [TileIndex.Top, TileIndex.Fill, TileIndex.Block, TileIndex.Platform, TileIndex.Ice, TileIndex.Breakable];
+export const SOLID_TILES: readonly number[] = [TileIndex.Top, TileIndex.Fill, TileIndex.Block, TileIndex.Platform, TileIndex.Ice, TileIndex.Breakable, TileIndex.Heavy];
 
 export type EnemyKind = 'walker' | 'hopper' | 'bat' | 'turret' | 'fish' | 'armored' | 'drone' | 'ember' | 'plant' | 'wisp';
 
@@ -116,6 +118,9 @@ export function parseLevel(map: readonly string[]): ParsedLevel {
           break;
         case 'Q':
           tile = TileIndex.Breakable;
+          break;
+        case 'Z':
+          tile = TileIndex.Heavy;
           break;
         case 'A':
           result.ability = { x, y };

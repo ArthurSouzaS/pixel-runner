@@ -61,7 +61,7 @@ const ICONS: Record<string, { key: string; frame?: number | string; scale?: numb
   G: { key: 'goal-icon' },
 };
 
-const TERRAIN: Record<string, number> = { '#': TileIndex.Top, X: TileIndex.Block, '-': TileIndex.Platform, I: TileIndex.Ice, Q: TileIndex.Breakable };
+const TERRAIN: Record<string, number> = { '#': TileIndex.Top, X: TileIndex.Block, '-': TileIndex.Platform, I: TileIndex.Ice, Q: TileIndex.Breakable, Z: TileIndex.Heavy };
 
 function getStorage(): Storage | null {
   try {

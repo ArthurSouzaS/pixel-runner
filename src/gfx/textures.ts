@@ -585,7 +585,7 @@ export function createTileset(scene: Phaser.Scene, theme: ThemeKey): string {
   const key = `tiles-${theme}`;
   const c = TILE_COLORS[theme];
   const rand = seededRandom(theme.length * 977);
-  createCanvasTexture(scene, key, TILE_SIZE * 6, TILE_SIZE, (ctx) => {
+  createCanvasTexture(scene, key, TILE_SIZE * 7, TILE_SIZE, (ctx) => {
     // 0: topo (superfície)
     drawFill(ctx, 0, c, rand);
     px(ctx, c.top, 0, 0, 16, 5);
@@ -665,6 +665,27 @@ export function createTileset(scene: Phaser.Scene, theme: ThemeKey): string {
     px(ctx, PALETTE.k, qx + 11, 11, 2, 1);
     px(ctx, PALETTE.r, qx + 2, 2, 2, 2);
     px(ctx, PALETTE.r, qx + 12, 13, 2, 1);
+
+    // 6: pedra rachada (quebra só com o pisão): laje pesada com uma seta para baixo.
+    const zx = 96;
+    px(ctx, PALETTE.k, zx, 0, 16, 16);
+    px(ctx, PALETTE.g, zx + 1, 1, 14, 14);
+    px(ctx, '#c4cfdb', zx + 1, 1, 14, 1);
+    px(ctx, '#c4cfdb', zx + 1, 1, 1, 14);
+    px(ctx, PALETTE.G, zx + 1, 14, 14, 1);
+    px(ctx, PALETTE.G, zx + 14, 1, 1, 14);
+    // Seta dourada apontando para baixo.
+    px(ctx, PALETTE.y, zx + 7, 3, 2, 5);
+    px(ctx, PALETTE.y, zx + 5, 7, 6, 1);
+    px(ctx, PALETTE.y, zx + 6, 8, 4, 1);
+    px(ctx, PALETTE.y, zx + 7, 9, 2, 1);
+    px(ctx, PALETTE.o, zx + 7, 10, 2, 1);
+    // Rachaduras.
+    px(ctx, PALETTE.d, zx + 3, 4, 1, 3);
+    px(ctx, PALETTE.d, zx + 2, 7, 1, 2);
+    px(ctx, PALETTE.d, zx + 11, 10, 1, 3);
+    px(ctx, PALETTE.d, zx + 12, 12, 2, 1);
+    px(ctx, PALETTE.d, zx + 4, 12, 3, 1);
   });
   return key;
 }

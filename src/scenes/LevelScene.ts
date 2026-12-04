@@ -22,7 +22,7 @@ import { InputHub, type GameMode } from '../input/controls';
 import { GamepadSource, gamepads } from '../input/gamepad';
 import { usingTouch } from '../input/touchState';
 import { LEVELS, TOTAL_LEVELS, worldOfLevel, type LevelData } from '../levels';
-import { ABILITIES, type AbilityId } from '../logic/abilities';
+import { ABILITIES, POUND_RADIUS, type AbilityId } from '../logic/abilities';
 import { SOLID_TILES, TILE_SIZE, TileIndex, parseLevel, tileCenter, type ParsedLevel } from '../logic/levelParser';
 import { nextLevelIndex } from '../logic/progress';
 import {
@@ -622,6 +622,7 @@ export class LevelScene extends Phaser.Scene {
       this.fx.dust.explode(12, player.x, player.y);
       saveManager.stat('rushes');
     };
+    player.onPound = () => this.poundImpact(player);
     if (index === 0) {
       this.trail = new TrailFx(this, findTrail(saveManager.get().equippedTrail), player, 9);
       this.cosmetics = new Cosmetics(this, equippedCosmetics(saveManager.get()), player, 9);
@@ -1592,7 +1593,7 @@ export class LevelScene extends Phaser.Scene {
       return;
     }
     const stomp = this.isStomp(player, enemy.body, 10);
-    if (enemy.armored && !player.isRushing) {
+    if (enemy.armored && !player.isRushing && !player.isPounding) {
       // Blindado: pisão e dash só ricocheteiam. Encostar de lado machuca.
       if (stomp || player.isDashing) {
         sfx.play('clank');
@@ -1604,8 +1605,8 @@ export class LevelScene extends Phaser.Scene {
       }
       return;
     }
-    if (stomp || player.isDashing || player.isRushing) {
-      if (stomp) {
+    if (stomp || player.isDashing || player.isRushing || player.isPounding) {
+      if (stomp || player.isPounding) {
         player.combo++;
         player.bounce(false, this.inputs.jumpHeld(player.index));
       }
@@ -1622,6 +1623,48 @@ export class LevelScene extends Phaser.Scene {
     } else if (!player.isInvulnerable) {
       this.killPlayer(player);
     }
+  }
+
+  /**
+   * Pisão chegou ao chão: quebra pedra rachada (ou bloco rachado) logo abaixo e
+   * deixa o Pix seguir caindo; senão, a onda de choque derrota os inimigos em volta.
+   */
+  private poundImpact(p: Player): boolean {
+    const g = p.gravityDir;
+    const footY = g > 0 ? p.body.bottom + 4 : p.body.top - 4;
+    let broke = 0;
+    for (const x of [p.body.left + 1, p.body.center.x, p.body.right - 1]) {
+      const tile = this.layer.getTileAtWorldXY(x, footY);
+      if (tile && (tile.index === TileIndex.Heavy || tile.index === TileIndex.Breakable)) {
+        this.layer.removeTileAt(tile.x, tile.y);
+        this.fx.pop.explode(12, tile.getCenterX(), tile.getCenterY());
+        broke++;
+      }
+    }
+    if (broke > 0) {
+      sfx.play('break');
+      this.cameras.main.shake(120, 0.008);
+      saveManager.stat('blocksBroken', broke);
+      return true;
+    }
+    // Onda de choque: anel que se abre no chão.
+    const ring = this.add.ellipse(p.x, g > 0 ? p.body.bottom : p.body.top, 12, 5).setStrokeStyle(2, COLORS.yellow).setDepth(11);
+    this.tweens.add({ targets: ring, scaleX: (POUND_RADIUS * 2) / 12, scaleY: 2, alpha: 0, duration: 260, ease: 'Quad.easeOut', onComplete: () => ring.destroy() });
+    this.fx.dust.explode(14, p.x, g > 0 ? p.body.bottom : p.body.top);
+    sfx.play('stomp');
+    for (const enemy of this.enemies) {
+      if (enemy.dead || enemy.hidden || !enemy.active) continue;
+      if (Math.abs(enemy.x - p.x) > POUND_RADIUS || Math.abs(enemy.body.bottom - (g > 0 ? p.body.bottom : p.body.top)) > 20) continue;
+      // Brasas e plantas mordedoras continuam perigosas: o tremor só as ignora.
+      if (enemy.fiery || enemy.biting) continue;
+      const points = enemyPoints(1);
+      this.run = addPoints(this.run, points);
+      this.floatingText(enemy.x, enemy.y - 10, String(points), COLORS.yellow);
+      this.fx.pop.explode(12, enemy.x, enemy.y);
+      enemy.kill();
+      saveManager.stat('enemies');
+    }
+    return false;
   }
 
   /** Investida: quebra blocos rachados à frente do jogador. */

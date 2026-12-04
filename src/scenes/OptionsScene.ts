@@ -306,9 +306,9 @@ export class OptionsScene extends Phaser.Scene {
     c.add(this.add.rectangle(0, 0, GAME_WIDTH, GAME_HEIGHT, COLORS.ink, 0.94).setOrigin(0).setInteractive());
     c.add(pixelText(this, cx, 18, t('controls.title'), { size: 14, color: COLORS.yellow }).setOrigin(0.5));
     const solo = usingTouch() ? t('controls.touch') : t('controls.keyboard');
-    c.add(pixelText(this, 24, 40, solo, { size: 8 }).setLineSpacing(6));
-    c.add(pixelText(this, 24, 182, tk('controls.two'), { size: 8, color: COLORS.cyan }).setLineSpacing(4));
-    c.add(pixelText(this, 24, 226, t('controls.pad'), { size: 8, color: COLORS.lightGreen }).setLineSpacing(4));
+    c.add(pixelText(this, 24, 38, solo, { size: 8 }).setLineSpacing(3));
+    c.add(pixelText(this, 24, 170, tk('controls.two'), { size: 8, color: COLORS.cyan }).setLineSpacing(4));
+    c.add(pixelText(this, 24, 232, t('controls.pad'), { size: 8, color: COLORS.lightGreen }).setLineSpacing(4));
     c.add(pixelText(this, GAME_WIDTH - 10, 18, t('controls.note'), { size: 8, color: COLORS.gray }).setOrigin(1, 0.5));
     c.list[0].on('pointerdown', () => this.toggleControls(false));
     return c;

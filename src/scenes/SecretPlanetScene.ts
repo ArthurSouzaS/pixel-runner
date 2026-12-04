@@ -206,7 +206,7 @@ export class SecretPlanetScene extends Phaser.Scene {
     if (this.inputs.consumePause() && !this.dialogue.open) this.leave();
     const frozen = this.dialogue.open || this.leaving;
     this.player.frozen = frozen;
-    this.player.update({ ...input, dashPressed: false, chargeHeld: false, jumpPressed: frozen ? false : input.jumpPressed }, dt);
+    this.player.update({ ...input, dashPressed: false, chargeHeld: false, poundPressed: false, jumpPressed: frozen ? false : input.jumpPressed }, dt);
 
     const p = this.player;
     this.nearby = this.spots.find((s) => Math.abs(s.x - p.x) < 20 && p.y > 12 * TILE_SIZE) ?? null;

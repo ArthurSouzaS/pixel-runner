@@ -2,7 +2,7 @@
  * Habilidades desbloqueáveis do Pix. Módulo puro (sem Phaser).
  */
 
-export type AbilityId = 'wallClimb' | 'glide' | 'charge';
+export type AbilityId = 'wallClimb' | 'glide' | 'charge' | 'pound';
 
 export interface AbilityInfo {
   id: AbilityId;
@@ -40,9 +40,17 @@ export const ABILITIES: Record<AbilityId, AbilityInfo> = {
     touch: 'Segure C para carregar e solte para avançar.',
     color: 0xb13e53,
   },
+  pound: {
+    id: 'pound',
+    name: 'Pisão',
+    description: 'Despenque com tudo: quebra blocos de pedra rachada, atordoa inimigos em volta e derruba os blindados.',
+    keyboard: 'No ar, aperte V (ou J) para despencar.',
+    touch: 'No ar, toque no botão com a seta para baixo.',
+    color: 0xffcd75,
+  },
 };
 
-export const ABILITY_IDS: readonly AbilityId[] = ['wallClimb', 'glide', 'charge'];
+export const ABILITY_IDS: readonly AbilityId[] = ['wallClimb', 'glide', 'charge', 'pound'];
 
 export function isAbilityId(value: unknown): value is AbilityId {
   return typeof value === 'string' && (ABILITY_IDS as readonly string[]).includes(value);
@@ -65,3 +73,6 @@ export const CHARGE_TIME_MS = 350;
 export function chargeProgress(heldMs: number): number {
   return Math.max(0, Math.min(1, heldMs / CHARGE_TIME_MS));
 }
+
+/** Raio (px) em que o impacto do pisão derrota os inimigos no chão. */
+export const POUND_RADIUS = 34;
