@@ -1070,4 +1070,10 @@ export const pt: Dictionary = {
   "jukebox.hint": "Enter: tocar  ·  Esc: voltar",
   "map.items": "Itens:",
   "map.itemsNote": "sem estrela de tempo",
+  "editor.sample": "Abrir exemplo {n}/{total}: {name}",
+  "editor.sampleLoaded": "Exemplo aberto: {name}",
+  "editor.sample.first": "Primeiros passos",
+  "editor.sample.springs": "Torre de molas",
+  "editor.sample.cave": "Caverna dos espinhos",
+  "editor.sample.ice": "Gelo escorregadio",
 };

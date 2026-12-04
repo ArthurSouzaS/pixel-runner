@@ -30,6 +30,7 @@ import {
 import { TILE_SIZE, TileIndex } from '../logic/levelParser';
 import { saveManager } from '../systems/saveManager';
 import { MenuList } from '../ui/MenuList';
+import { SAMPLE_LEVELS } from '../logic/editorSamples';
 import { pixelText } from '../ui/text';
 import { themeName, toolLabel } from '../i18n/data';
 
@@ -97,6 +98,8 @@ export class EditorScene extends Phaser.Scene {
   private paletteButtons: { tool: EditorTool; box: Phaser.GameObjects.Rectangle }[] = [];
   private menuPanel: Phaser.GameObjects.Container | null = null;
   private menuList: MenuList | null = null;
+  /** Próximo exemplo a abrir (cada vez abre o seguinte). */
+  private sampleIndex = 0;
   private keys!: Record<'left' | 'right' | 'a' | 'd', Phaser.Input.Keyboard.Key>;
 
   constructor() {
@@ -447,6 +450,19 @@ export class EditorScene extends Phaser.Scene {
     this.toast(t('editor.newLevel'));
   }
 
+  /** Abre a próxima fase de exemplo no lugar da atual (dá para desfazer). */
+  private loadSample(): void {
+    const sample = SAMPLE_LEVELS[this.sampleIndex % SAMPLE_LEVELS.length];
+    this.sampleIndex++;
+    this.undoStack.push(this.level);
+    this.level = { name: t(`editor.sample.${sample.id}`), theme: sample.theme, map: [...sample.map] };
+    this.dirty = true;
+    this.cameras.main.scrollX = 0;
+    this.rebuildMap();
+    sfx.play('confirm');
+    this.toast(t('editor.sampleLoaded', { name: this.level.name }), COLORS.lightGreen);
+  }
+
   private rename(): void {
     const name = window.prompt(t('editor.namePrompt'), this.level.name);
     if (name === null) return;
@@ -578,6 +594,7 @@ export class EditorScene extends Phaser.Scene {
         action: () => this.closeMenu(() => this.loadSlot(i)),
       })),
       { label: t('editor.new'), action: () => this.closeMenu(() => this.newLevel()) },
+      { label: t('editor.sample', { name: t(`editor.sample.${SAMPLE_LEVELS[this.sampleIndex % SAMPLE_LEVELS.length].id}`), n: (this.sampleIndex % SAMPLE_LEVELS.length) + 1, total: SAMPLE_LEVELS.length }), action: () => this.closeMenu(() => this.loadSample()) },
       { label: t('editor.rename'), action: () => this.closeMenu(() => this.rename()) },
       { label: t('editor.theme', { name: themeName(this.level.theme, THEME_NAMES[this.level.theme]) }), action: () => this.closeMenu(() => this.cycleTheme()) },
       { label: t('editor.wider'), action: () => this.closeMenu(() => this.resize(10)) },

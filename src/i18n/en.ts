@@ -1470,4 +1470,10 @@ export const en: Dictionary = {
   "jukebox.hint": "Enter: play  ·  Esc: back",
   "map.items": "Items:",
   "map.itemsNote": "no time star",
+  "editor.sample": "Open sample {n}/{total}: {name}",
+  "editor.sampleLoaded": "Sample opened: {name}",
+  "editor.sample.first": "First steps",
+  "editor.sample.springs": "Spring tower",
+  "editor.sample.cave": "Spike cave",
+  "editor.sample.ice": "Slippery ice",
 };
