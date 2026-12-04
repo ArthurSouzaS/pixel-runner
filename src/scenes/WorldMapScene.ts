@@ -22,6 +22,7 @@ import { addEventFx } from '../gfx/eventFx';
 import { currentEvent } from '../systems/events';
 import { PixelButton } from '../ui/Button';
 import { abilityText, levelName, worldName } from '../i18n/data';
+import { VOLCANO_BOSS } from '../story/secretBosses';
 
 /** Posição de cada fase no mapa (pixels da tela). */
 const NODES: { x: number; y: number }[] = [
@@ -91,6 +92,8 @@ const MYSTERY = { x: 1664, y: 140 };
 const MAP_W = 1740;
 /** Planeta anelado: esconde a fase secreta (só abre clicando ou tocando nele). */
 const PLANET = { x: 372, y: 82 };
+/** Lago de lava do Vale Vulcânico: toca da Salamandra de Magma (chefe opcional). */
+const MAGMA_LAIR = { x: 522, y: 110 };
 
 /** Mapa de seleção de mundos e fases. */
 export class WorldMapScene extends Phaser.Scene {
@@ -113,6 +116,7 @@ export class WorldMapScene extends Phaser.Scene {
   /** Arraste do mapa com o dedo ou o mouse (para ver os outros mundos sem escolher fase). */
   private drag: { x: number; scroll: number } | null = null;
   private dragged = false;
+  private magmaLair: Phaser.GameObjects.Container | null = null;
 
   constructor() {
     super('WorldMap');
@@ -124,6 +128,7 @@ export class WorldMapScene extends Phaser.Scene {
     const save = saveManager.get();
     this.nodes = [];
     this.starting = false;
+    this.magmaLair = null;
     // Modo desenvolvedor: todas as fases abrem (sem mudar o progresso salvo).
     const playable = playableCount();
     this.index = Math.min(save.unlockedLevels - 1, LEVELS.length - 1);
@@ -724,6 +729,7 @@ export class WorldMapScene extends Phaser.Scene {
     this.blob(g, 404, 128, 62, 74, 0x29366f, 3);
     for (let i = 0; i < 30; i++) g.fillStyle(0xf4f4f4).fillRect(Phaser.Math.Between(346, 462), Phaser.Math.Between(58, 200), 1, 1);
     this.drawPlanet();
+    this.drawMagmaLair();
     this.drawVolcanoIsland(g);
     this.decorateIslands(this.add.graphics());
     pixelText(this, 70, 36, worldName(1, WORLDS[0].name), { size: 8, color: COLORS.white }).setOrigin(0.5);
@@ -769,6 +775,57 @@ export class WorldMapScene extends Phaser.Scene {
     onTap(planet, () => {
       if (!this.dragged) this.openSecret(planet);
     });
+  }
+
+  /**
+   * Chefe opcional do Vale Vulcânico: depois de vencer a fase 20, a Salamandra de Magma
+   * aparece nadando no lago de lava. Tocar nela (ou apertar V) abre a luta.
+   */
+  private drawMagmaLair(): void {
+    const save = saveManager.get();
+    if (save.bestTimes[VOLCANO_BOSS.afterLevel] === undefined) return;
+    const beaten = save.storySeen.includes(`secret-cleared:${VOLCANO_BOSS.id}`);
+    const lair = this.add.container(MAGMA_LAIR.x, MAGMA_LAIR.y).setDepth(9);
+    // Ondinhas na lava em volta da cabeça.
+    const ripple = this.add.ellipse(0, 3, 18, 5).setStrokeStyle(1, COLORS.yellow, 0.8);
+    this.tweens.add({ targets: ripple, scaleX: 1.6, scaleY: 1.6, alpha: 0, duration: 1100, repeat: -1 });
+    const head = this.add.image(0, -1, 'boss-icon-magma');
+    this.tweens.add({ targets: head, y: -4, duration: 700, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+    lair.add([ripple, head]);
+    if (!beaten) {
+      // Balãozinho com "!" enquanto ela não for vencida.
+      const bubble = this.add.container(9, -13);
+      bubble.add(this.add.circle(0, 0, 5, COLORS.ink));
+      bubble.add(this.add.circle(0, 0, 4, COLORS.white));
+      bubble.add(pixelText(this, 0, 0, '!', { size: 8, color: COLORS.red, strokeThickness: 0 }).setOrigin(0.5).setScale(0.75));
+      this.tweens.add({ targets: bubble, scale: 1.2, duration: 500, yoyo: true, repeat: -1 });
+      lair.add(bubble);
+      if (!save.storySeen.includes('magma-hint')) {
+        saveManager.markStory('magma-hint');
+        this.time.delayedCall(700, () => {
+          const toast = this.scene.get('Toast') as { notify?: (title: string, text: string, icon?: string) => void } | null;
+          toast?.notify?.(t('map.magma'), t('map.magmaTap'), 'boss-icon-magma');
+        });
+      }
+    }
+    lair.setSize(30, 26).setInteractive({ useHandCursor: true });
+    onTap(lair, () => {
+      if (!this.dragged) this.openMagma();
+    });
+    this.input.keyboard?.on('keydown-V', () => this.openMagma());
+    this.magmaLair = lair;
+  }
+
+  private openMagma(): void {
+    const lair = this.magmaLair;
+    if (this.starting || !lair) return;
+    this.starting = true;
+    sfx.unlock();
+    sfx.play('confirm');
+    const ring = this.add.circle(MAGMA_LAIR.x, MAGMA_LAIR.y, 6, COLORS.orange, 0).setStrokeStyle(2, COLORS.yellow).setDepth(40);
+    this.tweens.add({ targets: ring, radius: 50, alpha: 0, duration: 600 });
+    this.tweens.add({ targets: lair, scale: 1.6, duration: 500, ease: 'Back.easeIn' });
+    this.time.delayedCall(400, () => this.scene.start('Level', { levelIndex: 0, custom: VOLCANO_BOSS.level, secret: VOLCANO_BOSS.id }));
   }
 
   private openSecret(planet: Phaser.GameObjects.Container): void {

@@ -14,10 +14,12 @@ export interface BestiaryEntry {
   frame?: number;
   /** Chefe secreto: descoberto pela marca da história, não por uma fase. */
   secret?: string;
+  /** Onde o chefe secreto fica (chave de tradução); padrão: o planeta secreto. */
+  placeKey?: string;
 }
 
 const ENEMIES: { id: EnemyKind; texture: string }[] = (['walker', 'hopper', 'bat', 'turret', 'fish', 'armored', 'drone', 'ember', 'plant', 'wisp'] as EnemyKind[]).map((id) => ({ id, texture: id }));
-const BOSSES: { id: BossKind; texture: string; secret?: string }[] = [
+const BOSSES: { id: BossKind; texture: string; secret?: string; placeKey?: string }[] = [
   { id: 'core', texture: 'boss' },
   { id: 'storm', texture: 'storm' },
   { id: 'eclipse', texture: 'eclipse' },
@@ -29,11 +31,12 @@ const BOSSES: { id: BossKind; texture: string; secret?: string }[] = [
   { id: 'pudding', texture: 'pudding' },
   { id: 'orelha', texture: 'orelha', secret: 'secret-cleared:orelha' },
   { id: 'vulto', texture: 'vulto', secret: 'secret-cleared:vulto' },
+  { id: 'magma', texture: 'magma', secret: 'secret-cleared:magma', placeKey: 'bestiary.volcanoPlace' },
 ];
 
 export const BESTIARY: BestiaryEntry[] = [
   ...ENEMIES.map((e) => ({ id: e.id, type: 'enemy' as const, texture: e.texture })),
-  ...BOSSES.map((b) => ({ id: b.id, type: 'boss' as const, texture: b.texture, secret: b.secret })),
+  ...BOSSES.map((b) => ({ id: b.id, type: 'boss' as const, texture: b.texture, secret: b.secret, placeKey: b.placeKey })),
 ];
 
 export interface BestiaryProgress {

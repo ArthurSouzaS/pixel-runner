@@ -180,7 +180,7 @@ export class BestiaryScene extends Phaser.Scene {
       else this.portrait.setTintFill(0x1a1c2c).setAlpha(0.9);
     }
     this.nameText.setText(found ? t(`bestiary.${e.id}.name`) : t('bestiary.locked'));
-    if (e.secret) this.placeText.setText(found ? t('bestiary.secretPlace') : '');
+    if (e.secret) this.placeText.setText(found ? t(e.placeKey ?? 'bestiary.secretPlace') : '');
     else this.placeText.setText(t('bestiary.first', { w: worldOfLevel(first).id, n: LEVELS[first].id }));
     if (found) {
       this.descText.setText(t(`bestiary.${e.id}.desc`));

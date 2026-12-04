@@ -2632,3 +2632,133 @@ export const BOSS_ICON_PUDDING: PixelArt = [
   '.kgggggggggk',
   '..kkkkkkkkk.',
 ];
+
+// ---------------------------------------------------------------------------
+// Chefe opcional do Vale Vulcânico: Salamandra de Magma
+// ---------------------------------------------------------------------------
+
+/** Salamandra de Magma (32x16, desenhada em escala 2): andando (2), rugido, esfriada e virada. */
+export const MAGMA_FRAMES: PixelArt[] = [
+  [
+    '................................',
+    '................................',
+    '................................',
+    '......................kkkkk.....',
+    '.....................kyrrrrkk...',
+    '..............kkkkkkkrrrrwwkrk..',
+    '...........kkkrryrrrrrrrrwkkrrk.',
+    'kkk......kkrrrrrrrryrrrrrrrrrrk.',
+    'kyrk...kkryrrrrrrrrrrrrrrrrrrrk.',
+    '.kyrkkkrrrrrrryrrrrrrrrrrkkkkk..',
+    '..kkrrrrrrrrrrrrrrrrrrrrooooook.',
+    '....kkkooooooooooooooooookkkkk..',
+    '......kkoooooooooooooookk.......',
+    '.......kkrkkkkkkkkkkrkkk........',
+    '......krrk.........krrk.........',
+    '......kkkk.........kkkk.........',
+  ],
+  [
+    '................................',
+    '................................',
+    '................................',
+    '......................kkkkk.....',
+    '.....................kyrrrrkk...',
+    '..............kkkkkkkrrrrwwkrk..',
+    '...........kkkrryrrrrrrrrwkkrrk.',
+    'kkk......kkrrrrrrrryrrrrrrrrrrk.',
+    'kyrk...kkryrrrrrrrrrrrrrrrrrrrk.',
+    '.kyrkkkrrrrrrryrrrrrrrrrrkkkkk..',
+    '..kkrrrrrrrrrrrrrrrrrrrrooooook.',
+    '....kkkooooooooooooooooookkkkk..',
+    '......kkoooooooooooooookk.......',
+    '.........kkrkkkkkkkkkkkrk.......',
+    '........krrk..........krrk......',
+    '........kkkk..........kkkk......',
+  ],
+  [
+    '................................',
+    '................................',
+    '......................kkkkk.....',
+    '.....................kyrrrrkk...',
+    '..............kkkkkkkrrrrwwkrk..',
+    '...........kkkrryrrrrrrrrwkkrrk.',
+    'kkk......kkrrrrrrrryrrrrrrkkkkk.',
+    'kyrk...kkryrrrrrrrrrrrrrrkwkwk..',
+    '.kyrkkkrrrrrrryrrrrrrrrrrkrrrrk.',
+    '..kkrrrrrrrrrrrrrrrrrrrrkrrrrrk.',
+    '....kkkoooooooooooooooookwkwkk..',
+    '......kkoooooooooooooookkoooook.',
+    '.......kkrkkkkkkkkkkrkk.kkkkk...',
+    '......krrk.........krrk.........',
+    '......krrk.........krrk.........',
+    '......kkkk.........kkkk.........',
+  ],
+  [
+    '................................',
+    '................................',
+    '................................',
+    '................................',
+    '................................',
+    '......................kkkkk.....',
+    '..............kkkkkkkkGddddkk...',
+    '...........kkkdGddddddddkwkkdk..',
+    'kkk......kkddddddddGddddwkwddk..',
+    'kGdk...kkdGddddddddddddddddddk..',
+    '.kGdkkkddddddGddddddddddkkkkk...',
+    '..kkddddddddddddddddddddugrrk...',
+    '....kkkuuuuuuuuuuuuuuuuukkrk....',
+    '......kkuuuuuuuuuuuuuuukk.k.....',
+    '.....kkdkkkkkkkkkkkkkdkk........',
+    '....kddk...........kddk.........',
+  ],
+  [
+    '................................',
+    '................................',
+    '................................',
+    '................................',
+    '................................',
+    '................................',
+    '.......krk.krk......krk.krk.....',
+    '........kk.kk........kk.kk......',
+    '......kkoooooooooooooookk.......',
+    '....kkkoooooooooooooooookkkkk...',
+    '..kkrrrrrrrrrrrrrrrrrrrrooooook.',
+    '.kyrkkkrrrrrrryrrrrrrrrrrrwkwrk.',
+    'kyrk...kkryrrrrrrrrrrrrrrkwkwrk.',
+    'kkk......kkrrrrrrrryrrrrrrrrrrk.',
+    '...........kkkrryrrrrrrrrrkkkk..',
+    '..............kkkkkkkkkkkk......',
+  ],
+];
+
+/** Poça de lava deixada no rastro da salamandra (16x6). */
+export const MAGMA_POOL_ART: PixelArt = [
+  '....kkkkkkkk....',
+  '..kkryyoyyork...',
+  '.krooyyyyooork..',
+  'kroooooyoooooork',
+  'krrrooooooorrrrk',
+  '.kkkkkkkkkkkkkk.',
+];
+
+/** Bolha de lava cuspida durante a maré (6x6). */
+export const MAGMA_BALL_ART: PixelArt = ['.kkkk.', 'kyyork', 'kyoork', 'koorrk', 'korrrk', '.kkkk.'];
+
+/** Gota de lava que pinga do teto (4x6). */
+export const MAGMA_DRIP_ART: PixelArt = ['.kk.', '.ok.', 'koyk', 'koyk', 'kork', '.kk.'];
+
+/** Ícone da salamandra (troféu, arena dos chefes). */
+export const BOSS_ICON_MAGMA: PixelArt = [
+  '............',
+  '....kkkkk...',
+  '...kyrrrrkk.',
+  '..krrrrwwkrk',
+  '.krrrrrwkkrk',
+  'krryrrrrrrrk',
+  'krrrrrrkkkk.',
+  'krrrrrooook.',
+  '.kooookkkk..',
+  '..kkkkk.....',
+  '............',
+  '............',
+];

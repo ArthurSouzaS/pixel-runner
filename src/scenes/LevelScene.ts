@@ -52,8 +52,9 @@ import { StormBoss } from '../objects/StormBoss';
 import { EclipseBoss } from '../objects/EclipseBoss';
 import { OrelhaBoss } from '../objects/OrelhaBoss';
 import { VultoBoss } from '../objects/VultoBoss';
+import { MagmaBoss } from '../objects/MagmaBoss';
 import { DialogueBox } from '../ui/DialogueBox';
-import { SECRET_BOSSES } from '../story/secretBosses';
+import { SECRET_BOSSES, VOLCANO_BOSS } from '../story/secretBosses';
 import type { DialogueLine } from '../story/story';
 import { Asteroid, Laser } from '../objects/spaceHazards';
 import { BASE_GRAVITY } from '../gfx/textures';
@@ -806,6 +807,33 @@ export class LevelScene extends Phaser.Scene {
         const span = arena.maxX - arena.minX;
         const vents = [0.14, 0.38, 0.62, 0.86].map((f) => Math.round((arena.minX + span * f) / 8) * 8);
         this.boss = new VultoBoss(this, c.x, c.y, { ...arena, vents }, hooks);
+      } else if (this.level.boss === 'magma') {
+        // Maré de lava própria da luta: a salamandra decide a altura; quem fica abaixo dela morre.
+        this.tide = this.add.tileSprite(0, p.height * TILE_SIZE, p.width * TILE_SIZE, p.height * TILE_SIZE + 64, 'lava').setOrigin(0).setDepth(13).setAlpha(0.95).setVisible(false);
+        const magmaHooks = {
+          ...hooks,
+          setTide: (y: number | null) => this.setBossTide(y),
+          // Avisos centralizados na tela (perto da parede o texto saía cortado).
+          say: (_x: number, _y: number, text: string, color: number) => {
+            const view = this.cameras.main.worldView;
+            this.floatingText(view.centerX, view.y + view.height * 0.32, text, color, 1800);
+          },
+        };
+        // A maré para logo abaixo das plataformas baixas (linha 12 da arena); os vãos de 3+
+        // blocos entre elas são onde a salamandra encalha ou cai do teto.
+        const refugeRow = 12;
+        const row = this.level.map[refugeRow] ?? '';
+        const gaps: number[] = [];
+        let runStart = -1;
+        for (let col = gateTile + 1; col < p.width - 1; col++) {
+          const open = row[col] !== '-';
+          if (open && runStart < 0) runStart = col;
+          if (!open && runStart >= 0) {
+            if (col - runStart >= 3 && row[runStart - 1] === '-') gaps.push(((runStart + col) / 2) * TILE_SIZE);
+            runStart = -1;
+          }
+        }
+        this.boss = new MagmaBoss(this, c.x, c.y, { ...arena, ceilY: TILE_SIZE, tideHighY: (refugeRow + 1) * TILE_SIZE + 2, gaps }, magmaHooks);
       } else if (this.level.boss === 'storm') {
         const gateX = p.gate.length > 0 ? p.gate[0].x : 0;
         this.boss = new StormBoss(this, c.x, c.y, { minX: (gateX + 1) * TILE_SIZE, maxX: (p.width - 1) * TILE_SIZE, groundY: (p.height - 2) * TILE_SIZE }, hooks);
@@ -1478,6 +1506,14 @@ export class LevelScene extends Phaser.Scene {
   // Interações
   // -------------------------------------------------------------------------
 
+  /** Maré de lava controlada pelo chefe (Salamandra de Magma); `null` esconde. */
+  private setBossTide(y: number | null): void {
+    this.tideY = y ?? Number.POSITIVE_INFINITY;
+    if (!this.tide) return;
+    this.tide.setVisible(y !== null).setY(y ?? this.parsed.height * TILE_SIZE);
+    this.tide.tilePositionX += 0.4;
+  }
+
   private floatingText(x: number, y: number, text: string, color: number = COLORS.white, duration = 800): void {
     const t = pixelText(this, x, y, text, { size: 8, color, align: 'center' }).setOrigin(0.5).setDepth(30);
     if (duration <= 800) {
@@ -1751,6 +1787,12 @@ export class LevelScene extends Phaser.Scene {
       // A investida também fere os chefes, mas ricocheteia o jogador.
       this.hitBoss(boss);
       player.stopRush(true);
+    } else if (stomp && (boss as { burnsOnStomp?: boolean }).burnsOnStomp) {
+      // Salamandra de Magma quente: pisar nela queima, como encostar.
+      if (!player.isInvulnerable) {
+        this.fx.pop.explode(10, player.x, pb.bottom);
+        this.killPlayer(player);
+      } else player.bounce(true);
     } else if (stomp) {
       this.hitBoss(boss);
       this.fx.pop.explode(16, player.x, pb.bottom);
@@ -1777,7 +1819,7 @@ export class LevelScene extends Phaser.Scene {
   /** Nome do chefe em letras grandes no início da luta. */
   private showBossBanner(name: string): void {
     const cx = GAME_WIDTH / 2;
-    const tag = this.secret ? t('boss.banner.secret') : t('boss.banner');
+    const tag = this.secret === VOLCANO_BOSS.id ? t('boss.banner.optional') : this.secret ? t('boss.banner.secret') : t('boss.banner');
     const band = this.add.rectangle(cx, 92, GAME_WIDTH, 46, COLORS.ink, 0.8).setScrollFactor(0).setDepth(190);
     const small = pixelText(this, cx, 80, tag, { size: 8, color: COLORS.red }).setOrigin(0.5).setScrollFactor(0).setDepth(191);
     const big = pixelText(this, cx, 98, name, { size: 16, color: COLORS.yellow, strokeThickness: 4 }).setOrigin(0.5).setScrollFactor(0).setDepth(191);
@@ -1867,6 +1909,20 @@ export class LevelScene extends Phaser.Scene {
       g.fillStyle(0xb13e53).fillTriangle(hx - 36, gy - 42, hx + 36, gy - 42, hx, gy - 66);
       g.fillStyle(0xffcd75).fillRect(hx - 10, gy - 38, 20, 6);
       pixelText(this, hx, gy - 35, t('secret.doghouse'), { size: 8, color: COLORS.ink, strokeThickness: 0 }).setOrigin(0.5).setDepth(-1).setScale(0.5);
+    } else if (this.level.boss === 'magma') {
+      // Caverna sob o lago de lava: estalactites no teto e rachaduras de lava brilhando ao fundo.
+      for (let x = arena.minX + 10; x < arena.maxX; x += 28) {
+        const h = 10 + ((x * 7) % 13);
+        g.fillStyle(0x1a1c2c).fillTriangle(x - 7, 16, x + 7, 16, x, 16 + h + 2);
+        g.fillStyle(0x333c57).fillTriangle(x - 5, 16, x + 5, 16, x, 16 + h);
+        g.fillStyle(0x566c86).fillTriangle(x - 4, 16, x - 1, 16, x - 1, 16 + h * 0.6);
+      }
+      for (let x = arena.minX + 40; x < arena.maxX - 20; x += 90) {
+        const crack = this.add.graphics().setDepth(-1);
+        crack.lineStyle(2, 0xef7d57).beginPath().moveTo(x, 60).lineTo(x + 8, 84).lineTo(x + 2, 104).lineTo(x + 12, 132).strokePath();
+        crack.lineStyle(1, 0xffcd75).beginPath().moveTo(x, 60).lineTo(x + 8, 84).lineTo(x + 2, 104).strokePath();
+        this.tweens.add({ targets: crack, alpha: 0.35, duration: 900 + (x % 400), yoyo: true, repeat: -1 });
+      }
     } else if (this.level.theme.key === 'ship') {
       // Canos na parede e luzes de alerta piscando.
       for (let x = arena.minX + 20; x < arena.maxX; x += 64) {
@@ -2351,11 +2407,11 @@ export class LevelScene extends Phaser.Scene {
       const lines = [t('level.time', { time: formatTime(this.elapsed) })];
       if (this.parsed.coins.length > 0) lines.push(t('level.coins', { n: this.coinsCollected, total: this.parsed.coins.length }));
       else if (this.boss) lines.push(t('level.bossBeaten', { name: this.boss.displayName }));
-      this.showPanel(t('level.clear'), lines, this.secret ? t('secret.back') : t('level.backEditor'));
+      this.showPanel(t('level.clear'), lines, this.secret === VOLCANO_BOSS.id ? t('optional.back') : this.secret ? t('secret.back') : t('level.backEditor'));
       if (this.secret) {
         saveManager.markStory(`secret-cleared:${this.secret}`);
         // Skin exclusiva do chefe secreto.
-        const reward = SECRET_BOSSES.find((s) => s.id === this.secret)?.skin;
+        const reward = [...SECRET_BOSSES, VOLCANO_BOSS].find((s) => s.id === this.secret)?.skin;
         if (reward && !saveManager.get().ownedSkins.includes(reward)) {
           saveManager.grantSkin(reward);
           const toast = this.scene.get('Toast') as { notify?: (title: string, text: string, icon?: string) => void } | null;
@@ -2628,12 +2684,14 @@ export class LevelScene extends Phaser.Scene {
     if (this.level.boss === 'pudding') return 'boss10';
     if (this.level.boss === 'orelha') return 'bossOrelha';
     if (this.level.boss === 'vulto') return 'bossVulto';
+    if (this.level.boss === 'magma') return 'bossSecret';
     if (this.secret) return 'bossSecret';
     return this.level.boss === 'eclipse' ? 'boss3' : this.level.boss === 'storm' ? 'boss2' : 'boss1';
   }
 
   /** Para onde vai uma fase avulsa ao terminar: o planeta secreto ou o editor. */
   private get customReturn(): string {
+    if (this.secret === VOLCANO_BOSS.id) return 'WorldMap';
     return this.secret ? 'SecretPlanet' : 'Editor';
   }
 
@@ -2702,7 +2760,7 @@ export class LevelScene extends Phaser.Scene {
 
   getLevelInfo(): { number: number; name: string; subtitle: string; mode: GameMode; custom: boolean; label: string; powerup: PowerUpId | null; hard: boolean; items: PreItemId[] } {
     const inf = this.infinite;
-    const label = this.rush ? t('rush.label', { n: this.rush.position + 1, total: this.rush.order.length }) : this.speedrun ? 'SPEEDRUN' : this.secret ? t('hud.secret') : this.custom ? t('hud.test') : inf ? (inf.daily ? t('daily.label') : t('infinite.label', { n: inf.room + 1 })) : t('hud.level', { n: this.level.id });
+    const label = this.rush ? t('rush.label', { n: this.rush.position + 1, total: this.rush.order.length }) : this.speedrun ? 'SPEEDRUN' : this.secret === VOLCANO_BOSS.id ? t('hud.optional') : this.secret ? t('hud.secret') : this.custom ? t('hud.test') : inf ? (inf.daily ? t('daily.label') : t('infinite.label', { n: inf.room + 1 })) : t('hud.level', { n: this.level.id });
     return {
       number: this.level.id,
       name: inf ? (inf.daily ? t('daily.title') : t('infinite.title')) : levelName(this.level),

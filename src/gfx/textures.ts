@@ -97,6 +97,11 @@ import {
   BOSS_ICON_ECLIPSE,
   SHELL_ART,
   SHARD_ITEM_ART,
+  MAGMA_FRAMES,
+  MAGMA_POOL_ART,
+  MAGMA_BALL_ART,
+  MAGMA_DRIP_ART,
+  BOSS_ICON_MAGMA,
 } from './sprites';
 
 /** Largura do jogo: 480 no PC; no celular cresce até preencher a tela (ver logic/viewport). */
@@ -210,6 +215,11 @@ export function createSpriteTextures(scene: Phaser.Scene): void {
   createSheet(scene, 'boss-icon-eclipse', [BOSS_ICON_ECLIPSE]);
   createSheet(scene, 'item-shell', [SHELL_ART]);
   createSheet(scene, 'item-shard', [SHARD_ITEM_ART]);
+  createSheet(scene, 'magma', MAGMA_FRAMES, 2);
+  createSheet(scene, 'magma-pool', [MAGMA_POOL_ART]);
+  createSheet(scene, 'magma-ball', [MAGMA_BALL_ART]);
+  createSheet(scene, 'magma-drip', [MAGMA_DRIP_ART]);
+  createSheet(scene, 'boss-icon-magma', [BOSS_ICON_MAGMA]);
 
   // Partícula: quadradinho branco que é colorido com tint.
   createCanvasTexture(scene, 'px', 2, 2, (ctx) => {

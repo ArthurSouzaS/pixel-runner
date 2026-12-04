@@ -48,3 +48,34 @@ describe('Mundo 4: mecânicas vulcânicas', () => {
     expect(p.tiles[15][3]).toBe(-1);
   });
 });
+
+describe('Salamandra de Magma (chefe opcional do vulcão)', () => {
+  it('arena: chefe, portão, saída e refúgios abaixo do pulo máximo', async () => {
+    const { VOLCANO_BOSS } = await import('../src/story/secretBosses');
+    const level = VOLCANO_BOSS.level;
+    const parsed = parseLevel(level.map);
+    expect(level.boss).toBe('magma');
+    expect(parsed.boss).toBeTruthy();
+    expect(parsed.gate.length).toBeGreaterThan(0);
+    expect(parsed.goal).toBeTruthy();
+    // Linha 12: plataformas de refúgio (48 px acima do chão, o pulo alcança ~59 px) com
+    // pelo menos três vãos largos onde a salamandra encalha.
+    const row = level.map[12];
+    expect(row).toMatch(/-/);
+    expect(parsed.height - 2 - 12).toBe(3);
+    const gaps = row.slice(parsed.gate[0].x + 1, -1).match(/(?<=-)\.{3,}(?=-)/g) ?? [];
+    expect(gaps.length).toBeGreaterThanOrEqual(3);
+    // Teto sólido (ela anda por ele) e orbes em cima das plataformas altas.
+    expect(level.map[0]).toMatch(/^X+$/);
+    for (const spot of level.bossAssist?.spots ?? []) expect(level.map[spot.y + 1][spot.x]).toBe('-');
+  });
+
+  it('abre depois da fase 20 e dá a skin exclusiva', async () => {
+    const { VOLCANO_BOSS } = await import('../src/story/secretBosses');
+    const { SKINS } = await import('../src/logic/shop');
+    expect(VOLCANO_BOSS.afterLevel).toBe(19);
+    const skin = SKINS.find((s) => s.id === VOLCANO_BOSS.skin)!;
+    expect(skin.exclusive).toBe(true);
+    expect(skin.boss).toBe('magma');
+  });
+});

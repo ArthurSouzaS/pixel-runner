@@ -62,7 +62,7 @@ export type ThemeKey =
   | 'caramel'
   | 'palace';
 
-export type BossKind = 'core' | 'storm' | 'eclipse' | 'colossus' | 'tree' | 'titan' | 'scarab' | 'baron' | 'pudding' | 'orelha' | 'vulto';
+export type BossKind = 'core' | 'storm' | 'eclipse' | 'colossus' | 'tree' | 'titan' | 'scarab' | 'baron' | 'pudding' | 'orelha' | 'vulto' | 'magma';
 
 export interface LevelTheme {
   key: ThemeKey;
