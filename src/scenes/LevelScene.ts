@@ -55,6 +55,7 @@ import { VultoBoss } from '../objects/VultoBoss';
 import { MagmaBoss } from '../objects/MagmaBoss';
 import { DialogueBox } from '../ui/DialogueBox';
 import { SECRET_BOSSES, VOLCANO_BOSS } from '../story/secretBosses';
+import { bonusCleared, bonusOpen, findBonus } from '../story/bonusLevels';
 import type { DialogueLine } from '../story/story';
 import { Asteroid, Laser } from '../objects/spaceHazards';
 import { BASE_GRAVITY } from '../gfx/textures';
@@ -263,6 +264,7 @@ export class LevelScene extends Phaser.Scene {
   /** Plataformas de névoa (Mundo 11) e o instante do último pisão. */
   private mistBlocks: MistBlocks[] = [];
   private lastPoundAt: number | null = null;
+  private secretExit: Phaser.Physics.Arcade.Sprite | null = null;
   private switchJumps = 0;
   /** Gelatina e algodão-doce (Mundo 10). */
   private jellies: JellyBlock[] = [];
@@ -434,6 +436,7 @@ export class LevelScene extends Phaser.Scene {
     this.switchBlocks = [];
     this.mistBlocks = [];
     this.lastPoundAt = null;
+    this.secretExit = null;
     this.switchJumps = 0;
     this.jellies = [];
     this.cottons = [];
@@ -957,6 +960,13 @@ export class LevelScene extends Phaser.Scene {
     (this.level.blooms ?? []).forEach((c, i) => this.crystals.push(new CrystalPlatform(this, c, i, 'bloom-platform')));
     (this.level.switchBlocks ?? []).forEach((d) => this.switchBlocks.push(new SwitchBlocks(this, d)));
     (this.level.mistBlocks ?? []).forEach((d) => this.mistBlocks.push(new MistBlocks(this, d)));
+    // Saída secreta (só na campanha): portal dourado dentro da caixa de pedra rachada.
+    const exit = this.level.secretExit;
+    if (exit && !this.custom && !this.infinite && !this.rush && findBonus(exit.bonus)) {
+      const found = bonusOpen(saveManager.get().storySeen, exit.bonus);
+      this.secretExit = this.physics.add.staticSprite(exit.x * TILE_SIZE + 8, exit.y * TILE_SIZE + 8, 'warp').setDepth(2).setTint(0xffcd75).setAlpha(found ? 0.6 : 1).play('warp-spin');
+      (this.secretExit.body as Phaser.Physics.Arcade.StaticBody).setSize(10, 14);
+    }
     (this.level.jellies ?? []).forEach((d) => this.jellies.push(new JellyBlock(this, d)));
     (this.level.cottons ?? []).forEach((d) => this.cottons.push(new CottonPlatform(this, d)));
     // Areia movediça: faixa animada por cima (o Pix some dentro dela ao afundar).
@@ -1351,6 +1361,7 @@ export class LevelScene extends Phaser.Scene {
       this.physics.add.overlap(player, this.enemies, (_p, enemy) => this.touchEnemy(player, enemy as Enemy));
       this.physics.add.overlap(player, this.bullets, (_p, bullet) => this.touchBullet(player, bullet as Phaser.Physics.Arcade.Image));
       this.physics.add.overlap(player, this.goal, () => this.reachGoal(player));
+      if (this.secretExit) this.physics.add.overlap(player, this.secretExit, () => this.findSecretExit());
       if (this.abilityOrb) this.physics.add.overlap(player, this.abilityOrb, () => this.collectAbility(player));
       if (this.boss) this.physics.add.overlap(player, this.boss, () => this.touchBoss(player));
     }
@@ -1694,6 +1705,20 @@ export class LevelScene extends Phaser.Scene {
       saveManager.stat('enemies');
     }
     return false;
+  }
+
+  /** Encostou no portal da saída secreta: a fase bônus aparece no mapa (uma vez). */
+  private findSecretExit(): void {
+    const exit = this.level.secretExit;
+    if (!exit || !this.secretExit || bonusOpen(saveManager.get().storySeen, exit.bonus)) return;
+    saveManager.markStory(`bonus-open:${exit.bonus}`);
+    sfx.play('extraLife');
+    this.cameras.main.flash(250, 255, 205, 117);
+    this.fx.confetti.explode(24, this.secretExit.x, this.secretExit.y);
+    this.secretExit.setAlpha(0.6);
+    this.floatingText(this.secretExit.x, this.secretExit.y - 24, t('bonus.found'), COLORS.yellow, 2000);
+    const toast = this.scene.get('Toast') as { notify?: (title: string, text: string, icon?: string) => void } | null;
+    toast?.notify?.(t('bonus.found'), t('bonus.foundText'));
   }
 
   /** Investida: quebra blocos rachados à frente do jogador. */
@@ -2431,7 +2456,7 @@ export class LevelScene extends Phaser.Scene {
 
   /** Guarda as moedas coletadas na carteira da loja (uma vez por fase). */
   private depositCoins(): void {
-    if (this.deposited || this.custom || this.speedrun || this.devOnly) return;
+    if (this.deposited || (this.custom && !findBonus(this.secret)) || this.speedrun || this.devOnly) return;
     this.deposited = true;
     saveManager.depositCoins(this.coinsCollected);
     this.worldStat('coins', this.coinsCollected);
@@ -2485,7 +2510,13 @@ export class LevelScene extends Phaser.Scene {
       const lines = [t('level.time', { time: formatTime(this.elapsed) })];
       if (this.parsed.coins.length > 0) lines.push(t('level.coins', { n: this.coinsCollected, total: this.parsed.coins.length }));
       else if (this.boss) lines.push(t('level.bossBeaten', { name: this.boss.displayName }));
-      this.showPanel(t('level.clear'), lines, this.secret === VOLCANO_BOSS.id ? t('optional.back') : this.secret ? t('secret.back') : t('level.backEditor'));
+      const bonus = findBonus(this.secret);
+      if (bonus && !bonusCleared(saveManager.get().storySeen, bonus.id)) {
+        // Primeira vitória na fase bônus: prêmio em moedas.
+        saveManager.depositCoins(bonus.reward);
+        lines.push(t('bonus.reward', { n: bonus.reward }));
+      }
+      this.showPanel(t('level.clear'), lines, this.secret === VOLCANO_BOSS.id || findBonus(this.secret) ? t('optional.back') : this.secret ? t('secret.back') : t('level.backEditor'));
       if (this.secret) {
         saveManager.markStory(`secret-cleared:${this.secret}`);
         // Skin exclusiva do chefe secreto.
@@ -2771,7 +2802,7 @@ export class LevelScene extends Phaser.Scene {
 
   /** Para onde vai uma fase avulsa ao terminar: o planeta secreto ou o editor. */
   private get customReturn(): string {
-    if (this.secret === VOLCANO_BOSS.id) return 'WorldMap';
+    if (this.secret === VOLCANO_BOSS.id || findBonus(this.secret)) return 'WorldMap';
     return this.secret ? 'SecretPlanet' : 'Editor';
   }
 
@@ -2840,7 +2871,7 @@ export class LevelScene extends Phaser.Scene {
 
   getLevelInfo(): { number: number; name: string; subtitle: string; mode: GameMode; custom: boolean; label: string; powerup: PowerUpId | null; hard: boolean; items: PreItemId[] } {
     const inf = this.infinite;
-    const label = this.rush ? t('rush.label', { n: this.rush.position + 1, total: this.rush.order.length }) : this.speedrun ? 'SPEEDRUN' : this.secret === VOLCANO_BOSS.id ? t('hud.optional') : this.secret ? t('hud.secret') : this.custom ? t('hud.test') : inf ? (inf.daily ? t('daily.label') : t('infinite.label', { n: inf.room + 1 })) : t('hud.level', { n: this.level.id });
+    const label = this.rush ? t('rush.label', { n: this.rush.position + 1, total: this.rush.order.length }) : this.speedrun ? 'SPEEDRUN' : this.secret === VOLCANO_BOSS.id ? t('hud.optional') : findBonus(this.secret) ? t('hud.bonus') : this.secret ? t('hud.secret') : this.custom ? t('hud.test') : inf ? (inf.daily ? t('daily.label') : t('infinite.label', { n: inf.room + 1 })) : t('hud.level', { n: this.level.id });
     return {
       number: this.level.id,
       name: inf ? (inf.daily ? t('daily.title') : t('infinite.title')) : levelName(this.level),

@@ -295,3 +295,20 @@ describe('fases do jogo', () => {
     expect(level.tiles[1].every((t) => t === TileIndex.Ice)).toBe(true);
   });
 });
+
+describe('saídas secretas e fases bônus', () => {
+  it('cada saída secreta fica dentro de uma caixa de pedra rachada e abre uma fase bônus válida', async () => {
+    const { BONUS_LEVELS } = await import('../src/story/bonusLevels');
+    for (const bonus of BONUS_LEVELS) {
+      const from = LEVELS[bonus.fromLevel];
+      expect(from.secretExit?.bonus).toBe(bonus.id);
+      const parsed = parseLevel(from.map);
+      const { x, y } = from.secretExit!;
+      expect(parsed.tiles[y][x]).toBe(TileIndex.Empty);
+      expect(parsed.tiles[y - 2][x]).toBe(TileIndex.Heavy);
+      expect(parsed.tiles[y][x - 1]).toBe(TileIndex.Heavy);
+      expect(parsed.tiles[y][x + 1]).toBe(TileIndex.Heavy);
+      expect(validateLevel(parseLevel(bonus.level.map))).toEqual([]);
+    }
+  });
+});

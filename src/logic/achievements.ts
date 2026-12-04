@@ -60,6 +60,7 @@ export const ACHIEVEMENTS: readonly Achievement[] = [
   { id: 'secret-planet', name: 'Sinal misterioso', description: 'Encontre o planeta secreto.', check: (c) => !!c.storySeen?.includes('secret-planet') },
   { id: 'boss-orelha', name: 'Melhor amigo', description: 'Derrote Orelha, o Guardião.', check: (c) => !!c.storySeen?.includes('secret-cleared:orelha') },
   { id: 'boss-vulto', name: 'Segredo de família', description: 'Derrote o Capitão Vulto.', check: (c) => !!c.storySeen?.includes('secret-cleared:vulto') },
+  { id: 'secret-exits', name: 'Caçador de segredos', description: 'Encontre as três saídas secretas.', check: (c) => ['bonus-1', 'bonus-2', 'bonus-3'].every((id) => !!c.storySeen?.includes(`bonus-open:${id}`)) },
   { id: 'boss-reflexo', name: 'Cara a cara', description: 'Derrote o Reflexo.', check: (c) => !!c.storySeen?.includes('secret-cleared:reflexo') },
   { id: 'boss-magma', name: 'Sangue frio', description: 'Derrote a Salamandra de Magma.', check: (c) => !!c.storySeen?.includes('secret-cleared:magma') },
   { id: 'gravity', name: 'De cabeça para baixo', description: 'Use 20 inversores de gravidade.', check: (c) => c.stats.gravityFlips >= 20 },

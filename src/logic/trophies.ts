@@ -1,3 +1,4 @@
+import { allBonusCleared } from '../story/bonusLevels';
 /**
  * Troféus da prateleira do quarto do Pix: feitos importantes do save.
  * Começa vazia e vai enchendo. Módulo puro (coberto por testes).
@@ -22,7 +23,6 @@ export interface Trophy {
 }
 
 /** Um lugar reservado na prateleira para um troféu que chega numa próxima atualização. */
-const soon = (id: string): Trophy => ({ id, icon: { cup: 0x566c86 }, check: () => false, soon: true });
 
 /**
  * Três prateleiras de 10: mundos, chefes e feitos especiais. Os lugares `soon` ficam
@@ -61,7 +61,7 @@ export const TROPHIES: readonly Trophy[] = [
   { id: 'stars', icon: { texture: 'star-big', scale: 2 }, check: (c) => c.storySeen.includes('stars-all') },
   { id: 'rush', icon: { cup: 0xb13e53 }, check: (c) => c.storySeen.includes('rush-cleared') },
   { id: 'magma', icon: { texture: 'boss-icon-magma' }, check: (c) => c.storySeen.includes('secret-cleared:magma') },
-  soon('extra5'),
+  { id: 'bonus', icon: { texture: 'star', scale: 2 }, check: (c) => allBonusCleared(c.storySeen) },
 ];
 
 /** Troféus já conquistados neste save. */

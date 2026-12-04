@@ -219,6 +219,8 @@ export interface LevelData {
   switchBlocks?: SwitchBlockData[];
   /** Plataformas de névoa (Mundo 11): viram pedra por alguns segundos depois de um pisão. */
   mistBlocks?: TileRect[];
+  /** Saída secreta: portal (tile) que abre uma fase bônus (`BONUS_LEVELS`). */
+  secretExit?: { x: number; y: number; bonus: string };
   /** Blocos de gelatina (Mundo 10): quem cai em cima quica. */
   jellies?: TileRect[];
   /** Nuvens de algodão-doce (Mundo 10): afundam devagar com alguém em cima. */

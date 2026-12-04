@@ -15,6 +15,8 @@ export const level38: LevelData = {
     farHills: 0xc99a5a,
     nearHills: 0xe8b07a,
   },
+  // Saída secreta: caixa de pedra rachada (só abre com o pisão) com o portal da fase bônus.
+  secretExit: { x: 95, y: 14, bonus: 'bonus-3' },
   // prettier-ignore
   map: [
     '...................................................................................................................................................................................................',
@@ -29,9 +31,9 @@ export const level38: LevelData = {
     '...........................................XXXXXXXXXXXXXXXXXXXXXXXXXXXX...........................................................XXXXXXXXXXXXXXXXXXXXXXXXX........................................',
     '.......................................XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX...............................ooooo...............XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX....................................',
     '.......................................XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX...............................-----...............XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX....................................',
-    '...................................XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX...........................................XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX................................',
-    '...................................XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX...........................................XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX................................',
-    '..P.................w..........XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX...K.....h.....^^..................XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX.....h.....^^..........G....',
+    '...................................XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX...............ZZZ.........................XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX................................',
+    '...................................XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX...............Z.Z.........................XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX................................',
+    '..P.................w..........XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX...K.....h.Z.Z.^^..................XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX.....h.....^^..........G....',
     '########################################################################################################.........##################################################################################',
     '########################################################################################################.........##################################################################################',
   ],

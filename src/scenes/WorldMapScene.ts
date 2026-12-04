@@ -26,6 +26,7 @@ import { currentEvent } from '../systems/events';
 import { PixelButton } from '../ui/Button';
 import { abilityText, levelName, worldName } from '../i18n/data';
 import { VOLCANO_BOSS } from '../story/secretBosses';
+import { BONUS_LEVELS, bonusCleared, bonusOpen } from '../story/bonusLevels';
 
 /** Posição de cada fase no mapa (pixels da tela). */
 /**
@@ -148,6 +149,7 @@ export class WorldMapScene extends Phaser.Scene {
   private drag: { x: number; scroll: number } | null = null;
   private dragged = false;
   private magmaLair: Phaser.GameObjects.Container | null = null;
+  private bonusBubbles = new Map<string, Phaser.GameObjects.Container>();
   /** Decorações das ilhas (usado para conferir que nenhuma fica embaixo de uma fase). */
   decorImages: Phaser.GameObjects.Image[] = [];
   private itemInfo: Phaser.GameObjects.Container | null = null;
@@ -163,6 +165,7 @@ export class WorldMapScene extends Phaser.Scene {
     this.nodes = [];
     this.starting = false;
     this.magmaLair = null;
+    this.bonusBubbles = new Map();
     this.itemInfo = null;
     // Modo desenvolvedor: todas as fases abrem (sem mudar o progresso salvo).
     const playable = playableCount();
@@ -497,6 +500,7 @@ export class WorldMapScene extends Phaser.Scene {
       this.tweens.add({ targets: puff, y: craterY - 44, x: 596 + i * 4, radius: 10, alpha: 0, duration: 2600, repeat: -1, delay: i * 520 });
     }
     this.drawMagmaLair();
+    this.drawBonusBubbles();
 
     // Mundo 5: cristais grandes, entrada da caverna e brilhos
     for (const [x, y, k] of [[672, 124, 'map-crystal'], [700, 112, 'map-crystal-lilac'], [736, 128, 'map-crystal'], [766, 116, 'map-crystal-lilac'], [682, 200, 'map-crystal'], [746, 200, 'map-crystal-lilac'], [722, 104, 'map-crystal'], [658, 160, 'map-crystal-lilac'], [770, 170, 'map-crystal']] as const) this.deco(d, k, x, y);
@@ -676,6 +680,46 @@ export class WorldMapScene extends Phaser.Scene {
     });
     this.input.keyboard?.on('keydown-V', () => !this.itemInfo && this.openMagma());
     this.magmaLair = lair;
+  }
+
+  /**
+   * Fases bônus já encontradas: bolha dourada com estrela ao lado da fase que tem a saída
+   * secreta. Tocar nela (ou apertar B com essa fase escolhida) abre a fase bônus.
+   */
+  private drawBonusBubbles(): void {
+    const save = saveManager.get();
+    for (const bonus of BONUS_LEVELS) {
+      if (!bonusOpen(save.storySeen, bonus.id)) continue;
+      const node = NODES[bonus.fromLevel];
+      const done = bonusCleared(save.storySeen, bonus.id);
+      const bubble = this.add.container(node.x + 15, node.y - 15).setDepth(9);
+      bubble.add(this.add.circle(0, 0, 8, COLORS.ink));
+      bubble.add(this.add.circle(0, 0, 7, done ? 0x38b764 : 0xffcd75));
+      bubble.add(this.add.image(0, 0, 'star').setScale(0.75).setTint(done ? 0xffffff : 0xb13e53));
+      if (!done) this.tweens.add({ targets: bubble, scale: 1.15, duration: 500, yoyo: true, repeat: -1 });
+      bubble.setSize(20, 20).setInteractive({ useHandCursor: true });
+      onTap(bubble, () => {
+        if (!this.dragged) this.openBonus(bonus.id, bubble);
+      });
+      this.bonusBubbles.set(bonus.id, bubble);
+    }
+    this.input.keyboard?.on('keydown-B', () => {
+      const here = BONUS_LEVELS.find((b) => b.fromLevel === this.index);
+      const bubble = here && this.bonusBubbles.get(here.id);
+      if (here && bubble && !this.itemInfo) this.openBonus(here.id, bubble);
+    });
+  }
+
+  private openBonus(id: string, bubble: Phaser.GameObjects.Container): void {
+    const bonus = BONUS_LEVELS.find((b) => b.id === id);
+    if (this.starting || !bonus) return;
+    this.starting = true;
+    sfx.unlock();
+    sfx.play('confirm');
+    const ring = this.add.circle(bubble.x, bubble.y, 6, COLORS.yellow, 0).setStrokeStyle(2, COLORS.yellow).setDepth(40);
+    this.tweens.add({ targets: ring, radius: 40, alpha: 0, duration: 500 });
+    this.tweens.add({ targets: bubble, scale: 1.8, duration: 400, ease: 'Back.easeIn' });
+    this.time.delayedCall(400, () => this.scene.start('Level', { levelIndex: 0, custom: bonus.level, secret: bonus.id }));
   }
 
   private openMagma(): void {
@@ -882,6 +926,8 @@ export class WorldMapScene extends Phaser.Scene {
     if (level.par > 0 && !((save.stars.levels[this.index] ?? 0) & STAR_TIME)) extras.push(t('map.target', { time: formatTime(level.par) }));
     if (level.ability) extras.push(t('map.orb', { name: abilityText(level.ability, 'name', ABILITIES[level.ability].name) }));
     if (level.boss) extras.push(t('map.boss'));
+    const bonusHere = BONUS_LEVELS.find((b) => b.fromLevel === this.index && bonusOpen(save.storySeen, b.id));
+    if (bonusHere) extras.splice(1, 0, t('map.bonusKey'));
     // As estrelas já aparecem sob a bolinha: são as primeiras a sair se a linha não couber.
     if (best !== undefined) extras.push(t('map.starsLine', { n: countStars(save.stars.levels[this.index] ?? 0) }));
     // Na tela estreita (480) a linha de detalhes não pode passar por baixo dos botões:
