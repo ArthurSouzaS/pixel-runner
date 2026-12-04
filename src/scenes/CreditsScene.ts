@@ -137,6 +137,13 @@ const DOUBLE_V = -320;
 /** Velocidade das moedas e dos amiguinhos passando (px/s). */
 const COIN_SPEED = 80;
 const WALKER_SPEED = 105;
+/** Altura da faixa de chão em que o Pix corre (acima da faixa preta de baixo). */
+const GROUND_H = 12;
+/** Moedas: sempre fileiras de 4, no mesmo ritmo, alternando no chão e na altura de um pulo. */
+const COIN_ROW = 4;
+const COIN_GAP = 18;
+const COIN_EVERY = 2400;
+const COIN_HEIGHTS = [10, 50];
 /** Tempo do final (Pix e amigos + fogos) antes da cena depois dos créditos (ms). */
 const FINALE_MS = 8000;
 const FIREWORK_COLORS = [COLORS.yellow, COLORS.red, COLORS.cyan, COLORS.lightGreen, COLORS.orange, COLORS.white];
@@ -170,6 +177,8 @@ export class CreditsScene extends Phaser.Scene {
   private coins: Phaser.GameObjects.Sprite[] = [];
   private walkers: Phaser.GameObjects.Sprite[] = [];
   private coinTimer = 0;
+  private coinRow = 0;
+  private ground!: Phaser.GameObjects.TileSprite;
   private walkerTimer = 0;
   private coinsGot = 0;
   private friendsGot = 0;
@@ -192,6 +201,7 @@ export class CreditsScene extends Phaser.Scene {
     this.coins = [];
     this.walkers = [];
     this.coinTimer = 1800;
+    this.coinRow = 0;
     this.walkerTimer = 6000;
     this.coinsGot = 0;
     this.friendsGot = 0;
@@ -213,7 +223,8 @@ export class CreditsScene extends Phaser.Scene {
     // Pix correndo embaixo (o jogador controla os pulos).
     const skin = findSkin(saveManager.get().equippedSkin);
     this.pixKey = ensurePixSkin(this, skin.id, skin.colors);
-    this.groundY = GAME_HEIGHT - BAR - 2;
+    this.groundY = GAME_HEIGHT - BAR - GROUND_H;
+    this.ground = this.add.tileSprite(0, this.groundY, GAME_WIDTH, GROUND_H, this.groundTexture()).setOrigin(0).setDepth(13);
     this.pixY = this.groundY;
     this.vy = 0;
     this.pix = this.add.sprite(-20, this.groundY, this.pixKey, 0).setOrigin(0.5, 1).setScale(2).setDepth(15);
@@ -331,20 +342,28 @@ export class CreditsScene extends Phaser.Scene {
     if (hint && hint.alpha > 0.5) this.time.delayedCall(2500, () => this.tweens.add({ targets: hint, alpha: 0, duration: 600 }));
   }
 
-  /** Moedas entrando pela direita em formatos diferentes (fileira, arco, alto). */
+  /** Uma fileira de moedas entrando pela direita (alterna entre o chão e a altura de um pulo). */
   private spawnCoins(): void {
-    const x0 = GAME_WIDTH + 12;
-    const pattern = Phaser.Math.Between(0, 3);
-    const spots: [number, number][] = [];
-    if (pattern === 0) for (let i = 0; i < 3; i++) spots.push([i * 16, 14]);
-    else if (pattern === 1) for (let i = 0; i < 3; i++) spots.push([i * 16, 50]);
-    else if (pattern === 2) for (let i = 0; i < 5; i++) spots.push([i * 16, 20 + Math.sin((i / 4) * Math.PI) * 48]);
-    else spots.push([0, 92], [16, 98], [32, 92]);
-    for (const [dx, h] of spots) {
-      const c = this.add.sprite(x0 + dx, this.groundY - 8 - h, 'coin', 0).setDepth(8);
+    const h = COIN_HEIGHTS[this.coinRow++ % COIN_HEIGHTS.length];
+    for (let i = 0; i < COIN_ROW; i++) {
+      const c = this.add.sprite(GAME_WIDTH + 12 + i * COIN_GAP, this.groundY - 8 - h, 'coin', 0).setDepth(8);
       c.play('coin-spin');
       this.coins.push(c);
     }
+  }
+
+  /** Faixa de chão (grama em cima, terra embaixo) que passa sob o Pix. */
+  private groundTexture(): string {
+    const key = 'credits-ground';
+    if (this.textures.exists(key)) return key;
+    const g = this.make.graphics({}, false);
+    g.fillStyle(COLORS.darkGray).fillRect(0, 0, 16, GROUND_H);
+    g.fillStyle(COLORS.ink).fillRect(3, 7, 2, 1).fillRect(10, 9, 3, 1).fillRect(7, 5, 1, 1);
+    g.fillStyle(COLORS.green).fillRect(0, 0, 16, 3);
+    g.fillStyle(COLORS.lightGreen).fillRect(0, 0, 16, 1).fillRect(5, 3, 1, 1).fillRect(12, 3, 1, 1);
+    g.generateTexture(key, 16, GROUND_H);
+    g.destroy();
+    return key;
   }
 
   private spawnWalker(): void {
@@ -395,14 +414,18 @@ export class CreditsScene extends Phaser.Scene {
       this.pix.setFrame(this.vy < 0 ? 6 : 7);
     } else if (!this.pix.anims.isPlaying) this.pix.play(`${this.pixKey}-run`);
 
-    if (this.phase === 'roll') {
+    if (this.phase !== 'teaser') this.ground.tilePositionX += COIN_SPEED * dt;
+    // Segundos de rolagem que faltam até o final: nada novo entra perto dele (para não
+    // atrapalhar a cena dos amigos).
+    const left = (GAME_HEIGHT - this.scroll - (GAME_HEIGHT / 2 - this.rollHeight + 30)) / SPEED;
+    if (this.phase === 'roll' && left > 3) {
       this.coinTimer -= delta;
       this.walkerTimer -= delta;
       if (this.coinTimer <= 0) {
         this.spawnCoins();
-        this.coinTimer = Phaser.Math.Between(1600, 2600);
+        this.coinTimer = COIN_EVERY;
       }
-      if (this.walkerTimer <= 0) {
+      if (this.walkerTimer <= 0 && left > 10) {
         this.spawnWalker();
         this.walkerTimer = Phaser.Math.Between(5500, 9000);
       }
@@ -486,6 +509,13 @@ export class CreditsScene extends Phaser.Scene {
   /** Final: os amigos chegam até o Pix, fogos no céu e as moedas vão para a carteira. */
   private startFinale(): void {
     this.phase = 'finale';
+    // Moedas que ainda estiverem passando somem (a cena final fica limpa).
+    for (const c of this.coins) this.tweens.add({ targets: c, alpha: 0, duration: 400, onComplete: () => c.destroy() });
+    this.coins = [];
+    for (const w of this.walkers) if (!w.getData('done')) {
+      w.setData('done', true);
+      this.tweens.add({ targets: w, alpha: 0, duration: 400, onComplete: () => w.destroy() });
+    }
     const leadX = GAME_WIDTH / 2 + 70;
     this.tweens.add({ targets: this.pix, x: leadX, duration: 3200, ease: 'Sine.easeInOut' });
     const cast = ['lumi', 'captain', 'astro', 'elder'];
