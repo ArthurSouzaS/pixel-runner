@@ -36,6 +36,8 @@ export class BestiaryScene extends Phaser.Scene {
   private portraitQ!: Phaser.GameObjects.Text;
   private nameText!: Phaser.GameObjects.Text;
   private placeText!: Phaser.GameObjects.Text;
+  private stage!: Phaser.GameObjects.Graphics;
+  private panelBox = { x: 0, w: 0, bottom: 0 };
   private descText!: Phaser.GameObjects.Text;
   private tipText!: Phaser.GameObjects.Text;
   private stageY = 0;
@@ -88,9 +90,8 @@ export class BestiaryScene extends Phaser.Scene {
     const pw = Math.min(CENTER_X + 468, GAME_WIDTH - 12) - px;
     const ph = y - 6 - 32;
     drawPanel(g, px, 32, pw, ph, COLORS.ink, 0.85, 0x566c86);
-    const stage = this.add.graphics();
-    stage.fillGradientStyle(0x29366f, 0x29366f, 0x1a1c2c, 0x1a1c2c, 1).fillRect(px + 6, 38, pw - 12, 58);
-    stage.fillStyle(0x38b764).fillRect(px + 6, 92, pw - 12, 4);
+    this.stage = this.add.graphics();
+    this.panelBox = { x: px, w: pw, bottom: 32 + ph - 5 };
     this.stageY = 66;
     this.portrait = this.add.sprite(px + pw / 2, this.stageY, 'walker', 0);
     this.tweens.add({ targets: this.portrait, y: this.stageY - 3, duration: 700, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
@@ -189,10 +190,51 @@ export class BestiaryScene extends Phaser.Scene {
       this.descText.setText(t(e.secret ? 'bestiary.lockedSecret' : e.type === 'boss' ? 'bestiary.lockedBoss' : 'bestiary.lockedEnemy'));
       this.tipText.setText('');
     }
-    // Cada bloco logo abaixo do anterior (o nome ou o lugar podem ocupar 2 linhas).
-    this.placeText.setY(this.nameText.y + this.nameText.height + 5);
-    this.descText.setY(this.placeText.text ? this.placeText.y + this.placeText.height + 5 : this.placeText.y);
-    this.tipText.setY(this.descText.y + this.descText.height + 6);
+    this.layoutCard();
+  }
+
+  /**
+   * Cada bloco logo abaixo do anterior (o nome ou o lugar podem ocupar 2 linhas). Se a ficha
+   * não couber no painel, aperta o espaço entre linhas e, se ainda faltar, encolhe o palco
+   * do desenho (descrições e dicas longas saíam para fora da caixa).
+   */
+  private layoutCard(): void {
+    const { x, w, bottom } = this.panelBox;
+    const tries = [
+      { stage: 58, ls: 3, gap: 5 },
+      { stage: 58, ls: 1, gap: 4 },
+      { stage: 46, ls: 1, gap: 3 },
+      { stage: 36, ls: 0, gap: 3 },
+      { stage: 28, ls: 0, gap: 2 },
+    ];
+    for (const opt of tries) {
+      this.descText.setLineSpacing(opt.ls);
+      this.tipText.setLineSpacing(opt.ls);
+      this.nameText.setY(38 + opt.stage + 5);
+      this.placeText.setY(this.nameText.y + this.nameText.height + opt.gap);
+      this.descText.setY(this.placeText.text ? this.placeText.y + this.placeText.height + opt.gap : this.placeText.y);
+      this.tipText.setY(this.descText.y + this.descText.height + opt.gap + 1);
+      const end = this.tipText.text ? this.tipText.y + this.tipText.height : this.descText.y + this.descText.height;
+      this.drawStage(x, w, opt.stage);
+      if (end <= bottom) break;
+    }
+  }
+
+  /** Palco do desenho (céu em degradê e chão verde), com a altura dada. */
+  private drawStage(x: number, w: number, h: number): void {
+    this.stage.clear();
+    this.stage.fillGradientStyle(0x29366f, 0x29366f, 0x1a1c2c, 0x1a1c2c, 1).fillRect(x + 6, 38, w - 12, h);
+    this.stage.fillStyle(0x38b764).fillRect(x + 6, 38 + h - 4, w - 12, 4);
+    this.stageY = 38 + (h - 4) / 2;
+    const maxH = h - 8;
+    if (this.portrait.visible) {
+      const s = Math.min(3, 50 / this.portrait.width, maxH / this.portrait.height);
+      this.portrait.setScale(s >= 1 ? Math.floor(s) : s);
+    }
+    this.tweens.killTweensOf(this.portrait);
+    this.portrait.setY(this.stageY);
+    this.tweens.add({ targets: this.portrait, y: this.stageY - 3, duration: 700, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+    this.portraitQ.setY(this.stageY).setScale(h < 46 ? 0.75 : 1);
   }
 
   private leave(): void {
