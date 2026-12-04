@@ -18,6 +18,8 @@ import {
   createCustomLevel,
   deserializeCustomLevel,
   getCell,
+  hasWater,
+  normalizeWater,
   levelWidth,
   loadEditorSlots,
   decodeShareCode,
@@ -134,7 +136,8 @@ function drawThumb(g: Phaser.GameObjects.Graphics, level: CustomLevel, x: number
   const sy = h / EDITOR_HEIGHT;
   for (let r = 0; r < EDITOR_HEIGHT; r++) {
     for (let c = 0; c < width; c++) {
-      const color = thumbColor(level.map[r][c], level.map[r - 1]?.[c] ?? '.');
+      const ch = level.map[r][c];
+      const color = thumbColor(ch === '.' && level.water?.[r]?.[c] === '~' ? '~' : ch, level.map[r - 1]?.[c] ?? '.');
       if (color === null) continue;
       g.fillStyle(color).fillRect(x + Math.floor(c * sx), y + Math.floor(r * sy), Math.max(1, Math.ceil(sx)), Math.max(1, Math.ceil(sy)));
     }
@@ -172,6 +175,9 @@ export class EditorScene extends Phaser.Scene {
   private tilemap: Phaser.Tilemaps.Tilemap | null = null;
   private terrain: Phaser.Tilemaps.TilemapLayer | null = null;
   private entities = new Map<string, Phaser.GameObjects.Image>();
+  private waterCells = new Map<string, Phaser.GameObjects.Image>();
+  /** Última célula pintada no traço atual (não repete a mesma célula ao arrastar). */
+  private lastCell = '';
   private cursorRect!: Phaser.GameObjects.Rectangle;
   private ghost: Phaser.GameObjects.Image | null = null;
   private painting = false;
@@ -207,12 +213,13 @@ export class EditorScene extends Phaser.Scene {
   create(): void {
     this.slots = loadEditorSlots(getStorage());
     const working = this.registry.get(REGISTRY_KEY) as WorkingState | undefined;
-    this.level = working?.level ?? this.slots[0] ?? createCustomLevel();
+    this.level = normalizeWater(working?.level ?? this.slots[0] ?? createCustomLevel());
     this.slot = working?.slot ?? 0;
     this.category = working?.category ?? 'terreno';
     this.tool = EDITOR_TOOLS.find((tool) => tool.category === this.category) ?? EDITOR_TOOLS[0];
     this.undoStack = [];
     this.entities = new Map();
+    this.waterCells = new Map();
     this.toolButtons = [];
     this.menuPanel = null;
     this.menuEntries = [];
@@ -300,6 +307,7 @@ export class EditorScene extends Phaser.Scene {
     this.mapLayer?.destroy();
     this.tilemap?.destroy();
     this.entities.clear();
+    this.waterCells.clear();
     this.mapLayer = this.add.layer();
     this.uiCam.ignore(this.mapLayer);
     const width = levelWidth(this.level);
@@ -323,7 +331,7 @@ export class EditorScene extends Phaser.Scene {
     for (let y = 0; y <= EDITOR_HEIGHT; y++) grid.fillStyle(0xffffff, 0.07).fillRect(0, y * TILE_SIZE, worldW, 1);
     // Régua: número da coluna a cada 10.
     for (let x = 10; x < width; x += 10) {
-      this.addToMap(pixelText(this, x * TILE_SIZE + 3, 4, String(x), { size: 8, color: COLORS.white, strokeThickness: 2 }).setAlpha(0.55));
+      this.addToMap(pixelText(this, x * TILE_SIZE + 3, 4, String(x), { size: 8, color: COLORS.white, strokeThickness: 2 }).setAlpha(0.55).setDepth(4));
     }
 
     const tilesetKey = createTileset(this, this.level.theme);
@@ -334,8 +342,8 @@ export class EditorScene extends Phaser.Scene {
 
     for (let y = 0; y < EDITOR_HEIGHT; y++) for (let x = 0; x < width; x++) this.drawCell(x, y);
 
-    this.ghost = this.addToMap(this.add.image(0, 0, '__DEFAULT').setAlpha(0.55).setVisible(false));
-    this.cursorRect = this.addToMap(this.add.rectangle(0, 0, TILE_SIZE, TILE_SIZE).setOrigin(0).setStrokeStyle(1, COLORS.yellow).setVisible(false));
+    this.ghost = this.addToMap(this.add.image(0, 0, '__DEFAULT').setAlpha(0.55).setVisible(false).setDepth(5));
+    this.cursorRect = this.addToMap(this.add.rectangle(0, 0, TILE_SIZE, TILE_SIZE).setOrigin(0).setStrokeStyle(1, COLORS.yellow).setVisible(false).setDepth(5));
     this.tweens.add({ targets: this.cursorRect, alpha: 0.45, duration: 450, yoyo: true, repeat: -1 });
     this.updateGhost();
     this.cameras.main.setBounds(0, 0, Math.max(worldW, GAME_WIDTH / MAP_ZOOM), worldH);
@@ -367,6 +375,16 @@ export class EditorScene extends Phaser.Scene {
     const key = `${x},${y}`;
     this.entities.get(key)?.destroy();
     this.entities.delete(key);
+    // Água por baixo da peça (camada separada).
+    const wet = hasWater(this.level, x, y);
+    const waterImg = this.waterCells.get(key);
+    if (wet && !waterImg) {
+      const img = this.addToMap(this.add.image(x * TILE_SIZE, y * TILE_SIZE, 'ed-water').setOrigin(0).setDepth(1));
+      this.waterCells.set(key, img);
+    } else if (!wet && waterImg) {
+      waterImg.destroy();
+      this.waterCells.delete(key);
+    }
     if (this.terrain) {
       const tile = TERRAIN[ch];
       if (tile === undefined) this.terrain.removeTileAt(x, y);
@@ -378,7 +396,7 @@ export class EditorScene extends Phaser.Scene {
       img = this.add.image(x * TILE_SIZE, y * TILE_SIZE + 3, createMoverTexture(this, this.level.theme, 1)).setOrigin(0);
     } else img = this.iconImage(ch, x * TILE_SIZE + 8, y * TILE_SIZE + 8);
     if (img) {
-      this.addToMap(img);
+      this.addToMap(img.setDepth(2));
       this.entities.set(key, img);
     }
   }
@@ -386,6 +404,9 @@ export class EditorScene extends Phaser.Scene {
   private paintAt(worldX: number, worldY: number, erase: boolean): void {
     const x = Math.floor(worldX / TILE_SIZE);
     const y = Math.floor(worldY / TILE_SIZE);
+    const cellKey = `${x},${y}`;
+    if (cellKey === this.lastCell) return;
+    this.lastCell = cellKey;
     const ch = erase ? '.' : this.tool.char;
     const before = this.level;
     const after = setCell(before, x, y, ch);
@@ -707,6 +728,7 @@ export class EditorScene extends Phaser.Scene {
     this.input.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
       if (this.menuPanel || !this.inMapArea(pointer)) return;
       this.painting = true;
+      this.lastCell = '';
       this.eraseStroke = pointer.rightButtonDown();
       this.undoStack.push(this.level);
       if (this.undoStack.length > 60) this.undoStack.shift();

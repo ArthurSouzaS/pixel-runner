@@ -43,7 +43,7 @@ import {
   type RunState,
 } from '../logic/score';
 import { Boss, BOSS_MAX_HP, type BossHooks, type BossLike } from '../objects/Boss';
-import { createEnemy, type Enemy, type EnemyContext } from '../objects/enemies';
+import { createEnemy, Fish, type Enemy, type EnemyContext } from '../objects/enemies';
 import { FallingPlatform } from '../objects/FallingPlatform';
 import { MovingPlatform } from '../objects/MovingPlatform';
 import { Player } from '../objects/Player';
@@ -475,6 +475,12 @@ export class LevelScene extends Phaser.Scene {
     this.createFx();
     this.createObjects();
     this.createEnvironment();
+    // Peixes não saem da água em que nasceram.
+    for (const e of this.enemies) {
+      if (!(e instanceof Fish)) continue;
+      const pool = this.waterRects.find((r) => r.contains(e.homeX, e.homeY));
+      if (pool) e.limitTo(pool.left, pool.right);
+    }
     // Fase 1 ainda não concluída: tutorial passo a passo no lugar das placas de dica.
     const firstTime = this.levelIndex === 0 && !this.custom && !this.infinite && !this.speedrun && !this.rush && this.mode === 'single' && saveManager.get().bestTimes[0] === undefined;
     this.tutorial = firstTime ? new Tutorial() : null;

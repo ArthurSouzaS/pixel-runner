@@ -9,6 +9,10 @@ import {
   createCustomLevel,
   deserializeCustomLevel,
   getCell,
+  hasWater,
+  normalizeWater,
+  decodeShareCode,
+  encodeShareCode,
   levelWidth,
   loadEditorSlots,
   resizeLevel,
@@ -103,6 +107,41 @@ describe('editor: criação e edição', () => {
     }
     expect(data.switchBlocks?.map((b) => b.phase)).toEqual([0, 1]);
     expect(data.conveyors?.map((c) => Math.sign(c.speed))).toEqual([1, -1]);
+  });
+
+  it('água é uma camada por baixo: dá para pôr inimigos e moedas dentro dela', () => {
+    let level = createCustomLevel(40);
+    for (let x = 10; x < 14; x++) for (let y = 12; y < 15; y++) level = setCell(level, x, y, '~');
+    level = setCell(level, 11, 13, 'f');
+    level = setCell(level, 12, 13, 'o');
+    expect(hasWater(level, 11, 13)).toBe(true);
+    expect(getCell(level, 11, 13)).toBe('f');
+    // Apagar tira primeiro a peça e, na célula já vazia, a água.
+    level = setCell(level, 12, 13, '.');
+    expect(getCell(level, 12, 13)).toBe('.');
+    expect(hasWater(level, 12, 13)).toBe(true);
+    const data = toLevelData(level);
+    expect(data.water).toEqual([{ x: 10, y: 12, w: 4, h: 3 }]);
+    expect(parseLevel(data.map).enemies).toEqual([{ kind: 'fish', x: 11, y: 13 }]);
+    expect(setCell(level, 13, 14, '.').water?.[14][13]).toBe('.');
+    // Código e JSON levam a água junto.
+    const code = decodeShareCode(encodeShareCode(level));
+    expect(code.ok && code.level.water).toEqual(level.water);
+    const json = deserializeCustomLevel(serializeCustomLevel(level));
+    expect(json.ok && json.level.water).toEqual(level.water);
+    // Largura muda a camada junto.
+    expect(resizeLevel(level, 50).water?.[12]).toHaveLength(50);
+  });
+
+  it('fases antigas com água escrita no mapa passam para a camada de água', () => {
+    const old = createCustomLevel(40);
+    const map = old.map.map((row, y) => (y === 13 ? row.slice(0, 5) + '~~~' + row.slice(8) : row));
+    const level = normalizeWater({ ...old, map });
+    expect(level.map[13]).not.toContain('~');
+    expect([5, 6, 7].every((x) => hasWater(level, x, 13))).toBe(true);
+    expect(normalizeWater(old).water).toBeUndefined();
+    // Código antigo (sem a parte da água) continua abrindo.
+    expect(decodeShareCode(encodeShareCode(old)).ok).toBe(true);
   });
 
   it('mecânicas do editor: faixas, retângulos, alturas e portais', () => {

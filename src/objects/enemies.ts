@@ -205,36 +205,93 @@ export class Turret extends Enemy {
   }
 }
 
-/** Peixe-espinho: patrulha a água de um lado para o outro, ondulando. */
+/** Alcance máximo do nado do peixe para cada lado (px). */
+const FISH_RANGE = 56;
+
+/**
+ * Peixe-espinho: patrulha a água de um lado para o outro, ondulando. O desenho olha para a
+ * direita. O nado fica entre as paredes mais próximas e dentro da água em que ele nasceu.
+ */
 export class Fish extends Enemy {
   readonly kind = 'fish';
   override readonly solid = false;
   private t = Math.random() * Math.PI * 2;
-  private readonly homeX: number;
-  private readonly homeY: number;
+  /** Onde o peixe foi colocado (para saber em que água ele está). */
+  readonly homeX: number;
+  readonly homeY: number;
+  /** Centro e meia largura da patrulha (encolhem ao achar paredes ou a borda da água). */
+  private midX: number;
+  private amp = FISH_RANGE;
+  private lo: number;
+  private hi: number;
+  private wallsChecked = false;
 
   constructor(scene: Phaser.Scene, x: number, y: number) {
     super(scene, x, y, 'fish');
     this.homeX = x;
     this.homeY = y;
+    this.midX = x;
+    this.lo = x - FISH_RANGE;
+    this.hi = x + FISH_RANGE;
     this.body.setAllowGravity(false);
     this.body.setSize(14, 8).setOffset(1, 5);
     this.anims.play('fish-swim');
-    this.setPosition(this.homeX + Math.sin(this.t) * 56, this.homeY + Math.sin(this.t * 3) * 4);
+    this.setPosition(this.midX + Math.sin(this.t) * this.amp, this.homeY + Math.sin(this.t * 3) * 4);
   }
 
   private rate = 1;
 
+  /** Limita o nado a [left, right] (ex.: a área de água onde o peixe está). */
+  limitTo(left: number, right: number): void {
+    this.lo = Math.max(this.lo, left + 8);
+    this.hi = Math.min(this.hi, right - 8);
+    this.refit();
+  }
+
+  private refit(): void {
+    if (this.hi < this.lo) this.hi = this.lo;
+    this.midX = (this.lo + this.hi) / 2;
+    this.amp = (this.hi - this.lo) / 2;
+  }
+
+  /** Procura parede de cada lado da posição inicial (na altura do peixe). */
+  private checkWalls(layer: Phaser.Tilemaps.TilemapLayer): void {
+    this.wallsChecked = true;
+    const home = (this.lo + this.hi) / 2;
+    const ty = layer.worldToTileY(this.homeY) ?? 0;
+    const tx = layer.worldToTileX(home) ?? 0;
+    const solid = (x: number): boolean => {
+      const tile = layer.getTileAt(x, ty);
+      return !!tile && tile.index >= 0;
+    };
+    const steps = Math.ceil(FISH_RANGE / 16) + 1;
+    for (let k = 1; k <= steps; k++) {
+      if (solid(tx - k)) {
+        this.lo = Math.max(this.lo, (tx - k + 1) * 16 + 8);
+        break;
+      }
+    }
+    for (let k = 1; k <= steps; k++) {
+      if (solid(tx + k)) {
+        this.hi = Math.min(this.hi, (tx + k) * 16 - 8);
+        break;
+      }
+    }
+    this.refit();
+  }
+
   think(ctx: EnemyContext): void {
     if (this.dead) return;
+    if (!this.wallsChecked) this.checkWalls(ctx.layer);
     this.rate = ctx.difficulty;
-    this.setFlipX(Math.cos(this.t) > 0);
+    // A velocidade horizontal é a derivada do seno: cosseno negativo = indo para a esquerda.
+    this.setFlipX(Math.cos(this.t) < 0);
   }
 
   override physicsStep(h: number): void {
     if (this.dead) return;
     this.t += h * 0.8 * this.rate;
-    const tx = this.homeX + Math.sin(this.t) * 56;
+    const tx = this.midX + Math.sin(this.t) * this.amp;
     const ty = this.homeY + Math.sin(this.t * 3) * 4;
     this.body.setVelocity((tx - this.body.center.x) / h, (ty - this.body.center.y) / h);
   }

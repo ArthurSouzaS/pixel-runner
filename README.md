@@ -237,7 +237,7 @@ Conecte o controle (USB ou Bluetooth) e **aperte qualquer botão**: por seguran�
 
 Clique (ou toque) para desenhar, botão direito apaga, `Tab` troca de aba, `1`–`9` escolhem a peça da aba, `0` é a borracha, setas, roda do mouse ou o minimapa rolam o mapa, `T` testa, `Ctrl+S` salva, `Ctrl+Z` desfaz e `Esc` abre o menu (testar, salvar, slots com miniatura, tema, largura, código e JSON; dá para navegar com as setas).
 
-As peças de mecânica usam símbolos que só existem no editor e viram os dados da fase ao testar: faixas seguidas formam uma peça só (uma plataforma móvel de 3 blocos, uma esteira de 5...), água/areia/gelatina/névoa/vento viram retângulos, prensas e lasers descem até o primeiro chão abaixo e os portais se ligam em pares, da esquerda para a direita.
+As peças de mecânica usam símbolos que só existem no editor e viram os dados da fase ao testar: faixas seguidas formam uma peça só (uma plataforma móvel de 3 blocos, uma esteira de 5...), areia/gelatina/névoa/vento viram retângulos, a água fica numa camada própria por baixo das peças (dá para pôr peixes, moedas e espinhos dentro dela), prensas e lasers descem até o primeiro chão abaixo e os portais se ligam em pares, da esquerda para a direita.
 
 ## Instalar como app (PWA)
 
@@ -336,7 +336,8 @@ Gravidade, água, vento, plataformas móveis, portais, asteroides, lasers, gêis
   "version": 1,
   "name": "Minha fase",
   "theme": "grass",
-  "map": ["....", "...", "17 linhas no total"]
+  "map": ["....", "...", "17 linhas no total"],
+  "water": ["opcional: mesma forma do mapa, ~ = água por baixo das peças"]
 }
 ```
 

@@ -24,6 +24,42 @@ export interface CustomLevel {
   theme: ThemeKey;
   /** 17 linhas com a mesma largura, no formato ASCII das fases oficiais. */
   map: string[];
+  /**
+   * Camada de água por baixo das peças (`~` = água, `.` = seco), do mesmo tamanho do mapa.
+   * Separada do mapa para dar para colocar inimigos, moedas etc. dentro da água.
+   * Ausente quando a fase não tem água.
+   */
+  water?: string[];
+}
+
+/** Tem água nesta célula? */
+export function hasWater(level: CustomLevel, x: number, y: number): boolean {
+  return level.water?.[y]?.[x] === '~';
+}
+
+/** Liga/desliga a água de uma célula (sem mexer na peça que está nela). */
+export function setWater(level: CustomLevel, x: number, y: number, on: boolean): CustomLevel {
+  const width = levelWidth(level);
+  if (x < 0 || y < 0 || x >= width || y >= level.map.length || hasWater(level, x, y) === on) return level;
+  const base = level.water ?? level.map.map(() => '.'.repeat(width));
+  const water = base.map((row, ry) => (ry === y ? row.slice(0, x) + (on ? '~' : '.') + row.slice(x + 1) : row));
+  return { ...level, water: water.some((row) => row.includes('~')) ? water : undefined };
+}
+
+/**
+ * Passa a água escrita no mapa (`~`, versão anterior do editor) para a camada de água,
+ * e descarta uma camada vazia ou com tamanho errado.
+ */
+export function normalizeWater(level: CustomLevel): CustomLevel {
+  const width = levelWidth(level);
+  const okLayer = level.water && level.water.length === level.map.length && level.water.every((row) => row.length === width && /^[.~]*$/.test(row));
+  let water = okLayer ? level.water! : undefined;
+  if (level.map.some((row) => row.includes('~'))) {
+    const base = water ?? level.map.map(() => '.'.repeat(width));
+    water = base.map((row, y) => [...row].map((c, x) => (level.map[y][x] === '~' ? '~' : c)).join(''));
+  }
+  const map = level.map.map((row) => row.replace(/~/g, '.'));
+  return { name: level.name, theme: level.theme, map, ...(water?.some((row) => row.includes('~')) ? { water } : {}) };
 }
 
 export type ToolCategory = 'terreno' | 'objetos' | 'inimigos' | 'mecanicas' | 'especial';
@@ -124,6 +160,9 @@ export function getCell(level: CustomLevel, x: number, y: number): string {
 export function setCell(level: CustomLevel, x: number, y: number, ch: string): CustomLevel {
   const width = levelWidth(level);
   if (x < 0 || y < 0 || x >= width || y >= level.map.length) return level;
+  // Água fica na camada de baixo; apagar tira primeiro a peça e, numa célula vazia, a água.
+  if (ch === '~') return setWater(level, x, y, true);
+  if (ch === '.' && getCell(level, x, y) === '.') return setWater(level, x, y, false);
   if (!VALID_CHARS.has(ch) || getCell(level, x, y) === ch) return level;
   let map = level.map;
   if (UNIQUE_CHARS.includes(ch)) map = map.map((row) => row.split(ch).join('.'));
@@ -140,7 +179,8 @@ export function resizeLevel(level: CustomLevel, width: number): CustomLevel {
     const fill = y >= EDITOR_HEIGHT - 2 ? '#' : '.';
     return row + fill.repeat(w - current);
   });
-  let resized: CustomLevel = { ...level, map };
+  const water = level.water?.map((row) => (w <= current ? row.slice(0, w) : row + '.'.repeat(w - current)));
+  let resized: CustomLevel = { ...level, map, water: water?.some((row) => row.includes('~')) ? water : undefined };
   // Se a chegada ficou de fora, recoloca no fim.
   if (!map.some((row) => row.includes('G'))) resized = setCell(resized, w - 3, EDITOR_HEIGHT - 3, 'G');
   if (!map.some((row) => row.includes('P'))) resized = setCell(resized, 2, EDITOR_HEIGHT - 3, 'P');
@@ -167,6 +207,7 @@ export function validateCustomLevel(level: CustomLevel): ValidationResult {
   if (width < EDITOR_MIN_WIDTH || width > EDITOR_MAX_WIDTH) errors.push(t('editor.err.width', { min: EDITOR_MIN_WIDTH, max: EDITOR_MAX_WIDTH }));
   if (level.map.some((row) => row.length !== width)) errors.push(t('editor.err.ragged'));
   if (level.map.some((row) => [...row].some((ch) => !VALID_CHARS.has(ch)))) errors.push(t('editor.err.chars'));
+  if (level.water && (level.water.length !== level.map.length || level.water.some((row) => row.length !== width || !/^[.~]*$/.test(row)))) errors.push(t('editor.err.ragged'));
   for (const ch of UNIQUE_CHARS) {
     const n = countChar(level, ch);
     const which = ch === 'P' ? 'Start' : 'Goal';
@@ -241,7 +282,9 @@ export function toLevelData(level: CustomLevel): LevelData {
   const put = <K extends keyof LevelData>(key: K, list: LevelData[K] & unknown[]): void => {
     if (list.length > 0) data[key] = list;
   };
-  put('water', rectsOf(m, '~'));
+  // Água: a camada de baixo mais algum `~` antigo que tenha sobrado no mapa.
+  const waterMask = m.map((row, y) => [...row].map((c, x) => (c === '~' || level.water?.[y]?.[x] === '~' ? '~' : '.')).join(''));
+  put('water', rectsOf(waterMask, '~'));
   put('quicksand', rectsOf(m, 'R'));
   put('jellies', rectsOf(m, 'J'));
   put('mistBlocks', rectsOf(m, 'N'));
@@ -267,7 +310,7 @@ export function toLevelData(level: CustomLevel): LevelData {
 // ---------------------------------------------------------------------------
 
 export function serializeCustomLevel(level: CustomLevel): string {
-  return JSON.stringify({ format: EDITOR_FORMAT, version: EDITOR_VERSION, name: level.name, theme: level.theme, map: level.map }, null, 2);
+  return JSON.stringify({ format: EDITOR_FORMAT, version: EDITOR_VERSION, name: level.name, theme: level.theme, map: level.map, ...(level.water ? { water: level.water } : {}) }, null, 2);
 }
 
 export type ImportResult = { ok: true; level: CustomLevel } | { ok: false; error: string };
@@ -295,7 +338,8 @@ export function sanitizeCustomLevel(raw: unknown): CustomLevel | null {
   if (!Array.isArray(data.map) || !data.map.every((row) => typeof row === 'string')) return null;
   const name = typeof data.name === 'string' ? data.name.slice(0, MAX_NAME_LENGTH) : t('editor.importedName');
   const theme = isThemeKey(data.theme) ? data.theme : 'grass';
-  return { name, theme, map: [...(data.map as string[])] };
+  const water = Array.isArray(data.water) && data.water.every((row) => typeof row === 'string') ? [...(data.water as string[])] : undefined;
+  return normalizeWater({ name, theme, map: [...(data.map as string[])], water });
 }
 
 // ---------------------------------------------------------------------------
@@ -397,7 +441,10 @@ function checksum(text: string): string {
  * comprimidas), em base64 de URL, com prefixo de versão e conferência.
  */
 export function encodeShareCode(level: CustomLevel): string {
-  const body = [level.name.replace(/[|\n]/g, ' '), level.theme, String(levelWidth(level)), rleEncode(level.map.join(''))].join('|');
+  const parts = [level.name.replace(/[|\n]/g, ' '), level.theme, String(levelWidth(level)), rleEncode(level.map.join(''))];
+  // A água vai numa quinta parte opcional (códigos sem água continuam iguais aos antigos).
+  if (level.water) parts.push(rleEncode(level.water.join('')));
+  const body = parts.join('|');
   const payload = toBase64Url(body);
   return `${SHARE_PREFIX}${checksum(payload)}${payload}`;
 }
@@ -410,13 +457,20 @@ export function decodeShareCode(code: string): ImportResult {
   if (!payload || checksum(payload) !== sum) return { ok: false, error: t('editor.err.code') };
   const body = fromBase64Url(payload);
   const parts = body?.split('|');
-  if (!parts || parts.length !== 4) return { ok: false, error: t('editor.err.code') };
-  const [name, theme, widthText, rle] = parts;
+  if (!parts || (parts.length !== 4 && parts.length !== 5)) return { ok: false, error: t('editor.err.code') };
+  const [name, theme, widthText, rle, waterRle] = parts;
   const width = Number(widthText);
   const flat = rleDecode(rle);
   if (!Number.isInteger(width) || width < EDITOR_MIN_WIDTH || width > EDITOR_MAX_WIDTH || !flat || flat.length !== width * EDITOR_HEIGHT) return { ok: false, error: t('editor.err.code') };
-  const map = Array.from({ length: EDITOR_HEIGHT }, (_, r) => flat.slice(r * width, (r + 1) * width));
-  const level = sanitizeCustomLevel({ name, theme, map });
+  const rows = (text: string): string[] => Array.from({ length: EDITOR_HEIGHT }, (_, r) => text.slice(r * width, (r + 1) * width));
+  const map = rows(flat);
+  let water: string[] | undefined;
+  if (waterRle !== undefined) {
+    const wflat = rleDecode(waterRle);
+    if (!wflat || wflat.length !== width * EDITOR_HEIGHT) return { ok: false, error: t('editor.err.code') };
+    water = rows(wflat);
+  }
+  const level = sanitizeCustomLevel({ name, theme, map, water });
   if (!level) return { ok: false, error: t('editor.err.code') };
   const result = validateCustomLevel(level);
   if (!result.valid) return { ok: false, error: result.errors[0] };
