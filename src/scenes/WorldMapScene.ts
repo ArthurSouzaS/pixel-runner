@@ -28,64 +28,85 @@ import { abilityText, levelName, worldName } from '../i18n/data';
 import { VOLCANO_BOSS } from '../story/secretBosses';
 
 /** Posição de cada fase no mapa (pixels da tela). */
+/**
+ * Posição de cada fase no mapa. Em cada ilha as 5 fases formam um caminho em "S" com espaço
+ * parecido entre elas, do pé da ilha até o chefe, no marco do mundo (montanha, vulcão, torre...).
+ */
 const NODES: { x: number; y: number }[] = [
-  { x: 36, y: 182 },
-  { x: 66, y: 150 },
-  { x: 104, y: 174 },
-  { x: 126, y: 128 },
-  { x: 131, y: 98 },
-  { x: 200, y: 98 },
-  { x: 222, y: 130 },
-  { x: 254, y: 100 },
-  { x: 282, y: 140 },
+  // Mundo 1: Terras de Pix
+  { x: 34, y: 176 },
+  { x: 64, y: 186 },
+  { x: 96, y: 174 },
+  { x: 112, y: 140 },
+  { x: 131, y: 100 },
+  // Mundo 2: Arquipélago Celeste
+  { x: 202, y: 122 },
+  { x: 226, y: 146 },
+  { x: 258, y: 150 },
+  { x: 274, y: 120 },
   { x: 296, y: 96 },
-  { x: 366, y: 166 },
-  { x: 380, y: 136 },
-  { x: 412, y: 172 },
-  { x: 436, y: 124 },
-  { x: 446, y: 70 },
-  // Mundo 4: Vale Vulcânico (à direita; o mapa rola até ele)
-  { x: 512, y: 176 },
-  { x: 530, y: 150 },
-  { x: 562, y: 180 },
-  { x: 590, y: 142 },
-  { x: 590, y: 98 },
-  // Mundo 5: Abismo de Cristal (a ilha de cristais, ainda mais à direita)
-  { x: 674, y: 178 },
-  { x: 690, y: 150 },
-  { x: 720, y: 184 },
-  { x: 748, y: 146 },
-  { x: 752, y: 94 },
-  // Mundo 6: Floresta Encantada (a última ilha, à direita)
-  { x: 830, y: 180 },
-  { x: 856, y: 146 },
-  { x: 884, y: 178 },
-  { x: 908, y: 142 },
+  // Mundo 3: Fronteira Estelar
+  { x: 368, y: 172 },
+  { x: 398, y: 182 },
+  { x: 422, y: 156 },
+  { x: 414, y: 122 },
+  { x: 440, y: 86 },
+  // Mundo 4: Vale Vulcânico
+  { x: 514, y: 180 },
+  { x: 544, y: 188 },
+  { x: 574, y: 172 },
+  { x: 582, y: 138 },
+  { x: 590, y: 100 },
+  // Mundo 5: Abismo de Cristal
+  { x: 676, y: 180 },
+  { x: 706, y: 188 },
+  { x: 736, y: 170 },
+  { x: 734, y: 138 },
+  { x: 752, y: 98 },
+  // Mundo 6: Floresta Encantada
+  { x: 832, y: 182 },
+  { x: 864, y: 184 },
+  { x: 892, y: 166 },
+  { x: 876, y: 134 },
   { x: 900, y: 98 },
-  // Mundo 7: Fortaleza Mecânica (ilha de metal)
-  { x: 988, y: 180 },
-  { x: 1012, y: 146 },
-  { x: 1042, y: 178 },
-  { x: 1066, y: 142 },
+  // Mundo 7: Fortaleza Mecânica
+  { x: 992, y: 182 },
+  { x: 1024, y: 184 },
+  { x: 1052, y: 166 },
+  { x: 1036, y: 134 },
   { x: 1060, y: 96 },
-  // Mundo 8: Areias Douradas (ilha de deserto)
-  { x: 1148, y: 180 },
-  { x: 1172, y: 146 },
-  { x: 1202, y: 178 },
-  { x: 1226, y: 142 },
+  // Mundo 8: Areias Douradas
+  { x: 1152, y: 182 },
+  { x: 1184, y: 184 },
+  { x: 1212, y: 166 },
+  { x: 1196, y: 134 },
   { x: 1218, y: 96 },
-  // Mundo 9: Vale Assombrado (ilha sombria com a mansão)
-  { x: 1308, y: 180 },
-  { x: 1332, y: 146 },
-  { x: 1362, y: 178 },
-  { x: 1386, y: 142 },
+  // Mundo 9: Vale Assombrado
+  { x: 1312, y: 182 },
+  { x: 1344, y: 184 },
+  { x: 1372, y: 166 },
+  { x: 1356, y: 134 },
   { x: 1378, y: 96 },
-  // Mundo 10: Reino Doce (ilha de bolo com cobertura)
-  { x: 1468, y: 180 },
-  { x: 1492, y: 146 },
-  { x: 1522, y: 178 },
-  { x: 1546, y: 142 },
+  // Mundo 10: Reino Doce
+  { x: 1472, y: 182 },
+  { x: 1504, y: 184 },
+  { x: 1532, y: 166 },
+  { x: 1516, y: 134 },
   { x: 1538, y: 96 },
+];
+
+/** Estilo da trilha de cada mundo: borda, chão e detalhe a cada `every` pixels. */
+const TRAILS: { edge: number; fill: number; dot: number; every: number; dotW: number }[] = [
+  { edge: 0x8b5a3c, fill: 0xe8b07a, dot: 0xffe2a0, every: 5, dotW: 1 },
+  { edge: 0x94b0c2, fill: 0xe4ecf2, dot: 0xc4cfdb, every: 4, dotW: 2 },
+  { edge: 0x29366f, fill: 0x41a6f6, dot: 0xffcd75, every: 5, dotW: 1 },
+  { edge: 0x1a1c2c, fill: 0x566c86, dot: 0xef7d57, every: 6, dotW: 1 },
+  { edge: 0x3d1f45, fill: 0xd9a0ff, dot: 0x73eff7, every: 5, dotW: 1 },
+  { edge: 0x5e3a28, fill: 0xc99a5a, dot: 0xa7f070, every: 6, dotW: 1 },
+  { edge: 0x1a1c2c, fill: 0xc4cfdb, dot: 0x566c86, every: 4, dotW: 1 },
+  { edge: 0xc99a5a, fill: 0xfff0c0, dot: 0xe8b07a, every: 5, dotW: 2 },
+  { edge: 0x1a1c2c, fill: 0x94b0c2, dot: 0x566c86, every: 3, dotW: 1 },
+  { edge: 0xe07bb0, fill: 0xf4f4f4, dot: 0xb13e53, every: 3, dotW: 2 },
 ];
 
 /** Largura total do mapa (a câmera rola para mostrar o Mundo 4). */
@@ -120,6 +141,8 @@ export class WorldMapScene extends Phaser.Scene {
   private drag: { x: number; scroll: number } | null = null;
   private dragged = false;
   private magmaLair: Phaser.GameObjects.Container | null = null;
+  /** Decorações das ilhas (usado para conferir que nenhuma fica embaixo de uma fase). */
+  decorImages: Phaser.GameObjects.Image[] = [];
   private itemInfo: Phaser.GameObjects.Container | null = null;
 
   constructor() {
@@ -302,13 +325,54 @@ export class WorldMapScene extends Phaser.Scene {
     return spec ? y - elevationAt(spec, x, y) : y;
   }
 
-  /** Desenha as decorações de baixo para cima (as mais embaixo na tela ficam na frente). */
+  /** Pontos das trilhas dentro das ilhas (as decorações desviam delas). */
+  private trailPoints(): Phaser.Math.Vector2[] {
+    const out: Phaser.Math.Vector2[] = [];
+    for (let w = 0; w * 5 < NODES.length; w++) {
+      const pts = NODES.slice(w * 5, w * 5 + 5);
+      const curve = new Phaser.Curves.Spline(pts.map((p) => new Phaser.Math.Vector2(p.x, p.y)));
+      out.push(...curve.getSpacedPoints(Math.ceil(curve.getLength() / 3)));
+    }
+    return out;
+  }
+
+  /**
+   * Desenha as decorações de baixo para cima (as mais embaixo na tela ficam na frente). Cada
+   * uma desvia das fases e das trilhas, tentando posições próximas; se não couber, fica de fora.
+   * Os marcos dos chefes (torre do Titã, Árvore Anciã) ficam de propósito atrás da fase.
+   */
   private placeDecor(list: [string, number, number, boolean?][]): Phaser.GameObjects.Image[] {
+    const trail = this.trailPoints();
+    const landmarks = ['map-tower', 'map-elder'];
+    const offsets = [[0, 0], [-6, 0], [6, 0], [0, -5], [0, 5], [-12, 0], [12, 0], [-8, -6], [8, -6], [-8, 6], [8, 6], [-18, 0], [18, 0], [-14, -10], [14, -10], [-14, 10], [14, 10], [0, -12], [0, 12]];
+    const placed: { x: number; y: number; w: number; h: number }[] = [];
+    const free = (x: number, y: number, w: number, h: number): boolean => {
+      const left = x - w / 2;
+      const top = y - h;
+      for (const n of NODES) if (left < n.x + 13 && left + w > n.x - 13 && top < n.y + 19 && y > n.y - 13) return false;
+      // O pé da decoração (parte de baixo) não pode ficar em cima da trilha.
+      for (const p of trail) if (p.x > left - 2 && p.x < left + w + 2 && p.y > y - Math.min(8, h * 0.5) - 2 && p.y < y + 3) return false;
+      for (const o of placed) if (left < o.x + o.w - 2 && left + w > o.x + 2 && top < o.y + o.h - 3 && y > o.y + 3) return false;
+      return true;
+    };
     const shadows = this.add.graphics();
     const out: Phaser.GameObjects.Image[] = [];
-    for (const [key, x, y, shadow] of list.sort((a, b) => a[2] - b[2])) {
+    for (const [key, x0, y0, shadow] of list.sort((a, b) => a[2] - b[2])) {
+      const frame = this.textures.getFrame(key);
+      const w = frame.width;
+      const h = frame.height;
+      let spot: [number, number] | null = landmarks.includes(key) ? [x0, y0] : null;
+      for (const [dx, dy] of landmarks.includes(key) ? [] : offsets) {
+        if (free(x0 + dx, y0 + dy, w, h)) {
+          spot = [x0 + dx, y0 + dy];
+          break;
+        }
+      }
+      if (!spot) continue;
+      const [x, y] = spot;
+      placed.push({ x: x - w / 2, y: y - h, w, h });
       const img = this.add.image(Math.round(x), Math.round(y), key).setOrigin(0.5, 1);
-      if (shadow !== false) shadows.fillStyle(0x1a1c2c, 0.28).fillEllipse(x + 1, y, Math.max(6, img.width * 0.8), 4);
+      if (shadow !== false) shadows.fillStyle(0x1a1c2c, 0.28).fillEllipse(x + 1, y, Math.max(6, w * 0.8), 4);
       out.push(img);
     }
     return out;
@@ -475,7 +539,7 @@ export class WorldMapScene extends Phaser.Scene {
     this.tweens.add({ targets: lamp, alpha: 0.2, duration: 500, yoyo: true, repeat: -1 });
 
     // Mundo 8: pirâmide, esfinge, oásis com palmeira e cactos
-    this.deco(d, 'map-pyramid', 1168, 124);
+    this.deco(d, 'map-pyramid', 1160, 122);
     this.deco(d, 'map-sphinx', 1192, 90);
     this.deco(d, 'map-palm', 1200, 110);
     this.deco(d, 'map-palm', 1238, 124);
@@ -502,7 +566,7 @@ export class WorldMapScene extends Phaser.Scene {
     for (const [x, y, k] of [[1552, 124, 'map-lollipop-green'], [1456, 180, 'map-lollipop-blue'], [1530, 200, 'map-lollipop'], [1566, 168, 'map-lollipop']] as const) this.deco(d, k, x, y);
     for (const [x, y] of [[1470, 140], [1500, 204], [1556, 196]] as const) this.deco(d, 'map-bush-candy', x, y);
 
-    this.placeDecor(d);
+    this.decorImages = this.placeDecor(d);
     const ghost = this.add.image(1372, 160, 'wisp', 0).setAlpha(0.8);
     this.tweens.add({ targets: ghost, x: 1392, y: 154, alpha: 0.4, duration: 1800, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
     this.add.image(1556, 82, 'boss-icon-pudding').setScale(1.5);
@@ -658,17 +722,55 @@ export class WorldMapScene extends Phaser.Scene {
     return Phaser.Math.Clamp(x - GAME_WIDTH / 2, 0, MAP_W - GAME_WIDTH);
   }
 
+  /**
+   * Trilhas entre as fases: dentro de cada ilha uma trilha curva no tema do mundo (terra,
+   * neve pisada, poeira de estrelas, pedra, cristal, passarela de metal, areia, calçamento,
+   * bengala de doce); entre as ilhas, uma rota de barco tracejada pelo mar. Os trechos ainda
+   * fechados ficam apagados.
+   */
   private drawPaths(unlocked: number): void {
     const g = this.add.graphics();
-    for (let i = 0; i < NODES.length - 1; i++) {
-      const a = NODES[i];
-      const b = NODES[i + 1];
-      const open = isLevelUnlocked(i + 1, unlocked);
-      const steps = Math.ceil(Phaser.Math.Distance.Between(a.x, a.y, b.x, b.y) / 6);
-      g.fillStyle(open ? 0xf4f4f4 : 0x333c57);
-      for (let s = 1; s < steps; s++) {
-        const t = s / steps;
-        g.fillRect(Math.round(a.x + (b.x - a.x) * t) - 1, Math.round(a.y + (b.y - a.y) * t) - 1, 2, 2);
+    const perWorld = 5;
+    for (let w = 0; w * perWorld < NODES.length; w++) {
+      const pts = NODES.slice(w * perWorld, w * perWorld + perWorld);
+      const style = TRAILS[w % TRAILS.length];
+      const curve = new Phaser.Curves.Spline(pts.map((p) => new Phaser.Math.Vector2(p.x, p.y)));
+      for (let k = 0; k < pts.length - 1; k++) {
+        const i = w * perWorld + k;
+        const open = isLevelUnlocked(i + 1, unlocked);
+        const alpha = open ? 1 : 0.4;
+        const t0 = k / (pts.length - 1);
+        const t1 = (k + 1) / (pts.length - 1);
+        const len = Phaser.Math.Distance.Between(pts[k].x, pts[k].y, pts[k + 1].x, pts[k + 1].y) * 1.2;
+        const n = Math.ceil(len);
+        const samples: Phaser.Math.Vector2[] = [];
+        for (let s = 0; s <= n; s++) samples.push(curve.getPoint(t0 + ((t1 - t0) * s) / n));
+        for (const p of samples) g.fillStyle(style.edge, alpha * 0.9).fillRect(Math.round(p.x) - 2, Math.round(p.y) - 1, 5, 4);
+        for (const p of samples) g.fillStyle(style.fill, alpha).fillRect(Math.round(p.x) - 1, Math.round(p.y), 3, 2);
+        // Detalhe a cada poucos pixels (pedrinhas, pegadas, estrelas, listras de doce)
+        samples.forEach((p, s) => {
+          if (s % style.every !== 0 || s === 0 || s === samples.length - 1) return;
+          g.fillStyle(style.dot, alpha).fillRect(Math.round(p.x) - (s % (style.every * 2) === 0 ? 1 : 0), Math.round(p.y), style.dotW, 1);
+        });
+      }
+      // Rota de barco até a próxima ilha
+      const last = pts[pts.length - 1];
+      const next = NODES[(w + 1) * perWorld];
+      if (!next) continue;
+      const open = isLevelUnlocked((w + 1) * perWorld, unlocked);
+      const mid = new Phaser.Math.Vector2((last.x + next.x) / 2, Math.max(last.y, next.y) + 18);
+      const route = new Phaser.Curves.QuadraticBezier(new Phaser.Math.Vector2(last.x, last.y), mid, new Phaser.Math.Vector2(next.x, next.y));
+      // Traços de 4 px com contorno escuro, a cada 7 px.
+      const len = route.getLength();
+      for (let s = 10; s < len - 10; s += 7) {
+        for (let q = 0; q < 4; q++) {
+          const p = route.getPoint(Math.min(1, (s + q) / len));
+          g.fillStyle(0x1a1c2c, open ? 0.55 : 0.35).fillRect(Math.round(p.x) - 1, Math.round(p.y) - 1, 3, 3);
+        }
+        for (let q = 0; q < 4; q++) {
+          const p = route.getPoint(Math.min(1, (s + q) / len));
+          g.fillStyle(open ? 0xf4f4f4 : 0x94b0c2, open ? 0.95 : 0.55).fillRect(Math.round(p.x), Math.round(p.y), 1, 1);
+        }
       }
     }
   }
