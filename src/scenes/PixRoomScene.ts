@@ -13,6 +13,7 @@ import { AVAILABLE_TROPHIES, TROPHIES, type Trophy, earnedTrophies } from '../lo
 import { saveManager } from '../systems/saveManager';
 import { pixelText } from '../ui/text';
 import { PixelButton } from '../ui/Button';
+import { onTap } from '../ui/tap';
 
 const SLOT_W = 30;
 const SHELF_X = CENTER_X + 132;
@@ -53,6 +54,8 @@ export class PixRoomScene extends Phaser.Scene {
     this.earned = new Set(earnedTrophies({ stats: save.stats, unlockedLevels: save.unlockedLevels, abilities: save.abilities, storySeen: save.storySeen, achievements: save.achievements }));
     createCosmeticTextures(this);
     this.drawRoom();
+    this.drawBookcase();
+    this.drawJukebox();
 
     // Prateleiras e troféus
     TROPHIES.forEach((trophy, i) => this.drawTrophy(trophy, i));
@@ -87,9 +90,6 @@ export class PixRoomScene extends Phaser.Scene {
     this.add.rectangle(0, 0, GAME_WIDTH, 20, COLORS.ink, 0.75).setOrigin(0).setDepth(10);
     pixelText(this, 8, 6, t('room.title'), { size: 8, color: COLORS.yellow }).setDepth(11);
     this.countText = pixelText(this, GAME_WIDTH - 8, 6, t('room.count', { n: this.earned.size, total: AVAILABLE_TROPHIES.length }), { size: 8, color: COLORS.cyan }).setOrigin(1, 0).setDepth(11);
-    // Bestiário e Jukebox, no meio da barra de cima.
-    new PixelButton(this, GAME_WIDTH / 2 - 3, 10, t('room.bestiary'), () => !this.decorMode && this.scene.start('Bestiary'), { anchor: [1, 0.5], padY: 1, padX: 6, variant: 'accent' }).setDepth(12);
-    new PixelButton(this, GAME_WIDTH / 2 + 3, 10, t('room.jukebox'), () => !this.decorMode && this.scene.start('Jukebox'), { anchor: [0, 0.5], padY: 1, padX: 6, variant: 'accent' }).setDepth(12);
     this.add.rectangle(0, GAME_HEIGHT - 40, GAME_WIDTH, 40, COLORS.ink, 0.85).setOrigin(0).setDepth(10);
     this.infoName = pixelText(this, GAME_WIDTH / 2, GAME_HEIGHT - 33, '', { size: 8, color: COLORS.yellow }).setOrigin(0.5, 0).setDepth(11);
     this.info = pixelText(this, GAME_WIDTH / 2, GAME_HEIGHT - 20, '', { size: 8, color: COLORS.white, align: 'center', wrap: GAME_WIDTH - 140 }).setOrigin(0.5, 0).setDepth(11);
@@ -127,7 +127,8 @@ export class PixRoomScene extends Phaser.Scene {
 
   /** Onde fica cada lugar de enfeite (x do centro, y da base). */
   private decorPos(slot: string): { x: number; y: number } {
-    const floor: Record<string, number> = { floor1: 152, floor2: 218, floor3: 284, floor4: 350 };
+    // Entre a jukebox (à esquerda) e a escrivaninha.
+    const floor: Record<string, number> = { floor1: 192, floor2: 246, floor3: 300, floor4: 354 };
     if (slot in floor) return { x: CENTER_X + floor[slot], y: 217 };
     if (slot === 'bed') return { x: CENTER_X + 52, y: 174 };
     // À esquerda do abajur (o papel da mesa fica embaixo do enfeite).
@@ -160,6 +161,7 @@ export class PixRoomScene extends Phaser.Scene {
       this.decorImages.set(slot.id, obj);
     }
     this.lamp.setVisible(!placed.desk);
+    (this.lamp.getData('glow') as Phaser.GameObjects.Ellipse | undefined)?.setVisible(!placed.desk);
   }
 
   private setDecorMode(on: boolean): void {
@@ -257,49 +259,70 @@ export class PixRoomScene extends Phaser.Scene {
   private drawRoom(): void {
     const g = this.add.graphics();
     const W = GAME_WIDTH;
-    // Parede com papel listrado e rodapé
+    const cx = CENTER_X;
+    // Parede: papel listrado com faixa de flores pequenas no alto e lambri de madeira embaixo.
     g.fillStyle(0xe8b07a).fillRect(0, 20, W, 196);
-    g.fillStyle(0xd99a63);
-    for (let x = 0; x < W; x += 16) g.fillRect(x, 20, 6, 196);
-    g.fillStyle(0x8b5a3c).fillRect(0, 206, W, 10);
-    // Piso de madeira
+    g.fillStyle(0xdda06a);
+    for (let x = 0; x < W; x += 16) g.fillRect(x, 20, 6, 152);
+    g.fillStyle(0xc98a55).fillRect(0, 20, W, 3);
+    g.fillStyle(0xf4d3a0, 0.5);
+    for (let x = 4; x < W; x += 16) g.fillRect(x, 27, 2, 2);
+    // Lambri (painéis com moldura) e rodapé
+    g.fillStyle(0xa8714a).fillRect(0, 172, W, 34);
+    g.fillStyle(0x5e3a28).fillRect(0, 172, W, 2);
+    g.fillStyle(0xc4895a).fillRect(0, 174, W, 1);
+    for (let x = 4; x < W; x += 32) {
+      g.fillStyle(0x8b5a3c).fillRect(x, 179, 26, 23);
+      g.fillStyle(0x9c6a45).fillRect(x + 2, 181, 22, 19);
+      g.fillStyle(0xb98256).fillRect(x + 2, 181, 22, 1);
+    }
+    g.fillStyle(0x5e3a28).fillRect(0, 204, W, 12);
+    g.fillStyle(0x8b5a3c).fillRect(0, 205, W, 2);
+    // Piso de tábuas com veios e brilho
     g.fillStyle(0x8b5a3c).fillRect(0, 216, W, GAME_HEIGHT - 216);
-    g.fillStyle(0x5e3a28);
-    for (let y = 222; y < GAME_HEIGHT; y += 8) g.fillRect(0, y, W, 1);
-    for (let x = 0; x < W; x += 40) g.fillRect(x + ((x / 40) % 2) * 20, 216, 1, GAME_HEIGHT - 216);
-    // Tapete
-    g.fillStyle(0x3b5dc9).fillEllipse(CENTER_X + 150, 226, 140, 18);
-    g.fillStyle(0x41a6f6).fillEllipse(CENTER_X + 150, 226, 112, 11);
-    // Janela com céu estrelado
-    const wx = CENTER_X + 22;
-    g.fillStyle(0x5e3a28).fillRect(wx - 4, 40, 92, 72);
-    g.fillStyle(0x29366f).fillRect(wx, 44, 84, 64);
-    g.fillStyle(0xf4f4f4);
-    for (const [sx, sy] of [[10, 10], [30, 22], [60, 12], [74, 40], [20, 46], [48, 34]]) g.fillRect(wx + sx, 44 + sy, 1, 1);
-    g.fillStyle(0xffcd75).fillCircle(wx + 66, 60, 7);
-    g.fillStyle(0x29366f).fillCircle(wx + 69, 58, 6);
-    g.fillStyle(0x5e3a28).fillRect(wx + 40, 44, 4, 64).fillRect(wx, 74, 84, 4);
-    // Cama
-    const bx = CENTER_X + 14;
-    g.fillStyle(0x5e3a28).fillRect(bx, 172, 104, 40).fillRect(bx - 4, 150, 8, 66);
-    g.fillStyle(0xf4f4f4).fillRect(bx + 4, 168, 26, 12);
-    g.fillStyle(0x38b764).fillRect(bx + 26, 172, 78, 26);
-    g.fillStyle(0xa7f070).fillRect(bx + 26, 172, 78, 4);
-    g.fillStyle(0xef7d57).fillRect(bx + 26, 186, 78, 3);
-    // Pôster do jogo (menor, no canto, para caber a prateleira de 10)
-    g.fillStyle(0x1a1c2c).fillRect(CENTER_X + 444, 112, 30, 26);
-    g.fillStyle(0x41a6f6).fillRect(CENTER_X + 445, 113, 28, 24);
-    g.fillStyle(0x38b764).fillRect(CENTER_X + 454, 120, 10, 10);
-    g.fillStyle(0x73eff7).fillRect(CENTER_X + 456, 123, 6, 2);
-    g.fillStyle(0xef7d57).fillRect(CENTER_X + 451, 132, 16, 2);
-    // Escrivaninha com abajur
-    const dx = CENTER_X + 392;
-    g.fillStyle(0x5e3a28).fillRect(dx, 180, 76, 6).fillRect(dx + 4, 186, 6, 30).fillRect(dx + 66, 186, 6, 30);
+    for (let y = 216, row = 0; y < GAME_HEIGHT; y += 8, row++) {
+      g.fillStyle(0x5e3a28).fillRect(0, y, W, 1);
+      g.fillStyle(0x9c6a45).fillRect(0, y + 1, W, 1);
+      for (let x = (row % 2) * 24; x < W; x += 48) {
+        g.fillStyle(0x5e3a28).fillRect(x, y, 1, 8);
+        g.fillStyle(0x7a4e33).fillRect(x + 10, y + 4, 8, 1);
+      }
+    }
+    // Tapete redondo com borda e listras
+    const rx = cx + 262;
+    g.fillStyle(0x1a1c2c, 0.35).fillEllipse(rx, 229, 150, 20);
+    g.fillStyle(0x29366f).fillEllipse(rx, 227, 146, 18);
+    g.fillStyle(0x3b5dc9).fillEllipse(rx, 227, 132, 14);
+    g.fillStyle(0x41a6f6).fillEllipse(rx, 227, 104, 10);
+    g.fillStyle(0x73eff7).fillEllipse(rx, 227, 60, 5);
+    this.drawWindow(g, cx + 20, 36);
+    this.drawBed(g, cx + 14);
+    this.drawPainting(g, cx + 443, 98);
+    // Escrivaninha com gaveta, caneca, livro e abajur
+    const dx = cx + 392;
+    g.fillStyle(0x1a1c2c, 0.3).fillRect(dx + 2, 214, 74, 3);
+    g.fillStyle(0x1a1c2c).fillRect(dx - 1, 179, 78, 8);
+    g.fillStyle(0xa8714a).fillRect(dx, 180, 76, 6);
+    g.fillStyle(0xc4895a).fillRect(dx, 180, 76, 1);
+    g.fillStyle(0x1a1c2c).fillRect(dx + 3, 186, 8, 30).fillRect(dx + 65, 186, 8, 30).fillRect(dx + 40, 186, 26, 14);
+    g.fillStyle(0x8b5a3c).fillRect(dx + 4, 186, 6, 30).fillRect(dx + 66, 186, 6, 30).fillRect(dx + 41, 186, 24, 12);
+    g.fillStyle(0xffcd75).fillRect(dx + 50, 191, 4, 2);
+    // Folhas e caneca (o enfeite da mesa fica do lado direito, no lugar do abajur)
+    g.fillStyle(0xf4f4f4).fillRect(dx + 12, 175, 22, 5);
+    g.fillStyle(0x94b0c2).fillRect(dx + 14, 177, 16, 1);
+    g.fillStyle(0x1a1c2c).fillRect(dx + 37, 171, 8, 9);
+    g.fillStyle(0xb13e53).fillRect(dx + 38, 172, 6, 7);
+    g.fillStyle(0x1a1c2c).fillRect(dx + 45, 173, 2, 4);
     // Abajur: some quando há um enfeite na mesa (ele fica no mesmo canto, longe da prateleira).
     this.lamp = this.add.graphics();
-    this.lamp.fillStyle(0x566c86).fillRect(dx + 54, 166, 3, 14);
+    const glow = this.add.ellipse(dx + 55, 172, 40, 26, 0xffcd75, 0.16);
+    this.tweens.add({ targets: glow, alpha: 0.08, duration: 1600, yoyo: true, repeat: -1 });
+    this.lamp.fillStyle(0x1a1c2c).fillRect(dx + 49, 177, 13, 3).fillRect(dx + 53, 164, 4, 14);
+    this.lamp.fillStyle(0x566c86).fillRect(dx + 50, 178, 11, 1).fillRect(dx + 54, 165, 2, 12);
+    this.lamp.fillStyle(0x1a1c2c).fillTriangle(dx + 44, 169, dx + 66, 169, dx + 55, 156);
     this.lamp.fillStyle(0xffcd75).fillTriangle(dx + 46, 168, dx + 64, 168, dx + 55, 158);
-    g.fillStyle(0xf4f4f4).fillRect(dx + 12, 174, 22, 6);
+    this.lamp.fillStyle(0xfff3c4).fillRect(dx + 52, 162, 2, 5);
+    this.lamp.setData('glow', glow);
     // Prateleiras
     const sw = SLOT_W * PER_SHELF + 12;
     for (const y of SHELF_Y) {
@@ -315,6 +338,216 @@ export class PixRoomScene extends Phaser.Scene {
         g.fillStyle(0x5e3a28).fillTriangle(bx, y + 21, bx + 7, y + 21, bx, y + 28);
       }
     }
+  }
+
+  /** Janela com céu noturno, lua, estrelas piscando, cortinas e parapeito. */
+  private drawWindow(g: Phaser.GameObjects.Graphics, wx: number, wy: number): void {
+    const w = 84;
+    const h = 60;
+    g.fillStyle(0x1a1c2c).fillRect(wx - 5, wy - 4, w + 10, h + 8);
+    g.fillStyle(0x8b5a3c).fillRect(wx - 4, wy - 3, w + 8, h + 6);
+    // Céu em faixas (mais claro perto do horizonte) e morros ao longe
+    const bands = [0x1a1c2c, 0x29366f, 0x333c57, 0x3b5dc9];
+    bands.forEach((c, i) => g.fillStyle(c).fillRect(wx, wy + (i * h) / 4, w, h / 4 + 1));
+    g.fillStyle(0x29366f).fillEllipse(wx + 18, wy + h, 50, 22).fillEllipse(wx + 66, wy + h, 60, 16);
+    g.fillStyle(0x1a1c2c).fillEllipse(wx + 40, wy + h + 2, 70, 12);
+    // Lua cheia com crateras
+    g.fillStyle(0xfff3c4, 0.25).fillCircle(wx + 62, wy + 16, 10);
+    g.fillStyle(0xffcd75).fillCircle(wx + 62, wy + 16, 7);
+    g.fillStyle(0xef7d57, 0.35).fillCircle(wx + 60, wy + 14, 2).fillCircle(wx + 65, wy + 19, 1.5);
+    for (const [sx, sy] of [[8, 8], [26, 18], [44, 6], [14, 30], [74, 34], [34, 36]]) {
+      const star = this.add.rectangle(wx + sx, wy + sy, 1, 1, 0xf4f4f4);
+      this.tweens.add({ targets: star, alpha: 0.2, duration: 700 + sx * 20, yoyo: true, repeat: -1, delay: sy * 30 });
+    }
+    // Esquadrias e reflexo no vidro
+    g.fillStyle(0x8b5a3c).fillRect(wx + w / 2 - 2, wy, 4, h).fillRect(wx, wy + h / 2 - 2, w, 4);
+    g.fillStyle(0xf4f4f4, 0.18).fillTriangle(wx + 2, wy + 2, wx + 14, wy + 2, wx + 2, wy + 14);
+    // Parapeito com vasinho
+    g.fillStyle(0x1a1c2c).fillRect(wx - 8, wy + h + 3, w + 16, 6);
+    g.fillStyle(0xa8714a).fillRect(wx - 7, wy + h + 4, w + 14, 4);
+    g.fillStyle(0xc4895a).fillRect(wx - 7, wy + h + 4, w + 14, 1);
+    g.fillStyle(0x1a1c2c).fillRect(wx + 8, wy + h - 5, 10, 9);
+    g.fillStyle(0xef7d57).fillRect(wx + 9, wy + h - 4, 8, 7);
+    g.fillStyle(0x38b764).fillCircle(wx + 11, wy + h - 8, 3).fillCircle(wx + 16, wy + h - 9, 3);
+    g.fillStyle(0xb13e53).fillCircle(wx + 14, wy + h - 11, 2);
+    // Cortinas presas dos lados, com varão
+    g.fillStyle(0x1a1c2c).fillRect(wx - 12, wy - 9, w + 24, 3);
+    g.fillStyle(0xffcd75).fillRect(wx - 13, wy - 10, 3, 5).fillRect(wx + w + 10, wy - 10, 3, 5);
+    for (const side of [-1, 1]) {
+      const x0 = side < 0 ? wx - 11 : wx + w + 1;
+      g.fillStyle(0x5d275d).fillRect(x0, wy - 6, 10, h + 10);
+      g.fillStyle(0xb13e53).fillRect(x0 + 1, wy - 6, 8, h + 9);
+      g.fillStyle(0xd9637a).fillRect(x0 + (side < 0 ? 2 : 5), wy - 6, 2, h + 9);
+      g.fillStyle(0xffcd75).fillRect(x0, wy + 26, 10, 3);
+    }
+  }
+
+  /** Cama com cabeceira, travesseiro, cobertor xadrez dobrado e pés. */
+  private drawBed(g: Phaser.GameObjects.Graphics, bx: number): void {
+    g.fillStyle(0x1a1c2c, 0.3).fillRect(bx, 214, 110, 3);
+    // Cabeceira e pezeira
+    g.fillStyle(0x1a1c2c).fillRect(bx - 5, 148, 12, 68).fillRect(bx + 100, 176, 9, 40);
+    g.fillStyle(0x8b5a3c).fillRect(bx - 4, 149, 10, 67).fillRect(bx + 101, 177, 7, 39);
+    g.fillStyle(0xa8714a).fillRect(bx - 4, 149, 10, 2).fillRect(bx + 101, 177, 7, 2);
+    g.fillStyle(0xffcd75).fillCircle(bx + 1, 147, 2.5).fillCircle(bx + 104.5, 175, 2);
+    // Estrado e colchão
+    g.fillStyle(0x1a1c2c).fillRect(bx + 4, 192, 98, 18);
+    g.fillStyle(0x5e3a28).fillRect(bx + 5, 193, 96, 16);
+    g.fillStyle(0x1a1c2c).fillRect(bx + 4, 170, 98, 23);
+    g.fillStyle(0xf4f4f4).fillRect(bx + 5, 171, 96, 21);
+    // Travesseiro
+    g.fillStyle(0x1a1c2c).fillRect(bx + 6, 164, 28, 13);
+    g.fillStyle(0xf4f4f4).fillRect(bx + 7, 165, 26, 11);
+    g.fillStyle(0xc4cfdb).fillRect(bx + 7, 173, 26, 3);
+    // Cobertor verde xadrez com dobra
+    g.fillStyle(0x1a1c2c).fillRect(bx + 30, 172, 72, 24);
+    g.fillStyle(0x38b764).fillRect(bx + 31, 173, 70, 22);
+    g.fillStyle(0x257179);
+    for (let x = bx + 37; x < bx + 100; x += 10) g.fillRect(x, 177, 2, 18);
+    g.fillRect(bx + 31, 186, 70, 2);
+    g.fillStyle(0xa7f070).fillRect(bx + 31, 173, 70, 4);
+    g.fillStyle(0xef7d57).fillRect(bx + 31, 177, 70, 2);
+  }
+
+  /** Quadro na parede: moldura dourada com Pix numa colina ao pôr do sol. */
+  private drawPainting(g: Phaser.GameObjects.Graphics, x: number, y: number): void {
+    const w = 32;
+    const h = 40;
+    g.fillStyle(0x000000, 0.15).fillRect(x + 2, y + 2, w, h);
+    // Fio e prego
+    g.lineStyle(1, 0x1a1c2c).lineBetween(x + 4, y + 1, x + w / 2, y - 6).lineBetween(x + w - 4, y + 1, x + w / 2, y - 6);
+    g.fillStyle(0x566c86).fillCircle(x + w / 2, y - 6, 1.5);
+    // Moldura dourada com cantos
+    g.fillStyle(0x1a1c2c).fillRect(x - 1, y - 1, w + 2, h + 2);
+    g.fillStyle(0xef7d57).fillRect(x, y, w, h);
+    g.fillStyle(0xffcd75).fillRect(x, y, w, 2).fillRect(x, y, 2, h);
+    g.fillStyle(0x1a1c2c).fillRect(x + 3, y + 3, w - 6, h - 6);
+    // Céu de pôr do sol em faixas
+    const ix = x + 4;
+    const iy = y + 4;
+    const iw = w - 8;
+    const ih = h - 8;
+    [0x5d275d, 0xb13e53, 0xef7d57, 0xffcd75].forEach((c, i) => g.fillStyle(c).fillRect(ix, iy + i * 5, iw, 5));
+    g.fillStyle(0xfff3c4).fillCircle(ix + iw / 2, iy + 19, 4);
+    // Colinas e Pix no alto
+    const P = (px: number, py: number) => new Phaser.Geom.Point(ix + px, iy + py);
+    g.fillStyle(0x257179).fillPoints([P(0, ih), P(0, ih - 9), P(6, ih - 12), P(13, ih - 9), P(16, ih)], true);
+    g.fillStyle(0x38b764).fillPoints([P(6, ih), P(12, ih - 6), P(18, ih - 9), P(iw, ih - 5), P(iw, ih)], true);
+    g.fillStyle(0xa7f070).fillRect(ix + 14, iy + ih - 9, 6, 1);
+    g.fillStyle(0x1a1c2c).fillRect(ix + 15, iy + ih - 16, 6, 7);
+    g.fillStyle(0x38b764).fillRect(ix + 16, iy + ih - 15, 4, 3);
+    g.fillStyle(0x73eff7).fillRect(ix + 17, iy + ih - 14, 3, 1);
+    g.fillStyle(0xef7d57).fillRect(ix + 16, iy + ih - 12, 6, 1);
+    // Plaquinha
+    g.fillStyle(0x1a1c2c).fillRect(x + w / 2 - 6, y + h - 3, 12, 4);
+    g.fillStyle(0xffcd75).fillRect(x + w / 2 - 5, y + h - 2, 10, 2);
+  }
+
+  /** Estante na parede, acima da cama: livros e bonequinhos de monstros. Abre o Bestiário. */
+  private drawBookcase(): void {
+    const x0 = CENTER_X + 12;
+    const x1 = CENTER_X + 112;
+    const boardY = 136;
+    const g = this.add.graphics().setDepth(1);
+    // Tábua e mãos-francesas
+    g.fillStyle(0x000000, 0.12).fillRect(x0 + 1, boardY + 7, x1 - x0, 3);
+    g.fillStyle(0x1a1c2c).fillRect(x0 - 1, boardY, x1 - x0 + 2, 7);
+    g.fillStyle(0x8b5a3c).fillRect(x0, boardY + 1, x1 - x0, 5);
+    g.fillStyle(0xa8714a).fillRect(x0, boardY + 1, x1 - x0, 1);
+    for (const bx of [x0 + 6, x1 - 14]) {
+      g.fillStyle(0x1a1c2c).fillTriangle(bx - 1, boardY + 7, bx + 8, boardY + 7, bx - 1, boardY + 13);
+      g.fillStyle(0x5e3a28).fillTriangle(bx, boardY + 7, bx + 6, boardY + 7, bx, boardY + 11);
+    }
+    // Livros (alturas e cores variadas; um deitado) e o livrão dos monstros
+    const books: [number, number, number][] = [[6, 20, 0xb13e53], [5, 17, 0x3b5dc9], [7, 22, 0x38b764], [5, 18, 0xffcd75], [6, 21, 0x5d275d]];
+    let bx = x0 + 4;
+    for (const [w, h, c] of books) {
+      g.fillStyle(0x1a1c2c).fillRect(bx, boardY - h, w, h);
+      g.fillStyle(c).fillRect(bx + 1, boardY - h + 1, w - 2, h - 1);
+      g.fillStyle(0xffffff, 0.25).fillRect(bx + 1, boardY - h + 1, 1, h - 1);
+      g.fillStyle(0xffcd75, 0.8).fillRect(bx + 1, boardY - h + 4, w - 2, 1).fillRect(bx + 1, boardY - 5, w - 2, 1);
+      bx += w;
+    }
+    // Livrão do bestiário: capa com olho de monstro
+    bx += 1;
+    g.fillStyle(0x1a1c2c).fillRect(bx, boardY - 26, 18, 26);
+    g.fillStyle(0x8b5a3c).fillRect(bx + 1, boardY - 25, 16, 25);
+    g.fillStyle(0x5e3a28).fillRect(bx + 1, boardY - 25, 3, 25);
+    g.fillStyle(0xffcd75).fillRect(bx + 5, boardY - 23, 11, 1).fillRect(bx + 5, boardY - 3, 11, 1);
+    g.fillStyle(0xf4f4f4).fillCircle(bx + 11, boardY - 14, 4);
+    g.fillStyle(0xb13e53).fillCircle(bx + 11, boardY - 14, 2);
+    g.fillStyle(0x1a1c2c).fillRect(bx + 10, boardY - 15, 2, 2);
+    // Livros deitados com uma gosma em cima, e um morceguinho no fim da tábua
+    const sx = bx + 22;
+    g.fillStyle(0x1a1c2c).fillRect(sx, boardY - 10, 24, 10);
+    g.fillStyle(0x73eff7).fillRect(sx + 1, boardY - 9, 22, 4);
+    g.fillStyle(0xef7d57).fillRect(sx + 2, boardY - 4, 21, 3);
+    this.add.image(sx + 12, boardY - 10, 'walker', 0).setOrigin(0.5, 1).setDepth(1);
+    const bat = this.add.sprite(x1 - 12, boardY - 1, 'bat', 0).setOrigin(0.5, 1).setDepth(1);
+    this.time.addEvent({ delay: 220, loop: true, callback: () => bat.setFrame(bat.frame.name === '0' ? 1 : 0) });
+    // Plaquinha com o nome
+    // Plaquinha com o nome em tamanho normal (meia escala ficava ilegível no celular).
+    const label = pixelText(this, CENTER_X + 62, boardY + 5, t('room.bestiary'), { size: 8, color: COLORS.ink, strokeThickness: 0 }).setOrigin(0.5).setDepth(2);
+    const pw = Math.ceil(label.width) + 8;
+    g.fillStyle(0x1a1c2c).fillRect(CENTER_X + 62 - pw / 2 - 1, boardY - 2, pw + 2, 14);
+    g.fillStyle(0xffcd75).fillRect(CENTER_X + 62 - pw / 2, boardY - 1, pw, 12);
+    g.fillStyle(0xfff3c4).fillRect(CENTER_X + 62 - pw / 2, boardY - 1, pw, 1);
+    g.fillStyle(0xef7d57).fillRect(CENTER_X + 62 - pw / 2, boardY + 10, pw, 1);
+    this.furniture(x0 - 2, boardY - 30, x1 - x0 + 4, 48, () => this.scene.start('Bestiary'));
+  }
+
+  /** Jukebox no chão, embaixo das prateleiras: luzes coloridas e notas subindo. Abre a Jukebox. */
+  private drawJukebox(): void {
+    const cxj = CENTER_X + 142;
+    const top = 180;
+    const bottom = 216;
+    const w = 30;
+    const left = cxj - w / 2;
+    const g = this.add.graphics().setDepth(3);
+    g.fillStyle(0x1a1c2c, 0.3).fillRect(left + 1, bottom - 2, w, 3);
+    // Corpo de madeira com topo arredondado
+    g.fillStyle(0x1a1c2c).fillRoundedRect(left - 1, top - 1, w + 2, bottom - top + 1, { tl: 12, tr: 12, bl: 2, br: 2 });
+    g.fillStyle(0xa8714a).fillRoundedRect(left, top, w, bottom - top, { tl: 11, tr: 11, bl: 1, br: 1 });
+    g.fillStyle(0x8b5a3c).fillRect(left + w - 5, top + 8, 4, bottom - top - 9);
+    // Arco de luzes, letreiro, janela dos discos e grade do alto-falante
+    g.fillStyle(0x1a1c2c).fillRoundedRect(left + 4, top + 4, w - 8, 12, { tl: 7, tr: 7, bl: 0, br: 0 });
+    g.fillStyle(0xffcd75).fillRoundedRect(left + 5, top + 5, w - 10, 11, { tl: 6, tr: 6, bl: 0, br: 0 });
+    g.fillStyle(0xef7d57).fillRect(left + 8, top + 11, w - 16, 4);
+    g.fillStyle(0x1a1c2c).fillRect(left + 5, top + 17, w - 10, 7);
+    g.fillStyle(0x333c57).fillRect(left + 6, top + 18, w - 12, 5);
+    g.fillStyle(0xb13e53).fillCircle(cxj, top + 20.5, 2);
+    g.fillStyle(0x1a1c2c).fillRect(left + 5, top + 26, w - 10, 8);
+    g.fillStyle(0x5e3a28).fillRect(left + 6, top + 27, w - 12, 6);
+    g.fillStyle(0x1a1c2c);
+    for (let x = left + 8; x < left + w - 7; x += 3) g.fillRect(x, top + 27, 1, 6);
+    // Luzinhas que trocam de cor
+    const colors = [0xb13e53, 0xffcd75, 0xa7f070, 0x73eff7, 0xd9a0ff];
+    const bulbs = [-11, -9, -5, 0, 5, 9, 11].map((dx, i) => this.add.rectangle(cxj + dx, top + 4 + Math.abs(dx) * 0.55, 2, 2, colors[i % colors.length]).setDepth(4));
+    let tick = 0;
+    this.time.addEvent({ delay: 260, loop: true, callback: () => bulbs.forEach((b, i) => b.setFillStyle(colors[(i + ++tick) % colors.length])) });
+    // Notas musicais flutuando
+    this.time.addEvent({
+      delay: 1100,
+      loop: true,
+      callback: () => {
+        const note = pixelText(this, cxj + Phaser.Math.Between(-6, 6), top - 2, '♪', { size: 8, color: Phaser.Utils.Array.GetRandom([COLORS.yellow, COLORS.cyan, COLORS.white]) }).setOrigin(0.5).setDepth(4);
+        this.tweens.add({ targets: note, y: top - 24, x: note.x + Phaser.Math.Between(-10, 10), alpha: 0, duration: 1600, onComplete: () => note.destroy() });
+      },
+    });
+    this.furniture(left - 2, top - 4, w + 4, bottom - top + 4, () => this.scene.start('Jukebox'));
+  }
+
+  /** Área tocável de um móvel: contorno amarelo ao passar o mouse; abre a tela (fora da decoração). */
+  private furniture(x: number, y: number, w: number, h: number, open: () => void): void {
+    const outline = this.add.rectangle(x + w / 2, y + h / 2, w, h).setStrokeStyle(1, COLORS.yellow).setDepth(6).setVisible(false);
+    const zone = this.add.zone(x + w / 2, y + h / 2, w, h).setInteractive({ useHandCursor: true });
+    zone.on('pointerover', () => outline.setVisible(!this.decorMode));
+    zone.on('pointerout', () => outline.setVisible(false));
+    onTap(zone, () => {
+      if (this.decorMode) return;
+      sfx.play('confirm');
+      open();
+    });
   }
 
   private drawTrophy(trophy: Trophy, i: number): void {

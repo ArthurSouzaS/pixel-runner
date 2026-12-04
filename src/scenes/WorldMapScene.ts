@@ -175,7 +175,8 @@ export class WorldMapScene extends Phaser.Scene {
     const coinX = wallet.x - wallet.width - 8;
     fixed(this.add.image(coinX, 10, 'coin', 0).setDepth(31));
     const starText = fixed(pixelText(this, coinX - 12, 6, t('map.stars', { n: totalStars(save.stars), total: LEVELS.length * 3 }), { size: 8, color: COLORS.yellow }).setOrigin(1, 0).setDepth(31));
-    fixed(this.add.image(starText.x - starText.width - 7, 10, 'star').setDepth(31));
+    // Estrela grande (a pequena de 5 px nem parecia estrela).
+    fixed(this.add.image(starText.x - starText.width - 9, 9, 'star-big', 0).setDepth(31));
 
     // Modo difícil (depois de zerar): chave ao lado do título.
     if (hardUnlocked(save.bestTimes, LEVELS.length)) {
@@ -195,12 +196,16 @@ export class WorldMapScene extends Phaser.Scene {
     const playW = Math.max(this.hint.setLabel(t('map.lockedTag')).buttonWidth, this.hint.setLabel(t('map.playButton')).buttonWidth);
     this.hint.setMinWidth(playW);
     this.backBtn = fixed(new PixelButton(this, GAME_WIDTH - 18 - playW, GAME_HEIGHT - 24, t('map.backButton'), () => this.back(), { variant: 'secondary', size: 10, anchor: [1, 0.5], minWidth: 70, padY: 5 }).setDepth(31));
+    // Segunda faixa, logo abaixo da barra de cima: itens à esquerda e o atalho à direita
+    // (embaixo eles cobriam as fases e os nomes dos mundos).
+    const rowY = 30;
+    fixed(this.add.rectangle(0, 20, GAME_WIDTH, 20, COLORS.ink, 0.55).setOrigin(0).setDepth(30));
     // Atalho para a próxima fase que falta (não concluída; depois, sem as 3 estrelas).
-    this.pendingBtn = fixed(new PixelButton(this, GAME_WIDTH - 10, GAME_HEIGHT - 62, t('map.pending'), () => this.goPending(), { variant: 'accent', size: 8, anchor: [1, 0.5], padY: 3 }).setDepth(31));
+    this.pendingBtn = fixed(new PixelButton(this, GAME_WIDTH - 8, rowY, t('map.pending'), () => this.goPending(), { variant: 'accent', size: 8, anchor: [1, 0.5], padY: 3 }).setDepth(31));
     // Itens para a próxima fase (escudo, ímã, vida extra), à esquerda, acima do painel.
     this.chosenItems = [];
     this.itemChips = [];
-    this.itemBar = fixed(this.add.container(8, GAME_HEIGHT - 62).setDepth(31));
+    this.itemBar = fixed(this.add.container(8, rowY).setDepth(31));
     const label = pixelText(this, 0, 0, t('map.items'), { size: 8, color: COLORS.white }).setOrigin(0, 0.5);
     this.itemBar.add(label);
     let ix = label.width + 6;
@@ -732,7 +737,7 @@ export class WorldMapScene extends Phaser.Scene {
     this.drawMagmaLair();
     this.drawVolcanoIsland(g);
     this.decorateIslands(this.add.graphics());
-    pixelText(this, 70, 36, worldName(1, WORLDS[0].name), { size: 8, color: COLORS.white }).setOrigin(0.5);
+    pixelText(this, 70, 50, worldName(1, WORLDS[0].name), { size: 8, color: COLORS.white }).setOrigin(0.5);
     pixelText(this, 250, 176, worldName(2, WORLDS[1].name), { size: 8, color: COLORS.white }).setOrigin(0.5);
     pixelText(this, 404, 212, worldName(3, WORLDS[2].name), { size: 8, color: COLORS.white }).setOrigin(0.5);
     pixelText(this, 556, 214, worldName(4, WORLDS[3].name), { size: 8, color: COLORS.white }).setOrigin(0.5);
@@ -853,7 +858,7 @@ export class WorldMapScene extends Phaser.Scene {
     this.input.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
       const p = screenPoint(pointer);
       this.dragged = false;
-      if (p.y < 20 || p.y > GAME_HEIGHT - 48) return;
+      if (p.y < 40 || p.y > GAME_HEIGHT - 48) return;
       this.drag = { x: p.x, scroll: cam.scrollX };
     });
     this.input.on('pointermove', (pointer: Phaser.Input.Pointer) => {
