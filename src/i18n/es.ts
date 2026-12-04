@@ -361,6 +361,7 @@ export const es: Dictionary = {
   "padscreen.hint": "Esc o mantén B/Start para volver",
   "padscreen.press": "Pulsa botones para probar",
   "padscreen.player": "Jugador {n}",
+  "padscreen.slotFree": "Libre",
   "padscreen.status.unsupported": "No compatible",
   "padscreen.status.waiting": "Esperando el mando...",
   "padscreen.status.help": "Todavía no aparece",

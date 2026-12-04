@@ -361,6 +361,7 @@ export const ru: Dictionary = {
   "padscreen.hint": "Esc или удерживай B/Start, чтобы вернуться",
   "padscreen.press": "Нажимай кнопки для проверки",
   "padscreen.player": "Игрок {n}",
+  "padscreen.slotFree": "Свободно",
   "padscreen.status.unsupported": "Не поддерживается",
   "padscreen.status.waiting": "Ждём геймпад...",
   "padscreen.status.help": "Пока не появляется",

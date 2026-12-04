@@ -361,6 +361,7 @@ export const zh: Dictionary = {
   "padscreen.hint": "按 Esc 或按住 B/Start 返回",
   "padscreen.press": "按下按钮进行测试",
   "padscreen.player": "玩家 {n}",
+  "padscreen.slotFree": "空闲",
   "padscreen.status.unsupported": "不支持",
   "padscreen.status.waiting": "正在等待手柄……",
   "padscreen.status.help": "还没有出现",

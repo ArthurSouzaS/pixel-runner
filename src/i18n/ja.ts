@@ -361,6 +361,7 @@ export const ja: Dictionary = {
   "padscreen.hint": "Esc か B/Start長おしでもどる",
   "padscreen.press": "ボタンをおしてテスト",
   "padscreen.player": "プレイヤー {n}",
+  "padscreen.slotFree": "空き",
   "padscreen.status.unsupported": "未対応",
   "padscreen.status.waiting": "コントローラーを待っています……",
   "padscreen.status.help": "まだ表示されない",
