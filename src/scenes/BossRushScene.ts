@@ -6,6 +6,7 @@ import { t } from '../i18n';
 import { LEVELS } from '../levels';
 import { RUSH_MIN_BOSSES, rushOrder } from '../logic/bossRush';
 import { formatTimePrecise } from '../logic/score';
+import { addShareButton } from '../systems/share';
 import { saveManager } from '../systems/saveManager';
 import { PixelButton, addBackButton, drawPanel } from '../ui/Button';
 import { pixelText } from '../ui/text';
@@ -54,6 +55,16 @@ export class BossRushScene extends Phaser.Scene {
       const r = data.result;
       const text = r.cleared ? `${r.isPb ? t('rush.newPb') : t('rush.done')}  ${formatTimePrecise(r.total)}` : t('rush.reached', { n: r.reached + 1, total: r.count });
       pixelText(this, cx, recordY + 18, text, { size: 8, color: r.cleared ? (r.isPb ? COLORS.lightGreen : COLORS.yellow) : COLORS.orange }).setOrigin(0.5);
+      if (r.cleared) {
+        const time = formatTimePrecise(r.total);
+        addShareButton(this, () => ({
+          headline: t(r.isPb ? 'share.head.record' : 'share.head.done'),
+          detail: t('share.detail.rush', { n: r.count }),
+          value: time,
+          feat: t('share.feat.rush', { n: r.count, time }),
+          color: '#ffcd75',
+        }), cx, recordY + 38, [0.5, 0.5]);
+      }
     }
 
     const start = new PixelButton(this, cx, GAME_HEIGHT - 40, ready ? t('rush.start') : t('map.lockedTag'), () => this.start(), { variant: ready ? 'primary' : 'secondary', size: 10, padY: 5, minWidth: 120 });

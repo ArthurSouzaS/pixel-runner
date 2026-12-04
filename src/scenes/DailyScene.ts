@@ -4,6 +4,7 @@ import { GAME_HEIGHT, GAME_WIDTH, CENTER_X } from '../gfx/textures';
 import { t } from '../i18n';
 import { dailySeed, todayString } from '../logic/daily';
 import { createRun, formatTimePrecise } from '../logic/score';
+import { addShareButton } from '../systems/share';
 import { saveManager } from '../systems/saveManager';
 import { MenuList } from '../ui/MenuList';
 import { pixelText } from '../ui/text';
@@ -35,6 +36,16 @@ export class DailyScene extends Phaser.Scene {
       const r = data.result;
       const msg = r.cleared ? t('daily.yourTime', { time: formatTimePrecise(r.time) }) + (r.rank >= 0 ? `  ${t('daily.rank', { n: r.rank + 1 })}` : '') : t('daily.failed');
       pixelText(this, cx, 52, msg, { size: 8, color: r.cleared ? COLORS.lightGreen : COLORS.red }).setOrigin(0.5);
+      if (r.cleared) {
+        const time = formatTimePrecise(r.time);
+        addShareButton(this, () => ({
+          headline: r.rank === 0 ? t('share.head.record') : t('share.head.done'),
+          detail: t('share.detail.daily', { date }),
+          value: time,
+          feat: t('share.feat.daily', { date, time }),
+          color: '#a7f070',
+        }));
+      }
     }
 
     // Dois painéis com moldura: placar do dia e dias anteriores.

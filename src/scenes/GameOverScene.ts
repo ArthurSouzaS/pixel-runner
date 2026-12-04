@@ -7,6 +7,7 @@ import { createRun, formatScore } from '../logic/score';
 import type { InfiniteEntry } from '../logic/powerups';
 import { randomSeed } from '../logic/procgen';
 import { t } from '../i18n';
+import { addShareButton } from '../systems/share';
 import { saveManager } from '../systems/saveManager';
 import { MenuList } from '../ui/MenuList';
 import { pixelText } from '../ui/text';
@@ -81,6 +82,15 @@ export class GameOverScene extends Phaser.Scene {
       const record = pixelText(this, cx, 140, t('common.newRecord'), { size: 10, color: COLORS.lightGreen }).setOrigin(0.5);
       this.tweens.add({ targets: record, alpha: 0.2, duration: 300, yoyo: true, repeat: -1 });
     }
+    if (data.isNewRecord || data.victory) {
+      addShareButton(this, () => ({
+        headline: t(data.isNewRecord ? 'share.head.record' : 'share.head.done'),
+        detail: t('share.detail.score'),
+        value: formatScore(data.score),
+        feat: t('share.feat.score', { score: formatScore(data.score) }),
+        color: '#a7f070',
+      }));
+    }
 
     const retryLevel = data.victory ? 0 : data.levelIndex;
     new MenuList(this, cx, 170, [
@@ -101,6 +111,13 @@ export class GameOverScene extends Phaser.Scene {
     if (e.rank >= 0) pixelText(this, cx, 112, t('infinite.rank', { n: e.rank + 1 }), { size: 8, color: COLORS.lightGreen }).setOrigin(0.5);
     const share = pixelText(this, cx, 132, t('infinite.share', { seed: e.seed }), { size: 8, color: COLORS.white }).setOrigin(0.5).setInteractive({ useHandCursor: true });
     share.on('pointerdown', () => navigator.clipboard?.writeText(e.seed).catch(() => undefined));
+    addShareButton(this, () => ({
+      headline: e.rank === 0 ? t('share.head.record') : t('infinite.result'),
+      detail: t('share.detail.infinite', { n: e.rooms }),
+      value: formatScore(e.score),
+      feat: t('share.feat.infinite', { n: e.rooms, score: formatScore(e.score) }),
+      color: '#ffcd75',
+    }));
     new MenuList(this, cx, 170, [
       { label: t('infinite.retry'), action: () => this.scene.start('Level', { levelIndex: 0, run: createRun(0), infinite: { seed: e.seed, room: 0, powerup: null } }) },
       { label: t('infinite.newRun'), action: () => this.scene.start('Level', { levelIndex: 0, run: createRun(0), infinite: { seed: randomSeed(), room: 0, powerup: null } }) },

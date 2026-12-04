@@ -6,6 +6,7 @@ import { t, tk } from '../i18n';
 import { LEVELS } from '../levels';
 import { availableCategories, categoryFor, sumOfBest } from '../logic/speedrun';
 import { formatTimePrecise } from '../logic/score';
+import { addShareButton } from '../systems/share';
 import { saveManager } from '../systems/saveManager';
 import { pixelText } from '../ui/text';
 import { PixelButton } from '../ui/Button';
@@ -38,6 +39,15 @@ export class SpeedrunScene extends Phaser.Scene {
     if (data.result) {
       const r = data.result;
       pixelText(this, cx, 34, `${r.isPb ? t('speedrun.newPb') : t('speedrun.finished')}  ${formatTimePrecise(r.total)}`, { size: 8, color: r.isPb ? COLORS.lightGreen : COLORS.white }).setOrigin(0.5);
+      const time = formatTimePrecise(r.total);
+      const cat = categoryFor(r.category) ? this.label(r.category) : r.category;
+      addShareButton(this, () => ({
+        headline: t(r.isPb ? 'share.head.record' : 'share.head.done'),
+        detail: `Speedrun - ${cat}`,
+        value: time,
+        feat: t('share.feat.speedrun', { cat, time }),
+        color: '#73eff7',
+      }), 10, 11);
     }
     pixelText(this, CENTER_X + 20, 50, t('speedrun.category'), { size: 8, color: COLORS.cyan });
     pixelText(this, CENTER_X + 300, 50, t('speedrun.pb'), { size: 8, color: COLORS.cyan });

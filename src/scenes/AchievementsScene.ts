@@ -6,9 +6,10 @@ import { GAME_HEIGHT, GAME_WIDTH, CENTER_X } from '../gfx/textures';
 import { ACHIEVEMENTS, achievementProgress } from '../logic/achievements';
 import { STAT_LABELS, formatStat } from '../logic/stats';
 import { barFractions, worldStat } from '../logic/worldStats';
-import { countStars } from '../logic/stars';
+import { countStars, totalStars } from '../logic/stars';
 import { LEVELS_PER_WORLD, WORLDS } from '../levels';
 import { isLevelUnlocked } from '../logic/progress';
+import { addShareButton } from '../systems/share';
 import { saveManager } from '../systems/saveManager';
 import { pixelText } from '../ui/text';
 import { PixelButton, drawPanel } from '../ui/Button';
@@ -73,6 +74,20 @@ export class AchievementsScene extends Phaser.Scene {
       tabX += tab.width + 22;
     });
     new PixelButton(this, GAME_WIDTH - 8, 12, t('common.backButton'), () => this.scene.start('Menu'), { anchor: [1, 0.5], padY: 2 });
+    // Compartilhar o progresso (estrelas, conquistas e fase mais longe), à esquerda das setas de página.
+    addShareButton(this, () => {
+      const save = saveManager.get();
+      const stars = totalStars(save.stars);
+      const ach = achievementProgress(save.achievements).done;
+      return {
+        headline: t('share.head.progress'),
+        detail: t('share.detail.progress', { ach, lv: Math.min(save.unlockedLevels, LEVELS_PER_WORLD * WORLDS.length) }),
+        value: `${stars} / ${LEVELS_PER_WORLD * WORLDS.length * 3}`,
+        feat: t('share.feat.progress', { stars, ach }),
+        stars: 3,
+        color: '#ffcd75',
+      };
+    }, CENTER_X + 480 - 20 - 70 - 22, 37, [1, 0.5]);
 
     // Troca de página (tocável)
     const navX = CENTER_X + 480 - 20;
