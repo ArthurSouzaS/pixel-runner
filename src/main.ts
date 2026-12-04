@@ -45,6 +45,7 @@ import { gamepads } from './input/gamepad';
 import { installTouchModeDetection, isTouchDevice, touchState } from './input/touchState';
 import { saveManager } from './systems/saveManager';
 import { initPerformance } from './systems/performance';
+import { installTransitions } from './systems/transitions';
 import { installAccessibility } from './systems/accessibility';
 import { enlargeTextHitAreas, textSettings } from './ui/text';
 import { setLang } from './i18n';
@@ -134,6 +135,8 @@ for (const ev of ['pointerdown', 'keydown', 'touchend'] as const) {
 
 const game = new Phaser.Game(config);
   installAccessibility(game);
+  // Fade igual em todas as trocas de tela (as cenas existem depois do "ready").
+  game.events.once(Phaser.Core.Events.READY, () => installTransitions(game));
   installTouchModeDetection();
   // Gamepads: lidos a cada quadro; fora da fase (ou com ela pausada) navegam pelos menus.
   game.events.on(Phaser.Core.Events.PRE_STEP, (time: number) => {

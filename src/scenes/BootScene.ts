@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { takeResumeScene } from '../systems/performance';
 import { createSpriteTextures } from '../gfx/textures';
+import { hideLoadingScreen } from '../systems/transitions';
 
 /** Gera todas as texturas e animações a partir do código e segue para o menu. */
 export class BootScene extends Phaser.Scene {
@@ -12,6 +13,8 @@ export class BootScene extends Phaser.Scene {
     createSpriteTextures(this);
     this.createAnimations();
     this.scene.launch('Toast');
+    // Texturas prontas: some a tela de carregamento do HTML (com fade).
+    hideLoadingScreen();
     // Dica rápida (tela cheia no PC, instalar atalho no celular); some sozinha ou pula direto ao menu.
     // Voltando de um recarregamento (troca de resolução nas Opções): direto para lá.
     const resume = takeResumeScene();
