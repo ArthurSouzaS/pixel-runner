@@ -44,7 +44,7 @@ Funciona no computador e no celular, em **português e inglês**, e pode ser **i
 
 ## Sobre o jogo
 
-Você controla **Pix**, um pequeno robô corredor de capacete verde e cachecol laranja. Partindo da **Vila das Estrelas**, ele atravessa **8 mundos e 40 fases** — da terra firme ao espaço, ao coração de um vulcão, a um abismo de cristal, a uma floresta encantada, à fortaleza mecânica do Capitão Vulto e a um deserto dourado — e enfrenta o **Núcleo Ancestral**, a **Tempestade Rubra**, o **Eclipse**, o **Colosso de Cristal**, a **Árvore Anciã**, o **Titã de Aço** e o **Escaravelho Dourado**. E dizem que um planeta do mapa esconde chefes secretos...
+Você controla **Pix**, um pequeno robô corredor de capacete verde e cachecol laranja. Partindo da **Vila das Estrelas**, ele atravessa **11 mundos e 55 fases** — da terra firme ao espaço, ao coração de um vulcão, a um abismo de cristal, a uma floresta encantada, à fortaleza mecânica do Capitão Vulto, a um deserto dourado, a um vale assombrado, a um reino de doces e a uma ilha coberta de névoa — e enfrenta o **Núcleo Ancestral**, a **Tempestade Rubra**, o **Eclipse**, o **Colosso de Cristal**, a **Árvore Anciã**, o **Titã de Aço**, o **Escaravelho Dourado**, o **Barão Espectral**, o **Rei Pudim** e o **Sentinela da Névoa**. E dizem que um planeta do mapa esconde chefes secretos...
 
 Todo o visual e o som são gerados por código, sem arquivos de imagem ou áudio externos:
 
@@ -52,6 +52,15 @@ Todo o visual e o som são gerados por código, sem arquivos de imagem ou áudio
 - **Tiles e cenários** com parallax gerados proceduralmente para cada um dos 45 temas.
 - **Efeitos sonoros e trilha sonora** sintetizados em tempo real com a **Web Audio API**: uma trilha própria para cada mundo (com baixo, melodia, arpejos, acordes e bateria), uma para cada chefe, além de vila, mapa e créditos. As músicas ficam em `src/audio/songs.ts`, numa notação simples de notas, e o arranjo dinâmico (que muda conforme o que acontece no jogo) em `src/audio/arranger.ts`.
 - **Ícone do jogo** feito a partir da arte do Pix em `art/pix-icon-source.png`; os tamanhos (aba do navegador, PWA, Android e iPhone) são gerados por `scripts/generate-icons.py`.
+
+## Atualização: Ilha da Névoa, Pisão e segredos
+
+- 🦶 **Quarta habilidade — Pisão**: no ar, aperte `V` (ou `J`, ou o botão com a seta para baixo no celular) e o Pix despenca com tudo. A onda de choque derrota inimigos em volta (até os blindados, se cair em cima) e quebra a **pedra rachada** (bloco com a seta dourada), que nada mais quebra.
+- 🌫️ **Mundo 11 — Ilha da Névoa**: 5 fases novas (51 a 55). A ilha surge no mapa depois do Reino Doce. Pedras que só o pisão quebra, poços para descer e **plataformas de névoa** que viram pedra por alguns segundos depois de um pisão (piscam antes de sumir). No cume, o chefe **Sentinela da Névoa**: uma cabeça de pedra com duas mãos que esmagam o chão e **ficam presas** — suba na mão e dê um pisão para rachá-la; sem as mãos, a cabeça despenca e fica tonta.
+- 🪞 **Terceiro chefe secreto — Reflexo**: o 3º portal do planeta secreto abre depois do Mundo 11. Uma cópia sombria do Pix **refaz o seu caminho com atraso**: não fique parado, dê a volta e pise nele. Depois ele espelha você do outro lado da arena e solta cacos de espelho. Vencer dá a skin **Espelho**.
+- ⭐ **Saídas secretas e fases bônus**: as fases 7, 22 e 38 escondem uma caixa de pedra rachada com um portal dourado dentro (volte com o Pisão). Achar o portal abre uma **fase bônus** cheia de moedas, que aparece no mapa como uma estrela dourada ao lado da fase (toque nela ou aperte `B`). A primeira vitória dá moedas de prêmio.
+- ⚔️ **Chefes revistos (Mundos 5 a 10)**: eles não fazem mais todos o mesmo "atira, leva um pisão, pula para longe e volta andando". O **Colosso** fica plantado no meio e foge rolando; a **Árvore Anciã** é enraizada e, depois de um pisão, afunda e brota do outro lado com bolotas caindo; o **Titã** patrulha de parede a parede e solta vapor quando é atingido; o **Escaravelho** corre de parede a parede e se enterra para sair embaixo de você; o **Barão** some e reaparece em cima de você; o **Rei Pudim** fica onde está e espirra balas de goma para todo lado.
+- 🏆 As três prateleiras de troféus estão completas (Sentinela, Reflexo e Estrela secreta) e há conquistas novas.
 
 ## Atualização: Saves e ajustes
 
@@ -186,10 +195,11 @@ Todo o visual e o som são gerados por código, sem arquivos de imagem ou áudio
 | Planar* | Segurar o pulo caindo | Segurar **A** | Segurar **A** |
 | Escalar* | No ar, segurar a direção da parede | Idem | Idem |
 | Investida* | Segurar `C` ou `L` e soltar | Segurar **C** | Segurar **B** / **LB** |
+| Pisão** | No ar, `V` ou `J` | Botão com a seta para baixo | Direcional para baixo no ar |
 | Pausar | `Esc` ou `P` | Botão **II** | **Start** |
 | Ligar/desligar som | `M` | Menu de opções | — |
 
-\* Habilidades conquistadas no Mundo 2. As teclas e os botões do gamepad podem ser trocados em **Opções → Acessibilidade → Remapear controles**.
+\* Habilidades conquistadas no Mundo 2. \*\* Conquistado no Mundo 11. As teclas e os botões do gamepad podem ser trocados em **Opções → Acessibilidade → Remapear controles**.
 
 ### Vila e diálogos
 
@@ -298,6 +308,7 @@ Cada fase é um arquivo em `src/levels/` com um mapa ASCII de 17 linhas (o mesmo
 | --- | --- |
 | `#` | Chão (o topo é escolhido automaticamente) |
 | `X` / `I` / `Q` | Bloco sólido / gelo escorregadio / bloco rachado |
+| `Z` | Pedra rachada (só o Pisão quebra) |
 | `-` / `F` | Plataforma atravessável / plataforma que cai |
 | `^` / `S` / `V` | Espinhos / mola / inversor de gravidade |
 | `o` | Moeda (algumas viram itens de missão quando a missão está ativa) |
