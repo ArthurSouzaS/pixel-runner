@@ -553,6 +553,11 @@ class SoundEngine {
     if (this.ctx) this.startScheduler();
   }
 
+  /** Música tocando agora (ou null). */
+  get currentSong(): string | null {
+    return this.songKey;
+  }
+
   stopMusic(): void {
     this.songKey = null;
     if (this.timer !== null) {

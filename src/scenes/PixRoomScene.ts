@@ -87,8 +87,9 @@ export class PixRoomScene extends Phaser.Scene {
     this.add.rectangle(0, 0, GAME_WIDTH, 20, COLORS.ink, 0.75).setOrigin(0).setDepth(10);
     pixelText(this, 8, 6, t('room.title'), { size: 8, color: COLORS.yellow }).setDepth(11);
     this.countText = pixelText(this, GAME_WIDTH - 8, 6, t('room.count', { n: this.earned.size, total: AVAILABLE_TROPHIES.length }), { size: 8, color: COLORS.cyan }).setOrigin(1, 0).setDepth(11);
-    // Bestiário (livro de criaturas), no meio da barra de cima.
-    new PixelButton(this, GAME_WIDTH / 2, 10, t('room.bestiary'), () => !this.decorMode && this.scene.start('Bestiary'), { anchor: [0.5, 0.5], padY: 1, padX: 6, variant: 'accent' }).setDepth(12);
+    // Bestiário e Jukebox, no meio da barra de cima.
+    new PixelButton(this, GAME_WIDTH / 2 - 3, 10, t('room.bestiary'), () => !this.decorMode && this.scene.start('Bestiary'), { anchor: [1, 0.5], padY: 1, padX: 6, variant: 'accent' }).setDepth(12);
+    new PixelButton(this, GAME_WIDTH / 2 + 3, 10, t('room.jukebox'), () => !this.decorMode && this.scene.start('Jukebox'), { anchor: [0, 0.5], padY: 1, padX: 6, variant: 'accent' }).setDepth(12);
     this.add.rectangle(0, GAME_HEIGHT - 40, GAME_WIDTH, 40, COLORS.ink, 0.85).setOrigin(0).setDepth(10);
     this.infoName = pixelText(this, GAME_WIDTH / 2, GAME_HEIGHT - 33, '', { size: 8, color: COLORS.yellow }).setOrigin(0.5, 0).setDepth(11);
     this.info = pixelText(this, GAME_WIDTH / 2, GAME_HEIGHT - 20, '', { size: 8, color: COLORS.white, align: 'center', wrap: GAME_WIDTH - 140 }).setOrigin(0.5, 0).setDepth(11);
@@ -110,6 +111,7 @@ export class PixRoomScene extends Phaser.Scene {
     kb?.on('keydown-ENTER', () => (this.decorMode ? this.decorAction() : this.leave()));
     kb?.on('keydown-D', () => !this.decorMode && this.setDecorMode(true));
     kb?.on('keydown-B', () => !this.decorMode && this.scene.start('Bestiary'));
+    kb?.on('keydown-J', () => !this.decorMode && this.scene.start('Jukebox'));
     this.cameras.main.fadeIn(300, 26, 28, 44);
     this.refresh();
   }
