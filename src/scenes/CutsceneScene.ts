@@ -4,7 +4,7 @@ import { ensurePixSkin } from '../gfx/skins';
 import { GAME_HEIGHT, GAME_WIDTH } from '../gfx/textures';
 import { tk } from '../i18n';
 import { findSkin } from '../logic/shop';
-import { CUTSCENES, type CutsceneId, NPCS } from '../story/story';
+import { CUTSCENES, type CutsceneId, NPCS, REFLEXO_COLORS } from '../story/story';
 import { saveManager } from '../systems/saveManager';
 import { PixelButton } from '../ui/Button';
 import { DialogueBox } from '../ui/DialogueBox';
@@ -44,6 +44,8 @@ export class CutsceneScene extends Phaser.Scene {
         sprite = this.add.sprite(x, groundY, key, 0).play(`${key}-idle`);
       } else if (speaker === 'vulto') {
         sprite = this.add.sprite(x, groundY, 'vulto', 0).setFlipX(true);
+      } else if (speaker === 'reflexo') {
+        sprite = this.add.sprite(x, groundY, ensurePixSkin(this, 'reflexo', REFLEXO_COLORS), 0).setFlipX(true);
       } else if (speaker === 'baron' || speaker === 'pudding' || speaker === 'sentinel') {
         sprite = this.add.sprite(x, groundY, speaker, 0).setScale(0.5);
       } else {

@@ -59,7 +59,7 @@ import type { DialogueLine } from '../story/story';
 import { Asteroid, Laser } from '../objects/spaceHazards';
 import { BASE_GRAVITY } from '../gfx/textures';
 import { saveManager } from '../systems/saveManager';
-import { cutsceneAfterLevel } from '../story/story';
+import { REFLEXO_COLORS, cutsceneAfterLevel } from '../story/story';
 import { itemsToSpawn, type MissionItem } from '../logic/missions';
 import { type BossAssistSpot, BossAssistSchedule } from '../logic/bossAssist';
 import { chaseWallX, tideSurfaceY } from '../logic/volcano';
@@ -76,6 +76,7 @@ import { TitanBoss } from '../objects/TitanBoss';
 import { ScarabBoss } from '../objects/ScarabBoss';
 import { BaronBoss } from '../objects/BaronBoss';
 import { PuddingBoss } from '../objects/PuddingBoss';
+import { ReflexoBoss } from '../objects/ReflexoBoss';
 import { SentinelBoss } from '../objects/SentinelBoss';
 import { MistBlocks } from '../objects/mistHazards';
 import { MIST_SOLID_MS } from '../logic/mist';
@@ -813,6 +814,9 @@ export class LevelScene extends Phaser.Scene {
         this.boss = new ColossusBoss(this, c.x, c.y, { ...arena, ceilY: TILE_SIZE }, hooks);
       } else if (this.level.boss === 'orelha') {
         this.boss = new OrelhaBoss(this, c.x, c.y, arena, hooks);
+      } else if (this.level.boss === 'reflexo') {
+        // Cópia sombria do Pix: mesma folha de desenhos, com cores de espelho escuro.
+        this.boss = new ReflexoBoss(this, c.x, c.y, ensurePixSkin(this, 'reflexo', REFLEXO_COLORS), arena, hooks);
       } else if (this.level.boss === 'vulto') {
         // Quatro tubulações espalhadas pela arena.
         const span = arena.maxX - arena.minX;
@@ -2759,6 +2763,7 @@ export class LevelScene extends Phaser.Scene {
     if (this.level.boss === 'sentinel') return 'boss11';
     if (this.level.boss === 'orelha') return 'bossOrelha';
     if (this.level.boss === 'vulto') return 'bossVulto';
+    if (this.level.boss === 'reflexo') return 'bossReflexo';
     if (this.level.boss === 'magma') return 'bossSecret';
     if (this.secret) return 'bossSecret';
     return this.level.boss === 'eclipse' ? 'boss3' : this.level.boss === 'storm' ? 'boss2' : 'boss1';

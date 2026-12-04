@@ -5,10 +5,12 @@
 
 export type NpcId = 'elder' | 'lumi' | 'captain' | 'astro';
 /** `vulto`: o Capitão Vulto, que só fala ao fim da luta no planeta secreto. */
-export type Speaker = NpcId | 'pix' | 'vulto' | 'baron' | 'pudding' | 'sentinel';
+export type Speaker = NpcId | 'pix' | 'vulto' | 'baron' | 'pudding' | 'sentinel' | 'reflexo';
 
 /** Cores do retrato do Capitão Vulto (feito a partir do desenho do Pix). */
 export const VULTO_PORTRAIT_COLORS: Record<string, string> = { l: 'T', t: 'T', T: 'd', o: 'p', G: 'd' };
+/** Reflexo: o Pix em cores de espelho escuro (capacete roxo, cachecol ciano). */
+export const REFLEXO_COLORS: Record<string, string> = { l: 'p', t: 'p', T: 'k', o: 'c', G: 'k' };
 
 export interface DialogueLine {
   speaker: Speaker;

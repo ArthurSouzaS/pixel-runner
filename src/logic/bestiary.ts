@@ -32,6 +32,7 @@ const BOSSES: { id: BossKind; texture: string; secret?: string; placeKey?: strin
   { id: 'sentinel', texture: 'sentinel' },
   { id: 'orelha', texture: 'orelha', secret: 'secret-cleared:orelha' },
   { id: 'vulto', texture: 'vulto', secret: 'secret-cleared:vulto' },
+  { id: 'reflexo', texture: 'pix-reflexo', secret: 'secret-cleared:reflexo' },
   { id: 'magma', texture: 'magma', secret: 'secret-cleared:magma', placeKey: 'bestiary.volcanoPlace' },
 ];
 

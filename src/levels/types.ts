@@ -68,7 +68,7 @@ export type ThemeKey =
   | 'echo'
   | 'summit';
 
-export type BossKind = 'core' | 'storm' | 'eclipse' | 'colossus' | 'tree' | 'titan' | 'scarab' | 'baron' | 'pudding' | 'sentinel' | 'orelha' | 'vulto' | 'magma';
+export type BossKind = 'core' | 'storm' | 'eclipse' | 'colossus' | 'tree' | 'titan' | 'scarab' | 'baron' | 'pudding' | 'sentinel' | 'orelha' | 'vulto' | 'magma' | 'reflexo';
 
 export interface LevelTheme {
   key: ThemeKey;

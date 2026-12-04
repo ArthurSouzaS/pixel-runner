@@ -146,14 +146,15 @@ export class SecretPlanetScene extends Phaser.Scene {
   private createPortal(slot: SecretBossSlot, tx: number): void {
     const x = tx * TILE_SIZE + 8;
     const y = 14 * TILE_SIZE;
-    const ready = secretBossReady(slot);
+    const ready = secretBossReady(slot, saveManager.get().storySeen);
+    const locked = !ready && slot.status === 'ready';
     const glow = this.add.circle(x, y, 18, slot.color, 0.25).setDepth(1);
     this.tweens.add({ targets: glow, scale: 1.3, alpha: 0.08, duration: 1100, yoyo: true, repeat: -1 });
     this.add.sprite(x, y, 'warp').setDepth(2).setTint(slot.color).play('warp-spin');
     if (!ready) {
       // Selado: cadeado e a placa "EM BREVE".
       this.add.image(x, y, 'lock').setDepth(3).setScale(2);
-      const badge = pixelText(this, x, y - 48, t('secret.soon'), { size: 8, color: COLORS.ink, strokeThickness: 0 })
+      const badge = pixelText(this, x, y - 48, t(locked ? 'secret.lockedBadge' : 'secret.soon'), { size: 8, color: COLORS.ink, strokeThickness: 0 })
         .setOrigin(0.5)
         .setDepth(5)
         .setPadding(3, 2, 3, 2)
@@ -181,12 +182,12 @@ export class SecretPlanetScene extends Phaser.Scene {
       return;
     }
     const slot = spot.slot!;
-    if (secretBossReady(slot)) {
+    if (secretBossReady(slot, saveManager.get().storySeen)) {
       sfx.play('confirm');
       this.leave('Level', { levelIndex: 0, custom: slot.level, secret: slot.id });
       return;
     }
-    this.dialogue.play([{ speaker: 'astro', key: 'secret.sealed', params: { name: t(slot.nameKey) } }]);
+    this.dialogue.play([{ speaker: 'astro', key: slot.lockedKey ?? 'secret.sealed', params: { name: t(slot.nameKey) } }]);
   }
 
   private leave(scene = 'WorldMap', data?: object): void {

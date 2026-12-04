@@ -1,3 +1,5 @@
+import { ensurePixSkin } from './skins';
+import { REFLEXO_COLORS } from '../story/story';
 import { BASE_HEIGHT, BASE_WIDTH, gameSizeFor } from '../logic/viewport';
 import { createMistTextures } from './mistArt';
 import { isTouchDevice } from '../input/touchState';
@@ -131,6 +133,8 @@ export const BASE_GRAVITY = 950;
 /** Gera todas as texturas fixas do jogo (sprites e ícones). */
 export function createSpriteTextures(scene: Phaser.Scene): void {
   createMistTextures(scene);
+  // Reflexo (terceiro chefe secreto): usado no bestiário e no retrato antes da luta.
+  ensurePixSkin(scene, 'reflexo', REFLEXO_COLORS);
   createSheet(scene, 'pix', PIX_FRAMES);
   createSheet(scene, 'walker', WALKER_FRAMES);
   createSheet(scene, 'hopper', HOPPER_FRAMES);

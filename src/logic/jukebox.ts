@@ -42,6 +42,7 @@ export const TRACKS: Track[] = [
   ...BOSS_TRACKS.map(([song, boss, level]): Track => ({ song, label: { kind: 'boss', boss }, open: reached(level) })),
   { song: 'bossOrelha', label: { kind: 'boss', boss: 'orelha' }, open: (p) => p.storySeen.includes('secret-cleared:orelha') },
   { song: 'bossVulto', label: { kind: 'boss', boss: 'vulto' }, open: (p) => p.storySeen.includes('secret-cleared:vulto') },
+  { song: 'bossReflexo', label: { kind: 'boss', boss: 'reflexo' }, open: (p) => p.storySeen.includes('secret-cleared:reflexo') },
   { song: 'bossSecret', label: { kind: 'boss', boss: 'magma' }, open: (p) => p.storySeen.includes('secret-cleared:magma') },
   { song: 'ending', label: { kind: 'key', key: 'jukebox.ending' }, open: (p) => p.bestTimes[14] !== undefined },
   { song: 'credits', label: { kind: 'key', key: 'jukebox.credits' }, open: always },

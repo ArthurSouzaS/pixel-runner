@@ -653,6 +653,8 @@ function trophyStyle(id: string): CupColors & { emblem: Emblem } {
       return { ...CRYSTAL, emblem: { texture: 'bone' } };
     case 'vulto':
       return { ...CRYSTAL, emblem: { texture: 'knife' } };
+    case 'reflexo':
+      return { ...CRYSTAL, emblem: { texture: 'mirror-shard' } };
     case 'abilities':
       return { ...AQUA, emblem: { texture: 'orb' } };
     case 'hard':

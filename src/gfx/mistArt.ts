@@ -191,6 +191,9 @@ const MIST_BLOCK_OFF: PixelArt = [
   '.m.m.m.m.m.m.m.m',
 ];
 
+/** Caco de espelho do Reflexo (terceiro chefe secreto). */
+const MIRROR_SHARD: PixelArt = ['..kk....', '.kwck...', 'kwcBkk..', '.kcBBck.', '..kkBcwk', '....kkk.'];
+
 const MIST_ORB: PixelArt = ['..kk..', '.keek.', 'keEeek', 'keeeek', '.keek.', '..kk..'];
 
 function sheet(scene: Phaser.Scene, key: string, frames: readonly PixelArt[], scale = 1): void {
@@ -212,6 +215,7 @@ export function createMistTextures(scene: Phaser.Scene): void {
   sheet(scene, 'mist-block', [MIST_BLOCK]);
   sheet(scene, 'mist-block-off', [MIST_BLOCK_OFF]);
   sheet(scene, 'mist-orb', [MIST_ORB]);
+  sheet(scene, 'mirror-shard', [MIRROR_SHARD]);
   sheet(scene, 'sentinel', (['calm', 'glow', 'hurt', 'dazed'] as HeadMood[]).map(sentinelHead), 2);
   sheet(scene, 'sentinel-hand', (['open', 'fist', 'cracked', 'broken'] as HandMood[]).map(sentinelHand), 2);
   sheet(scene, 'boss-icon-sentinel', [SENTINEL_ICON]);

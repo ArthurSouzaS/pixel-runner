@@ -370,6 +370,17 @@ const bossVulto = compose({
   bassWave: 'sawtooth',
 });
 
+/** Reflexo: o tema do Pix ao contrário, em si menor, nervoso e espelhado. */
+const bossReflexo = compose({
+  tempo: 156,
+  chords: ['Bm', 'G', 'Em', 'F#', 'Bm', 'D', 'Em', 'F#'],
+  melody: `
+    B4 D5 F#5 B5 . F#5 D5 B4 | G5 . F#5 E5 D5 . B4 D5 | E5 G5 B5 . G5 E5 B4 G4 | F#4 - A#4 - C#5 - F#5 E5
+    D5 . F#5 . B5 . A5 F#5 | D5 . A4 . F#4 . A4 D5 | E5 . B4 . G4 . B4 E5 | F#5 - C#5 - A#4 - F#4 -`,
+  style: { ...BOSS_STYLE, arp: '0 2 1 2 0 2 1 2', arpOctave: 4, pad: true, padOctave: 3 },
+  bassWave: 'square',
+});
+
 /** Trilhas novas, por chave do sequenciador. */
 /** Mundo 9 — Vale Assombrado: valsa sombria em mi menor, com órgão de fundo. */
 const world9 = compose({
@@ -526,6 +537,7 @@ export const WORLD_SONGS: Record<string, Song> = {
   bossSecret,
   bossOrelha,
   bossVulto,
+  bossReflexo,
   world5,
   boss5,
   world6,

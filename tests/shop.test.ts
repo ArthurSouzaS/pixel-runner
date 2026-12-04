@@ -105,13 +105,15 @@ describe('loja: save', () => {
 describe('skins dos chefes secretos', () => {
   it('Orelha e Rei do Vácuo não são vendidas e apontam para um portal pronto', async () => {
     const { SECRET_BOSSES, secretBossReady } = await import('../src/story/secretBosses');
-    for (const id of ['orelha', 'voidking']) {
+    for (const id of ['orelha', 'voidking', 'mirror']) {
       const skin = SKINS.find((s) => s.id === id)!;
       expect(skin.exclusive).toBe(true);
       const slot = SECRET_BOSSES.find((s) => s.id === skin.boss)!;
       expect(slot.skin).toBe(id);
-      expect(secretBossReady(slot)).toBe(true);
+      expect(secretBossReady(slot, ['world11'])).toBe(true);
     }
+    // O Reflexo só abre depois do Mundo 11.
+    expect(secretBossReady(SECRET_BOSSES.find((s) => s.id === 'reflexo')!, [])).toBe(false);
   });
 });
 

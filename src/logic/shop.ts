@@ -127,6 +127,8 @@ export const SKINS: readonly SkinItem[] = [
   { id: 'voidking', name: 'Rei do Vácuo', price: 0, exclusive: true, boss: 'vulto', colors: { l: 'T', t: 'T', T: 'd', o: 'p', G: 'd' } },
   // Chefe opcional do vulcão: capacete de lava com sombra de rocha.
   { id: 'magma', name: 'Magma', price: 0, exclusive: true, boss: 'magma', colors: { l: 'y', t: 'o', T: 'U', o: 'r', G: 'U' } },
+  // Terceiro chefe secreto: capacete de espelho prateado.
+  { id: 'mirror', name: 'Espelho', price: 0, exclusive: true, boss: 'reflexo', colors: { l: 'w', t: 'c', T: 'B', o: 'p', G: 'g' } },
 ];
 
 export const TRAILS: readonly TrailItem[] = [

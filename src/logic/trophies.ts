@@ -54,7 +54,7 @@ export const TROPHIES: readonly Trophy[] = [
   // Prateleira 3: chefes secretos e feitos especiais
   { id: 'orelha', icon: { texture: 'bone', scale: 2 }, check: (c) => c.storySeen.includes('secret-cleared:orelha') },
   { id: 'vulto', icon: { texture: 'knife', scale: 2 }, check: (c) => c.storySeen.includes('secret-cleared:vulto') },
-  soon('secret3'),
+  { id: 'reflexo', icon: { texture: 'mirror-shard', scale: 2 }, check: (c) => c.storySeen.includes('secret-cleared:reflexo') },
   { id: 'abilities', icon: { texture: 'orb', scale: 1 }, check: (c) => c.abilities.length >= 3 },
   { id: 'achievements', icon: { texture: 'star', scale: 2 }, check: (c) => c.achievements.length >= 20 },
   { id: 'hard', icon: { texture: 'hat-crown', scale: 2 }, check: (c) => c.storySeen.includes('hard-complete') },

@@ -1,6 +1,6 @@
 /**
  * Portais do planeta secreto: cada um levará a uma luta contra um chefe novo.
- * Portais 1 e 2: Orelha, o Guardião e Capitão Vulto. O 3º ainda aparece com "Em breve".
+ * Portais 1, 2 e 3: Orelha, o Guardião, Capitão Vulto e o Reflexo (este só abre depois do Mundo 11).
  *
  * Para ativar um chefe no futuro:
  *  1. crie o chefe em `src/objects/` (implementando `BossLike`) e o tipo em `BossKind`;
@@ -11,6 +11,7 @@
 import { magmaArena } from '../levels/optional/magma';
 import { orelhaArena } from '../levels/secret/orelha';
 import { vultoArena } from '../levels/secret/vulto';
+import { reflexoArena } from '../levels/secret/reflexo';
 import type { LevelData } from '../levels/types';
 
 export type SecretBossStatus = 'soon' | 'ready';
@@ -26,17 +27,20 @@ export interface SecretBossSlot {
   level?: LevelData;
   /** Skin exclusiva ganha ao vencer este chefe (ver `SKINS`). */
   skin?: string;
+  /** Marca da história que abre o portal (sem ela, fica trancado com o aviso `lockedKey`). */
+  requires?: string;
+  lockedKey?: string;
 }
 
 export const SECRET_BOSSES: readonly SecretBossSlot[] = [
   { id: 'orelha', nameKey: 'secret.portal.orelha', color: 0xef7d57, status: 'ready', level: orelhaArena, skin: 'orelha' },
   { id: 'vulto', nameKey: 'secret.portal.vulto', color: 0x73eff7, status: 'ready', level: vultoArena, skin: 'voidking' },
-  { id: 'guardian-void', nameKey: 'secret.portal.void', color: 0xb13e53, status: 'soon' },
+  { id: 'reflexo', nameKey: 'secret.portal.reflexo', color: 0xb13e53, status: 'ready', level: reflexoArena, skin: 'mirror', requires: 'world11', lockedKey: 'secret.lockedWorld11' },
 ];
 
 /** O portal já leva a uma luta? */
-export function secretBossReady(slot: SecretBossSlot): slot is SecretBossSlot & { level: LevelData } {
-  return slot.status === 'ready' && !!slot.level;
+export function secretBossReady(slot: SecretBossSlot, storySeen: readonly string[] = []): slot is SecretBossSlot & { level: LevelData } {
+  return slot.status === 'ready' && !!slot.level && (!slot.requires || storySeen.includes(slot.requires));
 }
 
 /**

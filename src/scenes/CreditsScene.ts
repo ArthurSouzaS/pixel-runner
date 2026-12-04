@@ -60,6 +60,7 @@ function creditLines(): Line[] {
     { kind: 'icons', textures: BOSSES.map(([id]) => `boss-icon-${id}`) },
     ...BOSSES.map(([id, name]) => text(id === 'eclipse' ? t('boss.eclipse') : tOr(`boss.${id}`, name), COLORS.white)),
     text(`${tOr('boss.orelha', 'ORELHA, O GUARDIÃO')} · ${tOr('boss.vulto', 'CAPITÃO VULTO')}`, COLORS.yellow),
+    text(tOr('boss.reflexo', 'REFLEXO'), COLORS.yellow),
     gap(),
     header('credits.worlds'),
     ...WORLDS.map((w, i) => text(`${i + 1}. ${tOr(`world.${w.id}`, w.name)}`, i % 2 ? COLORS.white : COLORS.lightGreen)),
