@@ -70,7 +70,7 @@ export class DailyScene extends Phaser.Scene {
     state.history.slice(0, 7).forEach((h, i) => pixelText(this, CENTER_X + 304, 84 + i * 13, `${h.date.slice(5)}  ${formatTimePrecise(h.time)}`, { size: 8, color: COLORS.gray }));
 
     new MenuList(this, cx, 200, [
-      { label: t('daily.play'), action: () => this.scene.start('Level', { levelIndex: 0, run: createRun(0), infinite: { seed: dailySeed(date), room: 0, powerup: null, daily: date } }) },
+      { label: t('daily.play'), action: () => this.scene.start('Level', { levelIndex: 0, run: createRun(0), infinite: { seed: dailySeed(date), room: 0, powerup: null, daily: date } }), variant: 'primary' },
       {
         label: () => t('daily.name', { name: saveManager.get().playerName }),
         action: () => {

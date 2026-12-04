@@ -75,6 +75,7 @@ export class MenuScene extends Phaser.Scene {
           label: save.unlockedLevels > 1 ? t('menu.continue') : t('menu.newGame'),
           action: () =>
             save.storySeen.includes('intro') ? this.scene.start('Hub') : this.scene.start('Cutscene', { id: 'intro', next: { scene: 'Hub' } }),
+          variant: 'primary',
         },
         { label: t('menu.modes'), action: () => this.scene.start('Modes') },
         { label: t('menu.shop'), action: () => this.scene.start('Shop') },

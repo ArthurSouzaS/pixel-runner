@@ -10,6 +10,7 @@ import { t } from '../i18n';
 import { addShareButton } from '../systems/share';
 import { saveManager } from '../systems/saveManager';
 import { MenuList } from '../ui/MenuList';
+import { drawPanel } from '../ui/Button';
 import { pixelText } from '../ui/text';
 import { createMenuBackdrop } from './menuBackdrop';
 
@@ -60,7 +61,8 @@ export class GameOverScene extends Phaser.Scene {
         tint: [0xffcd75, 0x38b764, 0x41a6f6, 0xb13e53, 0xf4f4f4],
       });
       confetti.setDepth(5);
-      const pix = this.add.sprite(cx, GAME_HEIGHT - 40, 'pix').setScale(2);
+      // Ao lado dos botões (no meio, pulando, cobria o último).
+      const pix = this.add.sprite(cx - 150, GAME_HEIGHT - 40, 'pix').setScale(2);
       this.tweens.add({ targets: pix, y: pix.y - 24, duration: 350, yoyo: true, repeat: -1, ease: 'Quad.easeOut' });
     }
 
@@ -75,6 +77,8 @@ export class GameOverScene extends Phaser.Scene {
     // Vitória depois do Mundo 4 (cooperativo) ou do final da história (Eclipse).
     const subtitle = data.victory ? t(data.levelIndex >= 19 ? 'over.savedAll' : 'over.saved') : t('over.reached', { n: data.levelIndex + 1 });
     pixelText(this, cx, 84, subtitle, { size: 8 }).setOrigin(0.5);
+    // Cartão com os pontos (antes eram textos soltos sobre o cenário).
+    drawPanel(this.add.graphics(), cx - 118, 96, 236, data.isNewRecord ? 54 : 38, COLORS.ink, 0.72, 0x566c86);
     pixelText(this, cx, 106, t('over.points', { score: formatScore(data.score) }), { size: 10 }).setOrigin(0.5);
     pixelText(this, cx, 122, t('over.record', { score: formatScore(saveManager.get().highScore) }), { size: 10, color: COLORS.cyan }).setOrigin(0.5);
 
@@ -94,7 +98,7 @@ export class GameOverScene extends Phaser.Scene {
 
     const retryLevel = data.victory ? 0 : data.levelIndex;
     new MenuList(this, cx, 170, [
-      { label: data.victory ? t('over.playAgain') : t('over.retry'), action: () => this.scene.start('Level', { levelIndex: retryLevel, mode: data.mode ?? 'single' }) },
+      { label: data.victory ? t('over.playAgain') : t('over.retry'), action: () => this.scene.start('Level', { levelIndex: retryLevel, mode: data.mode ?? 'single' }), variant: 'primary' },
       { label: t('over.map'), action: () => this.scene.start('WorldMap') },
       { label: t('over.menu'), action: () => this.scene.start('Menu') },
     ]);
@@ -106,6 +110,7 @@ export class GameOverScene extends Phaser.Scene {
     this.add.rectangle(0, 0, GAME_WIDTH, GAME_HEIGHT, COLORS.ink, 0.6).setOrigin(0);
     sfx.play('gameOver');
     pixelText(this, cx, 40, t('infinite.result'), { size: 18, color: COLORS.yellow, strokeThickness: 5 }).setOrigin(0.5);
+    drawPanel(this.add.graphics(), cx - 118, 64, 236, 78, COLORS.ink, 0.72, 0x566c86);
     pixelText(this, cx, 76, t('infinite.resultRooms', { n: e.rooms }), { size: 10 }).setOrigin(0.5);
     pixelText(this, cx, 94, `${formatScore(e.score)}`, { size: 10, color: COLORS.cyan }).setOrigin(0.5);
     if (e.rank >= 0) pixelText(this, cx, 112, t('infinite.rank', { n: e.rank + 1 }), { size: 8, color: COLORS.lightGreen }).setOrigin(0.5);
@@ -119,7 +124,7 @@ export class GameOverScene extends Phaser.Scene {
       color: '#ffcd75',
     }));
     new MenuList(this, cx, 170, [
-      { label: t('infinite.retry'), action: () => this.scene.start('Level', { levelIndex: 0, run: createRun(0), infinite: { seed: e.seed, room: 0, powerup: null } }) },
+      { label: t('infinite.retry'), action: () => this.scene.start('Level', { levelIndex: 0, run: createRun(0), infinite: { seed: e.seed, room: 0, powerup: null } }), variant: 'primary' },
       { label: t('infinite.newRun'), action: () => this.scene.start('Level', { levelIndex: 0, run: createRun(0), infinite: { seed: randomSeed(), room: 0, powerup: null } }) },
       { label: t('over.menu'), action: () => this.scene.start('Menu') },
     ]);
@@ -139,7 +144,7 @@ export class GameOverScene extends Phaser.Scene {
     this.tweens.add({ targets: pix, y: 100, duration: 300, yoyo: true, repeat: -1, ease: 'Quad.easeOut' });
     const next = Math.min(data.levelIndex + 1, saveManager.get().unlockedLevels - 1);
     new MenuList(this, cx, 170, [
-      { label: t('over.rematch'), action: () => this.scene.start('Level', { levelIndex: data.levelIndex, mode: 'race' }) },
+      { label: t('over.rematch'), action: () => this.scene.start('Level', { levelIndex: data.levelIndex, mode: 'race' }), variant: 'primary' },
       { label: t('over.nextLevel'), action: () => this.scene.start('Level', { levelIndex: next, mode: 'race' }), enabled: () => next !== data.levelIndex },
       { label: t('over.menu'), action: () => this.scene.start('Menu') },
     ]);

@@ -30,7 +30,7 @@ export class PauseScene extends Phaser.Scene {
     };
 
     new MenuList(this, cx, level.canQuitToMap() ? 102 : 112, [
-      { label: t('pause.continue'), action: resume },
+      { label: t('pause.continue'), action: resume, variant: 'primary' },
       {
         label: t('pause.restart'),
         action: () => {

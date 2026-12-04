@@ -5,7 +5,7 @@ import { COLORS } from '../gfx/palette';
 import { GAME_HEIGHT, GAME_WIDTH } from '../gfx/textures';
 import { t } from '../i18n';
 import { devSettings, setDev } from '../systems/devMode';
-import { addBackButton } from '../ui/Button';
+import { addBackButton, drawPanel } from '../ui/Button';
 import { MenuList } from '../ui/MenuList';
 import { pixelText } from '../ui/text';
 import { createMenuBackdrop } from './menuBackdrop';
@@ -31,7 +31,7 @@ export class DevScene extends Phaser.Scene {
     };
     addBackButton(this, back);
     const yesNo = (on: boolean): string => (on ? t('common.on') : t('common.off'));
-    new MenuList(this, cx, 76, [
+    new MenuList(this, cx, 62, [
       { label: () => t('dev.allLevels', { state: yesNo(devSettings().allLevels) }), action: () => setDev({ allLevels: !devSettings().allLevels }) },
       {
         // Pré-visualizar um evento por data (Natal, Halloween...) fora da época.
@@ -47,9 +47,15 @@ export class DevScene extends Phaser.Scene {
           setDev({ enabled: false, allLevels: false });
           this.scene.start('Options');
         },
+        variant: 'danger',
       },
-    ], 22, 10);
-    pixelText(this, cx, 150, t('dev.info'), { size: 8, color: COLORS.cyan, align: 'center', wrap: Math.min(GAME_WIDTH - 40, 400) }).setOrigin(0.5, 0).setLineSpacing(4);
+    ], 20, 10);
+    const info = pixelText(this, cx, 126, t('dev.info'), { size: 8, color: COLORS.cyan, align: 'center', wrap: Math.min(GAME_WIDTH - 40, 400) }).setOrigin(0.5, 0).setLineSpacing(4);
+    // Explicação num painel (antes ficava solta, por cima do chão do cenário).
+    const pw = Math.ceil(info.width) + 24;
+    const panel = this.add.graphics();
+    drawPanel(panel, Math.round(cx - pw / 2), 118, pw, Math.ceil(info.height) + 14, COLORS.ink, 0.8, 0x566c86);
+    info.setDepth(1);
     this.input.keyboard?.on('keydown-ESC', back);
   }
 

@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { addBackButton } from '../ui/Button';
+import { addBackButton, drawPanel } from '../ui/Button';
 import { COLORS } from '../gfx/palette';
 import { GAME_HEIGHT, GAME_WIDTH } from '../gfx/textures';
 import { t } from '../i18n';
@@ -29,7 +29,7 @@ export class InfiniteScene extends Phaser.Scene {
       this.scene.start('Level', { levelIndex: 0, run: createRun(0), infinite: { seed, room: 0, powerup: null } });
     };
     new MenuList(this, cx, 80, [
-      { label: t('infinite.new'), action: () => start(randomSeed()) },
+      { label: t('infinite.new'), action: () => start(randomSeed()), variant: 'primary' },
       {
         label: t('infinite.useSeed'),
         action: () => {
@@ -40,6 +40,9 @@ export class InfiniteScene extends Phaser.Scene {
       },
     ]);
 
+    // Placar das melhores corridas num painel.
+    const rows = Math.max(1, saveManager.get().infinite.length);
+    drawPanel(this.add.graphics(), cx - 220, 136, 440, 30 + rows * 16, COLORS.ink, 0.7, 0x566c86);
     pixelText(this, cx, 148, t('infinite.best'), { size: 8, color: COLORS.yellow }).setOrigin(0.5);
     const board = saveManager.get().infinite;
     if (board.length === 0) pixelText(this, cx, 172, t('infinite.empty'), { size: 8, color: COLORS.gray }).setOrigin(0.5);
