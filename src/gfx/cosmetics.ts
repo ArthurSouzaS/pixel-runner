@@ -92,6 +92,66 @@ export const HAT_ART: Record<string, { top: number; art: PixelArt }> = {
     '....kkyyyyykk...',
     '......kkkkk.....',
   ] },
+  // Chapéu de presente do evento (santa).
+  santa: { top: 5, art: [
+    '........kkk.....',
+    '......kkrrrk.kk.',
+    '.....krrrrrrkwwk',
+    '....krrrrrrrrkwk',
+    '...kwwwwwwwwwwk.',
+    '...kwwwwwwwwwwk.',
+  ] },
+  // Chapéu de presente do evento (pumpkin).
+  pumpkin: { top: 5, art: [
+    '.......kk.......',
+    '.......ktk......',
+    '....kkkkkkkk....',
+    '...koooooooook..',
+    '...koykoooykok..',
+    '...koooooooook..',
+    '...kkkkkkkkkkk..',
+  ] },
+  // Chapéu de presente do evento (straw).
+  straw: { top: 4, art: [
+    '.....kkkkkk.....',
+    '....kyyyyyyk....',
+    '....krrrrrrk....',
+    '.kkkyyyyyyyykkk.',
+    'kyyyyyyyyyyyyyyk',
+    '.kkkkkkkkkkkkkk.',
+  ] },
+  // Chapéu de presente do evento (bunny).
+  bunny: { top: 7, art: [
+    '....kk....kk....',
+    '...kwwk..kwwk...',
+    '...kwok..kwok...',
+    '...kwok..kwok...',
+    '...kwok..kwok...',
+    '...kwwk..kwwk...',
+    '....kwkkkkwk....',
+    '...kwwwwwwwwk...',
+    '...kkkkkkkkkk...',
+  ] },
+  // Chapéu de presente do evento (feathers).
+  feathers: { top: 6, art: [
+    '.kbk..kyk..krk..',
+    '.kbk..kyk..krk..',
+    '..kbk.kyk.krk...',
+    '...kbkkykkrk....',
+    '...kyyyyyyyyk...',
+    '...kyByyryyBk...',
+    '...kkkkkkkkkk...',
+  ] },
+  // Chapéu de presente do evento (propeller).
+  propeller: { top: 5, art: [
+    '...kkkkk.kkkkk..',
+    '...kccckykrrrk..',
+    '.......kyk......',
+    '.....kkkkkk.....',
+    '....kbbrrbbk....',
+    '...kbbrrrrbbkk..',
+    '...kkkkkkkkkkbbk',
+  ] },
 };
 
 export const PET_ART: Record<string, PixelArt[]> = {

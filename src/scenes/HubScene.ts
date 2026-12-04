@@ -1,4 +1,6 @@
 import Phaser from 'phaser';
+import { addEventFx } from '../gfx/eventFx';
+import { claimEventGift, currentEvent } from '../systems/events';
 import { sfx } from '../audio/Sfx';
 import { COLORS } from '../gfx/palette';
 import { ensurePixSkin } from '../gfx/skins';
@@ -122,6 +124,9 @@ export class HubScene extends Phaser.Scene {
     this.drawSky();
     this.far = this.add.tileSprite(0, 0, GAME_WIDTH, GAME_HEIGHT, keys.far).setOrigin(0).setScrollFactor(0).setDepth(-20);
     this.near = this.add.tileSprite(0, 0, GAME_WIDTH, GAME_HEIGHT, keys.near).setOrigin(0).setScrollFactor(0).setDepth(-10);
+    // Evento por data: enfeites caindo na vila (por cima das casas, atrás dos textos) e o presente.
+    addEventFx(this, currentEvent(), -3, 20);
+    claimEventGift(this);
 
     const parsed = parseLevel(villageMap());
     const tilesetKey = createTileset(this, 'grass');

@@ -1,4 +1,6 @@
 import Phaser from 'phaser';
+import { eventOverride, setEventOverride } from '../systems/events';
+import { EVENT_IDS, type EventId } from '../logic/events';
 import { COLORS } from '../gfx/palette';
 import { GAME_HEIGHT, GAME_WIDTH } from '../gfx/textures';
 import { t } from '../i18n';
@@ -32,14 +34,22 @@ export class DevScene extends Phaser.Scene {
     new MenuList(this, cx, 76, [
       { label: () => t('dev.allLevels', { state: yesNo(devSettings().allLevels) }), action: () => setDev({ allLevels: !devSettings().allLevels }) },
       {
+        // Pré-visualizar um evento por data (Natal, Halloween...) fora da época.
+        label: () => t('dev.event', { name: eventOverride() === 'auto' ? t('dev.event.auto') : eventOverride() === 'off' ? t('common.off') : t(`event.${eventOverride()}.name`) }),
+        action: () => {
+          const order: ('auto' | 'off' | EventId)[] = ['auto', 'off', ...EVENT_IDS];
+          setEventOverride(order[(order.indexOf(eventOverride()) + 1) % order.length]);
+        },
+      },
+      {
         label: () => t('dev.disable'),
         action: () => {
           setDev({ enabled: false, allLevels: false });
           this.scene.start('Options');
         },
       },
-    ], 24, 10);
-    pixelText(this, cx, 136, t('dev.info'), { size: 8, color: COLORS.cyan, align: 'center', wrap: Math.min(GAME_WIDTH - 40, 400) }).setOrigin(0.5, 0).setLineSpacing(4);
+    ], 22, 10);
+    pixelText(this, cx, 150, t('dev.info'), { size: 8, color: COLORS.cyan, align: 'center', wrap: Math.min(GAME_WIDTH - 40, 400) }).setOrigin(0.5, 0).setLineSpacing(4);
     this.input.keyboard?.on('keydown-ESC', back);
   }
 

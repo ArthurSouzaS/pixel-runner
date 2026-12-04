@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { DAYS_AFTER, DAYS_BEFORE, eventDate, isEventId } from '../logic/events';
 import { t, tk, tOr } from '../i18n';
 import { sfx } from '../audio/Sfx';
 import { COLORS, hex } from '../gfx/palette';
@@ -20,7 +21,7 @@ const EQUIPPED_KEY = { skin: 'equippedSkin', trail: 'equippedTrail', hat: 'equip
 /** Cor de cada categoria (aba, moldura da lista e da vitrine). */
 const CAT_COLORS: Record<ShopCategory, number> = { skin: COLORS.lightGreen, trail: COLORS.cyan, hat: COLORS.yellow, effect: COLORS.orange, pet: 0xd9a0ff };
 
-type ExtraInfo = { exclusive?: boolean; boss?: string; id?: string; stars?: number; hard?: boolean };
+type ExtraInfo = { exclusive?: boolean; boss?: string; id?: string; stars?: number; hard?: boolean; event?: string };
 type AnyItem = ReturnType<typeof catalog>[number];
 
 const ROW_H = 17;
@@ -287,6 +288,7 @@ export class ShopScene extends Phaser.Scene {
     if (info.boss) return { text: t('shop.boss'), color: 0xd9a0ff, coin: false };
     if (info.stars) return { text: t('shop.starsLock'), color: COLORS.yellow, coin: false };
     if (info.hard) return { text: t('shop.hardLock'), color: COLORS.red, coin: false };
+    if (info.event) return { text: t('shop.eventLock'), color: COLORS.orange, coin: false };
     if (info.exclusive) return { text: t('shop.mission'), color: COLORS.cyan, coin: false };
     return { text: String(item.price), color: save.wallet >= item.price ? COLORS.yellow : COLORS.gray, coin: true };
   }
@@ -403,6 +405,17 @@ export class ShopScene extends Phaser.Scene {
     if (item.boss) return tOr(`shop.secret.${item.id}`, t('shop.secretHint'));
     if (item.stars) return t('shop.unlock.stars', { n: item.stars });
     if (item.hard) return t('shop.unlock.hard');
+    if (item.event && isEventId(item.event)) {
+      // Próxima janela do evento (de 14 dias antes a 7 depois da data).
+      const now = new Date();
+      let date = eventDate(item.event, now.getFullYear());
+      const end = new Date(date.getFullYear(), date.getMonth(), date.getDate() + DAYS_AFTER);
+      if (end < now) date = eventDate(item.event, now.getFullYear() + 1);
+      const fmt = (d: Date): string => `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}`;
+      const from = new Date(date.getFullYear(), date.getMonth(), date.getDate() - DAYS_BEFORE);
+      const to = new Date(date.getFullYear(), date.getMonth(), date.getDate() + DAYS_AFTER);
+      return t('shop.unlock.event', { name: t(`event.${item.event}.name`), from: fmt(from), to: fmt(to) });
+    }
     return t('shop.missionReward');
   }
 

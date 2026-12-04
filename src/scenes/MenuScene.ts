@@ -12,6 +12,9 @@ import { MenuList } from '../ui/MenuList';
 import { pixelText } from '../ui/text';
 import { TILE_SIZE } from '../logic/levelParser';
 import { createMenuBackdrop } from './menuBackdrop';
+import { addEventFx } from '../gfx/eventFx';
+import { claimEventGift, currentEvent } from '../systems/events';
+import { EVENT_COLORS } from '../logic/events';
 import { addPadNotice } from '../ui/padNotice';
 import { addSaveNotice } from '../ui/saveNotice';
 
@@ -28,6 +31,9 @@ export class MenuScene extends Phaser.Scene {
 
   create(data: { intro?: boolean } = {}): void {
     this.tick = createMenuBackdrop(this, 0);
+    // Evento por data: enfeites logo acima do cenário (atrás do título e do menu).
+    const ev = currentEvent();
+    addEventFx(this, ev, 0);
     const firstUi = this.children.list.length;
     if (!data.intro || introPlayed) this.cameras.main.fadeIn(300, 26, 28, 44);
     sfx.playMusic('menu');
@@ -43,6 +49,11 @@ export class MenuScene extends Phaser.Scene {
     const title = pixelText(this, cx, 38, 'PIXEL RUNNER', { size: 28, color: COLORS.yellow, strokeThickness: 6 }).setOrigin(0.5);
     title.setShadow(3, 3, '#5d275d', 0, true, true);
     this.tweens.add({ targets: [title], y: 42, duration: 1200, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+    if (ev) {
+      const banner = pixelText(this, cx, 62, t(`event.${ev}.banner`), { size: 8, color: EVENT_COLORS[ev], strokeThickness: 3 }).setOrigin(0.5);
+      this.tweens.add({ targets: banner, scale: 1.08, duration: 700, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+      claimEventGift(this);
+    }
 
     // Pix correndo no chão do menu.
     const skin = findSkin(saveManager.get().equippedSkin);

@@ -18,6 +18,8 @@ import { hardUnlocked } from '../logic/hardMode';
 import { playableCount } from '../systems/devMode';
 import { pixelText } from '../ui/text';
 import { onTap } from '../ui/tap';
+import { addEventFx } from '../gfx/eventFx';
+import { currentEvent } from '../systems/events';
 import { PixelButton } from '../ui/Button';
 import { abilityText, levelName, worldName } from '../i18n/data';
 
@@ -154,6 +156,9 @@ export class WorldMapScene extends Phaser.Scene {
       ui.push(o);
       return o;
     };
+
+    // Evento por data: enfeites sobre o mapa (embaixo das barras).
+    addEventFx(this, currentEvent(), 29, 20);
 
     // Barra superior
     fixed(this.add.rectangle(0, 0, GAME_WIDTH, 20, COLORS.ink, 0.75).setOrigin(0).setDepth(30));

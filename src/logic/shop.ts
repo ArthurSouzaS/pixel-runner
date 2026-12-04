@@ -43,6 +43,8 @@ export interface HatItem {
   stars?: number;
   /** Ganho ao zerar o modo difícil. */
   hard?: boolean;
+  /** Presente de um evento por data (Natal, Halloween...). */
+  event?: string;
 }
 
 /** Efeito ao pular: um punhado de partículas com o desenho e as cores do efeito. */
@@ -80,6 +82,12 @@ export const HATS: readonly HatItem[] = [
   { id: 'tophat', name: 'Cartola', price: 350 },
   { id: 'crown', name: 'Coroa', price: 0, exclusive: true, hard: true },
   { id: 'halo', name: 'Auréola', price: 0, exclusive: true, stars: 150 },
+  { id: 'santa', name: 'Gorro de Natal', price: 0, exclusive: true, event: 'natal' },
+  { id: 'pumpkin', name: 'Abóbora', price: 0, exclusive: true, event: 'halloween' },
+  { id: 'straw', name: 'Chapéu de palha', price: 0, exclusive: true, event: 'junina' },
+  { id: 'bunny', name: 'Orelhas de coelho', price: 0, exclusive: true, event: 'pascoa' },
+  { id: 'feathers', name: 'Plumas', price: 0, exclusive: true, event: 'carnaval' },
+  { id: 'propeller', name: 'Boné de hélice', price: 0, exclusive: true, event: 'criancas' },
 ];
 
 export const EFFECTS: readonly EffectItem[] = [
