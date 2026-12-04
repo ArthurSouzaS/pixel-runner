@@ -31,13 +31,14 @@ const BOSS_TRACKS: [string, string, number][] = [
   ['boss8', 'scarab', 39],
   ['boss9', 'baron', 44],
   ['boss10', 'pudding', 49],
+  ['boss11', 'sentinel', 54],
 ];
 
 export const TRACKS: Track[] = [
   { song: 'menu', label: { kind: 'key', key: 'jukebox.menu' }, open: always },
   { song: 'village', label: { kind: 'key', key: 'jukebox.village' }, open: always },
   { song: 'worldmap', label: { kind: 'key', key: 'jukebox.worldmap' }, open: always },
-  ...Array.from({ length: 10 }, (_, i): Track => ({ song: `world${i + 1}`, label: { kind: 'world', world: i + 1 }, open: reached(i * 5) })),
+  ...Array.from({ length: 11 }, (_, i): Track => ({ song: `world${i + 1}`, label: { kind: 'world', world: i + 1 }, open: reached(i * 5) })),
   ...BOSS_TRACKS.map(([song, boss, level]): Track => ({ song, label: { kind: 'boss', boss }, open: reached(level) })),
   { song: 'bossOrelha', label: { kind: 'boss', boss: 'orelha' }, open: (p) => p.storySeen.includes('secret-cleared:orelha') },
   { song: 'bossVulto', label: { kind: 'boss', boss: 'vulto' }, open: (p) => p.storySeen.includes('secret-cleared:vulto') },

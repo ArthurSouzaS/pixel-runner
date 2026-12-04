@@ -36,7 +36,8 @@ describe('speedrun: categorias e splits', () => {
     expect(categoryFor('world-6')?.levels).toEqual([25, 26, 27, 28, 29]);
     expect(categoryFor('world-5')?.levels).toEqual([20, 21, 22, 23, 24]);
     expect(categoryFor('world-4')?.levels).toEqual([15, 16, 17, 18, 19]);
-    expect(categoryFor('world-11')).toBeNull();
+    expect(categoryFor('world-11')?.levels).toEqual([50, 51, 52, 53, 54]);
+    expect(categoryFor('world-12')).toBeNull();
     expect(categoryFor('level-99')).toBeNull();
     expect(availableCategories(1)).toEqual(['level-0']);
     expect(availableCategories(6)).toEqual(['world-1', 'level-0', 'level-1', 'level-2', 'level-3', 'level-4', 'level-5']);

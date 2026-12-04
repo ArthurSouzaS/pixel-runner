@@ -85,7 +85,7 @@ describe('conquistas', () => {
   it('cada conquista pode ser alcançada', () => {
     const stats = emptyStats();
     for (const key of STAT_KEYS) stats[key] = 10_000;
-    const all = newlyUnlocked(ctx({ stats, unlockedLevels: 50, abilities: ['wallClimb', 'glide', 'charge'], ownedSkins: ['classic', 'gold'], ownedTrails: ['none'], storySeen: ['world4', 'world5', 'world6', 'world7', 'world8', 'world9', 'world10', 'secret-planet', 'secret-cleared:orelha', 'secret-cleared:vulto', 'secret-cleared:magma', 'stars-75', 'stars-all', 'hard-first', 'hard-complete', 'rush-cleared'] }), []);
+    const all = newlyUnlocked(ctx({ stats, unlockedLevels: 55, abilities: ['wallClimb', 'glide', 'charge'], ownedSkins: ['classic', 'gold'], ownedTrails: ['none'], storySeen: ['world4', 'world5', 'world6', 'world7', 'world8', 'world9', 'world10', 'world11', 'secret-planet', 'secret-cleared:orelha', 'secret-cleared:vulto', 'secret-cleared:magma', 'stars-75', 'stars-all', 'hard-first', 'hard-complete', 'rush-cleared'] }), []);
     expect(all).toHaveLength(ACHIEVEMENTS.length);
   });
 

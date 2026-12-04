@@ -108,6 +108,19 @@ const SWEETS: Biome = {
   rim: 0xffe0f0,
 };
 
+const MIST: Biome = {
+  beach: [0xe4ecf2, 0xc4cfdb, 0x94b0c2],
+  beachWidth: 0.08,
+  bands: [
+    { to: 0.4, c: [0x8fbf9a, 0x6fae8a, 0x4f8a6e] },
+    { to: 0.75, c: [0xc9bde6, 0x8f80b8, 0x5e5384] },
+    { to: 9, c: [0xf4f4f4, 0xe4ecf2, 0xc9bde6] },
+  ],
+  cliff: [0x8f80b8, 0x5e5384, 0x5e5384, 0x2e2648],
+  pattern: 'grass',
+  rim: 0xe4ecf2,
+};
+
 const MYSTERY: Biome = {
   bands: [{ to: 9, c: [0x566c86, 0x333c57, 0x29366f] }],
   cliff: [0x333c57, 0x1a1c2c],
@@ -125,5 +138,6 @@ export const ISLANDS: readonly IslandSpec[] = [
   { key: 'isle-8', cx: 1188, cy: 140, rx: 58, ry: 64, seed: 2, biome: DESERT, lakes: [{ x: 1206, y: 113, rx: 10, ry: 5, kind: 'water' }] },
   { key: 'isle-9', cx: 1348, cy: 140, rx: 58, ry: 64, seed: 4, biome: HAUNTED },
   { key: 'isle-10', cx: 1508, cy: 140, rx: 58, ry: 64, seed: 6, biome: SWEETS },
-  { key: 'isle-mystery', cx: 1664, cy: 140, rx: 56, ry: 62, seed: 7, biome: MYSTERY },
+  { key: 'isle-11', cx: 1668, cy: 140, rx: 58, ry: 64, seed: 8, biome: MIST, bumps: [{ x: 1700, y: 104, r: 26, h: 1.0, ridges: 5 }] },
+  { key: 'isle-mystery', cx: 1824, cy: 140, rx: 56, ry: 62, seed: 7, biome: MYSTERY },
 ];

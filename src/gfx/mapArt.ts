@@ -24,10 +24,14 @@ export const MAP_PALETTE: Record<string, string> = {
   v: '#3d2418', // terra muito escura
   h: '#1d5560', // verde-petróleo escuro
   j: '#163a40', // verde quase preto
+  x: '#c9bde6', // pedra da névoa clara
+  z: '#8f80b8', // pedra da névoa
+  Z: '#5e5384', // pedra da névoa escura
+  E: '#ff3b3b', // runa acesa
 };
 
 /** Lado direito (na sombra) de cada cor ao espelhar um desenho. */
-const SHADOW: Record<string, string> = { w: 'g', g: 'G', G: 'd', y: 'o', o: 'r', r: 'p', l: 't', t: 'T', T: 'h', B: 'b', c: 'B', u: 'U', U: 'v', P: 'R', Q: 'P', S: 's', s: 'e', L: 'm', m: 'p', i: 'g' };
+const SHADOW: Record<string, string> = { x: 'z', z: 'Z', w: 'g', g: 'G', G: 'd', y: 'o', o: 'r', r: 'p', l: 't', t: 'T', T: 'h', B: 'b', c: 'B', u: 'U', U: 'v', P: 'R', Q: 'P', S: 's', s: 'e', L: 'm', m: 'p', i: 'g' };
 
 /** Espelha meia figura (a última coluna é o meio) escurecendo o lado direito. */
 function sym(half: readonly string[], center = true): string[] {
@@ -387,6 +391,24 @@ export const MAP_ART: Record<string, PixelArt> = {
   'map-bush-dark': bush(4, ['t', 'T', 'h']),
   'map-bush-candy': bush(5, ['Q', 'P', 'R']),
 };
+
+/** Menir da Ilha da Névoa (pedra alta com runa acesa). */
+const MENHIR = ['..kkkk..', '.kxxzzk.', '.kxzzZk.', 'kxzzzzZk', 'kxzEzzZk', 'kxzEEzZk', 'kxzzEzZk', 'kxzzzzZk', 'kxzzzzZk', 'kxzzzZZk', 'kzzzzZZk', 'kkkkkkkk'];
+/** Pico do cume do Sentinela: rocha lilás com neve. */
+function summit(): string[] {
+  const half: string[] = [];
+  const h = 22;
+  for (let y = 0; y < h; y++) {
+    const w = Math.floor(2 + (y / h) * 13);
+    const row = '.'.repeat(15 - w) + 'k' + (y < 6 ? 'w' : y < 8 ? 'x' : 'z').repeat(Math.max(0, w - 1));
+    half.push(row);
+  }
+  half.push('k'.repeat(15));
+  return sym(half);
+}
+MAP_ART['map-menhir'] = MENHIR;
+MAP_ART['map-summit'] = summit();
+MAP_ART['map-bush-mist'] = bush(3, ['x', 'z', 'Z']);
 
 /** Cria (uma vez) as texturas das decorações do mapa. */
 export function createMapArt(scene: Phaser.Scene): void {

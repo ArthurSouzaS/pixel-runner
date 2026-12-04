@@ -50,7 +50,7 @@ export const TROPHIES: readonly Trophy[] = [
   { id: 'scarab', icon: { texture: 'boss-icon-scarab' }, check: (c) => c.storySeen.includes('world8') },
   { id: 'baron', icon: { texture: 'boss-icon-baron' }, check: (c) => c.storySeen.includes('world9') },
   { id: 'pudding', icon: { texture: 'boss-icon-pudding' }, check: (c) => c.storySeen.includes('world10') },
-  soon('boss11'),
+  { id: 'sentinel', icon: { texture: 'boss-icon-sentinel' }, check: (c) => c.storySeen.includes('world11') },
   // Prateleira 3: chefes secretos e feitos especiais
   { id: 'orelha', icon: { texture: 'bone', scale: 2 }, check: (c) => c.storySeen.includes('secret-cleared:orelha') },
   { id: 'vulto', icon: { texture: 'knife', scale: 2 }, check: (c) => c.storySeen.includes('secret-cleared:vulto') },

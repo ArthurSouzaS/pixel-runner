@@ -21,7 +21,7 @@ import { createBackgroundTextures, createMoverTexture, createTileset, GAME_HEIGH
 import { InputHub, type GameMode } from '../input/controls';
 import { GamepadSource, gamepads } from '../input/gamepad';
 import { usingTouch } from '../input/touchState';
-import { LEVELS, TOTAL_LEVELS, worldOfLevel, type LevelData } from '../levels';
+import { LEVELS, MAIN_LEVELS, TOTAL_LEVELS, worldOfLevel, type LevelData } from '../levels';
 import { ABILITIES, POUND_RADIUS, type AbilityId } from '../logic/abilities';
 import { SOLID_TILES, TILE_SIZE, TileIndex, parseLevel, tileCenter, type ParsedLevel } from '../logic/levelParser';
 import { nextLevelIndex } from '../logic/progress';
@@ -76,6 +76,9 @@ import { TitanBoss } from '../objects/TitanBoss';
 import { ScarabBoss } from '../objects/ScarabBoss';
 import { BaronBoss } from '../objects/BaronBoss';
 import { PuddingBoss } from '../objects/PuddingBoss';
+import { SentinelBoss } from '../objects/SentinelBoss';
+import { MistBlocks } from '../objects/mistHazards';
+import { MIST_SOLID_MS } from '../logic/mist';
 import { Crusher } from '../objects/fortressHazards';
 import { sandstormAt } from '../logic/desert';
 import { generateDaily, generateRoom } from '../logic/procgen';
@@ -256,6 +259,9 @@ export class LevelScene extends Phaser.Scene {
   private crystals: CrystalPlatform[] = [];
   /** Blocos que trocam a cada pulo (Mundo 9) e quantos pulos já foram dados. */
   private switchBlocks: SwitchBlocks[] = [];
+  /** Plataformas de névoa (Mundo 11) e o instante do último pisão. */
+  private mistBlocks: MistBlocks[] = [];
+  private lastPoundAt: number | null = null;
   private switchJumps = 0;
   /** Gelatina e algodão-doce (Mundo 10). */
   private jellies: JellyBlock[] = [];
@@ -359,7 +365,7 @@ export class LevelScene extends Phaser.Scene {
     this.enemyScale = fx.enemyScale;
     this.mode = data.mode ?? 'single';
     const save = saveManager.get();
-    this.hard = save.hard.on && hardUnlocked(save.bestTimes, TOTAL_LEVELS) && !this.custom && !this.infinite && !this.speedrun && !this.rush && !this.devOnly && this.mode !== 'race';
+    this.hard = save.hard.on && hardUnlocked(save.bestTimes, MAIN_LEVELS) && !this.custom && !this.infinite && !this.speedrun && !this.rush && !this.devOnly && this.mode !== 'race';
     if (this.hard) this.enemyScale *= HARD.enemyScale;
     this.armor = new BossArmor();
     this.armorCooldownUntil = 0;
@@ -425,6 +431,8 @@ export class LevelScene extends Phaser.Scene {
     this.chase = null;
     this.crystals = [];
     this.switchBlocks = [];
+    this.mistBlocks = [];
+    this.lastPoundAt = null;
     this.switchJumps = 0;
     this.jellies = [];
     this.cottons = [];
@@ -795,6 +803,8 @@ export class LevelScene extends Phaser.Scene {
         this.boss = new BaronBoss(this, c.x, c.y, arena, hooks);
       } else if (this.level.boss === 'pudding') {
         this.boss = new PuddingBoss(this, c.x, c.y, arena, hooks);
+      } else if (this.level.boss === 'sentinel') {
+        this.boss = new SentinelBoss(this, c.x, c.y, arena, { ...hooks, hurt: (pl) => !pl.dead && !pl.isInvulnerable && this.killPlayer(pl) });
       } else if (this.level.boss === 'titan') {
         this.boss = new TitanBoss(this, c.x, c.y, arena, { ...hooks, beam: (y: number, warnMs: number, onMs: number) => this.bossBeam(y, warnMs, onMs, arena.minX, arena.maxX) });
       } else if (this.level.boss === 'tree') {
@@ -942,6 +952,7 @@ export class LevelScene extends Phaser.Scene {
     (this.level.crystals ?? []).forEach((c, i) => this.crystals.push(new CrystalPlatform(this, c, i)));
     (this.level.blooms ?? []).forEach((c, i) => this.crystals.push(new CrystalPlatform(this, c, i, 'bloom-platform')));
     (this.level.switchBlocks ?? []).forEach((d) => this.switchBlocks.push(new SwitchBlocks(this, d)));
+    (this.level.mistBlocks ?? []).forEach((d) => this.mistBlocks.push(new MistBlocks(this, d)));
     (this.level.jellies ?? []).forEach((d) => this.jellies.push(new JellyBlock(this, d)));
     (this.level.cottons ?? []).forEach((d) => this.cottons.push(new CottonPlatform(this, d)));
     // Areia movediça: faixa animada por cima (o Pix some dentro dela ao afundar).
@@ -1039,6 +1050,12 @@ export class LevelScene extends Phaser.Scene {
       const state = switchState(this.switchJumps);
       const bodies = this.alivePlayers().map((p) => new Phaser.Geom.Rectangle(p.body.x, p.body.y, p.body.width, p.body.height));
       for (const s of this.switchBlocks) s.update(state, (r) => bodies.some((b) => Phaser.Geom.Rectangle.Overlaps(r, b)));
+    }
+    if (this.mistBlocks.length > 0) {
+      const since = this.lastPoundAt === null ? null : this.clockMs - this.lastPoundAt;
+      const bodies = this.alivePlayers().map((p) => new Phaser.Geom.Rectangle(p.body.x, p.body.y, p.body.width, p.body.height));
+      for (const m of this.mistBlocks) m.update(since, (r) => bodies.some((b) => Phaser.Geom.Rectangle.Overlaps(r, b)));
+      if (since !== null && since > MIST_SOLID_MS) this.lastPoundAt = null;
     }
     for (const s of this.sandStrips) s.tilePositionX += dt * 0.006;
     if (this.level.sandstorm && this.stormFx) {
@@ -1274,6 +1291,7 @@ export class LevelScene extends Phaser.Scene {
     const solidEnemies = this.enemies.filter((e) => e.solid);
     this.physics.add.collider(solidEnemies, this.layer);
     for (const s of this.switchBlocks) this.physics.add.collider(solidEnemies, s.sprite);
+    for (const m of this.mistBlocks) this.physics.add.collider(solidEnemies, m.sprite);
     for (const j of this.jellies) this.physics.add.collider(solidEnemies, j.sprite);
     for (const c of this.cottons) this.physics.add.collider(solidEnemies, c.sprite);
     this.physics.add.collider(this.bullets, this.layer, (bullet) => this.popBullet(bullet as Phaser.Physics.Arcade.Image));
@@ -1293,6 +1311,9 @@ export class LevelScene extends Phaser.Scene {
       for (const c of this.conveyors) this.physics.add.collider(player, c.sprite);
       for (const c of this.crystals) this.physics.add.collider(player, c.sprite);
       for (const s of this.switchBlocks) this.physics.add.collider(player, s.sprite);
+      for (const m of this.mistBlocks) this.physics.add.collider(player, m.sprite);
+      // Mãos do Sentinela presas no chão viram plataforma.
+      for (const solid of (this.boss as { solids?: Phaser.Physics.Arcade.Image[] } | null)?.solids ?? []) this.physics.add.collider(player, solid);
       for (const c of this.cottons) this.physics.add.collider(player, c.sprite);
       // Gelatina: quem cai em cima quica (mais alto segurando o pulo).
       for (const j of this.jellies)
@@ -1647,6 +1668,10 @@ export class LevelScene extends Phaser.Scene {
       saveManager.stat('blocksBroken', broke);
       return true;
     }
+    // A névoa condensa: as plataformas de névoa viram pedra por alguns segundos.
+    if (this.mistBlocks.length > 0) this.lastPoundAt = this.clockMs;
+    // Sentinela: pisão em cima de uma mão presa a racha; perto da cabeça tonta, fere.
+    (this.boss as { onPound?: (pl: Player) => boolean } | null)?.onPound?.(p);
     // Onda de choque: anel que se abre no chão.
     const ring = this.add.ellipse(p.x, g > 0 ? p.body.bottom : p.body.top, 12, 5).setStrokeStyle(2, COLORS.yellow).setDepth(11);
     this.tweens.add({ targets: ring, scaleX: (POUND_RADIUS * 2) / 12, scaleY: 2, alpha: 0, duration: 260, ease: 'Quad.easeOut', onComplete: () => ring.destroy() });
@@ -2026,6 +2051,12 @@ export class LevelScene extends Phaser.Scene {
       shot.age += dt;
       const s = shot.sprite;
       const dist = Phaser.Math.Distance.Between(s.x, s.y, target.x, target.y);
+      // Sentinela: enquanto a cabeça flutua, o orbe racha uma das mãos.
+      if (dist < 14 && !boss.isVulnerable && (boss as { assistHit?: () => boolean }).assistHit?.()) {
+        this.fx.sparkle.explode(24, s.x, s.y);
+        s.destroy();
+        return false;
+      }
       if (dist < 14 && (boss.isVulnerable || shot.age > 4000)) {
         this.fx.sparkle.explode(24, s.x, s.y);
         this.cameras.main.shake(140, 0.008);
@@ -2725,6 +2756,7 @@ export class LevelScene extends Phaser.Scene {
     if (this.level.boss === 'scarab') return 'boss8';
     if (this.level.boss === 'baron') return 'boss9';
     if (this.level.boss === 'pudding') return 'boss10';
+    if (this.level.boss === 'sentinel') return 'boss11';
     if (this.level.boss === 'orelha') return 'bossOrelha';
     if (this.level.boss === 'vulto') return 'bossVulto';
     if (this.level.boss === 'magma') return 'bossSecret';

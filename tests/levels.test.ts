@@ -38,10 +38,10 @@ describe('parseLevel', () => {
 });
 
 describe('fases do jogo', () => {
-  it('possui 50 fases (10 mundos) com ids sequenciais', () => {
-    expect(TOTAL_LEVELS).toBe(50);
-    expect(LEVELS.map((l) => l.id)).toEqual(Array.from({ length: 50 }, (_, i) => i + 1));
-    expect(LEVELS.map((l) => l.world)).toEqual(Array.from({ length: 50 }, (_, i) => Math.floor(i / 5) + 1));
+  it('possui 55 fases (11 mundos) com ids sequenciais', () => {
+    expect(TOTAL_LEVELS).toBe(55);
+    expect(LEVELS.map((l) => l.id)).toEqual(Array.from({ length: 55 }, (_, i) => i + 1));
+    expect(LEVELS.map((l) => l.world)).toEqual(Array.from({ length: 55 }, (_, i) => Math.floor(i / 5) + 1));
   });
 
   it.each(LEVELS.map((l) => [l.name, l] as const))('%s é válida', (_name, data) => {
@@ -72,8 +72,26 @@ describe('fases do jogo', () => {
   it('em todos os mundos menos o 4, só a última fase tem chefe e portão (o Mundo 4 termina com a fuga da lava)', () => {
     const bosses = LEVELS.map((l) => parseLevel(l.map).boss !== null);
     expect(bosses).toEqual(LEVELS.map((_, i) => i % 5 === 4 && i !== 19));
-    expect(LEVELS.filter((l) => l.boss).map((l) => l.boss)).toEqual(['core', 'storm', 'eclipse', 'colossus', 'tree', 'titan', 'scarab', 'baron', 'pudding']);
-    for (const i of [4, 9, 14, 24, 29, 34, 39, 44, 49]) expect(parseLevel(LEVELS[i].map).gate.length).toBeGreaterThan(0);
+    expect(LEVELS.filter((l) => l.boss).map((l) => l.boss)).toEqual(['core', 'storm', 'eclipse', 'colossus', 'tree', 'titan', 'scarab', 'baron', 'pudding', 'sentinel']);
+    for (const i of [4, 9, 14, 24, 29, 34, 39, 44, 49, 54]) expect(parseLevel(LEVELS[i].map).gate.length).toBeGreaterThan(0);
+  });
+
+  it('o Mundo 11 apresenta o pisão, a pedra rachada e a névoa', () => {
+    const w11 = LEVELS.filter((l) => l.world === 11);
+    expect(w11.map((l) => l.theme.key)).toEqual(['mistshore', 'menhir', 'fogwood', 'echo', 'summit']);
+    expect(w11[0].ability).toBe('pound');
+    for (const l of w11) {
+      const parsed = parseLevel(l.map);
+      // Todas têm pedra rachada (o caminho passa por baixo de paredes até o céu).
+      expect(parsed.tiles.flat().filter((t) => t === TileIndex.Heavy).length, l.name).toBeGreaterThan(3);
+      // Névoa só em espaço vazio.
+      for (const m of l.mistBlocks ?? []) for (let x = m.x; x < m.x + m.w; x++) for (let y = m.y; y < m.y + m.h; y++) expect(parsed.tiles[y][x], `${l.name} ${x},${y}`).toBeLessThan(0);
+      // Nada de pedra rachada na última linha (cair por ela seria cair para fora do mapa).
+      expect(parsed.tiles[parsed.height - 1].includes(TileIndex.Heavy), l.name).toBe(false);
+    }
+    expect(w11.slice(1).every((l) => (l.mistBlocks?.length ?? 0) > 0)).toBe(true);
+    expect(w11[3].darkness).toBeGreaterThan(60);
+    expect(w11[4].boss).toBe('sentinel');
   });
 
   it('o Mundo 10 apresenta a gelatina e o algodão-doce', () => {

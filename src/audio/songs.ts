@@ -420,6 +420,31 @@ const boss10 = compose({
   bassWave: 'sawtooth',
 });
 
+/** Mundo 11 — Ilha da Névoa: misteriosa e lenta, em ré menor, com órgão de fundo. */
+const world11 = compose({
+  tempo: 100,
+  chords: ['Dm', 'Dm', 'G', 'Am', 'F', 'C', 'G', 'A', 'Dm', 'Bb', 'F', 'C', 'Gm', 'A', 'Dm', 'A'],
+  melody: `
+    D5 . F5 . A5 - G5 F5 | E5 - F5 . D5 - - . | B4 . D5 . G5 - F5 E5 | E5 - - . C5 - A4 .
+    A4 . C5 . F5 . A5 . | G5 - E5 - C5 - E5 . | D5 . G5 . B5 - A5 G5 | A5 - - - C#5 - E5 -
+    D6 . A5 . F5 . A5 D6 | D6 - Bb5 - F5 - - . | C6 . A5 . F5 . A5 C6 | E5 - G5 - C6 - - .
+    Bb5 . G5 . D5 . G5 Bb5 | A5 - E5 - C#5 - E5 . | F5 . E5 . D5 - A4 . | C#5 - E5 - A5 - - .`,
+  style: { bass: 'R . . 5 R . 5 .', bassOctave: 2, arp: '0 1 2 1 0 2 1 2', arpOctave: 4, pad: true, padOctave: 3, kick: 'x . . . . . x .', snare: '. . . . x . . .', hat: '. x . x . x . x' },
+  leadWave: 'triangle',
+  leadVolume: 0.2,
+});
+
+/** Sentinela da Névoa (fase 55): pesada e insistente, em dó menor. */
+const boss11 = compose({
+  tempo: 160,
+  chords: ['Cm', 'Ab', 'Fm', 'G', 'Cm', 'Ab', 'Bb', 'G'],
+  melody: `
+    C5 Eb5 G5 C6 . G5 Eb5 C5 | Ab5 . G5 F5 Eb5 . C5 Eb5 | F5 Ab5 C6 . Ab5 F5 C5 Ab4 | G4 - B4 - D5 - G5 F5
+    Eb5 . G5 . C6 . Bb5 G5 | Ab5 . Eb5 . C5 . Eb5 Ab5 | Bb5 . F5 . D5 . F5 Bb5 | B5 - G5 - D5 - B4 -`,
+  style: { ...BOSS_STYLE, arp: '0 2 1 2 0 2 1 2', arpOctave: 4, pad: true, padOctave: 3 },
+  bassWave: 'sawtooth',
+});
+
 // --- Telas fora das fases (antes eram laços de 2 compassos) ---------------------------
 
 /** Menu: tema principal, aventureiro e alegre. */
@@ -517,6 +542,13 @@ export const WORLD_SONGS: Record<string, Song> = {
   jelly: world10,
   caramel: world10,
   palace: world10,
+  world11,
+  boss11,
+  mistshore: world11,
+  menhir: world11,
+  fogwood: world11,
+  echo: world11,
+  summit: world11,
   graveyard: world9,
   manor: world9,
   marsh: world9,
@@ -551,5 +583,5 @@ export const WORLD_SONGS: Record<string, Song> = {
 
 /** Música de uma fase oficial (uma por mundo). */
 export function worldSongKey(world: number): string {
-  return `world${Math.min(10, Math.max(1, world))}`;
+  return `world${Math.min(11, Math.max(1, world))}`;
 }

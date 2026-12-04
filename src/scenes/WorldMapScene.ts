@@ -5,7 +5,7 @@ import { sfx } from '../audio/Sfx';
 import { COLORS, hex } from '../gfx/palette';
 import { ensurePixSkin } from '../gfx/skins';
 import { GAME_HEIGHT, GAME_WIDTH } from '../gfx/textures';
-import { LEVELS, LEVELS_PER_WORLD, WORLDS, worldOfLevel } from '../levels';
+import { LEVELS, LEVELS_PER_WORLD, MAIN_LEVELS, WORLDS, worldOfLevel } from '../levels';
 import { ABILITIES } from '../logic/abilities';
 import { isLevelUnlocked, nextPendingLevel } from '../logic/progress';
 import { createMapArt } from '../gfx/mapArt';
@@ -19,7 +19,7 @@ import { announceStarRewards } from '../systems/starRewards';
 import { STAR_BITS, STAR_TIME, countStars, totalStars } from '../logic/stars';
 import { hardUnlocked } from '../logic/hardMode';
 import { playableCount } from '../systems/devMode';
-import { pixelText } from '../ui/text';
+import { pixelText, upperText } from '../ui/text';
 import { onTap } from '../ui/tap';
 import { addEventFx } from '../gfx/eventFx';
 import { currentEvent } from '../systems/events';
@@ -93,6 +93,12 @@ const NODES: { x: number; y: number }[] = [
   { x: 1532, y: 166 },
   { x: 1516, y: 134 },
   { x: 1538, y: 96 },
+  // Mundo 11: Ilha da Névoa
+  { x: 1632, y: 182 },
+  { x: 1664, y: 184 },
+  { x: 1692, y: 166 },
+  { x: 1676, y: 134 },
+  { x: 1698, y: 96 },
 ];
 
 /** Estilo da trilha de cada mundo: borda, chão e detalhe a cada `every` pixels. */
@@ -107,13 +113,14 @@ const TRAILS: { edge: number; fill: number; dot: number; every: number; dotW: nu
   { edge: 0xc99a5a, fill: 0xfff0c0, dot: 0xe8b07a, every: 5, dotW: 2 },
   { edge: 0x1a1c2c, fill: 0x94b0c2, dot: 0x566c86, every: 3, dotW: 1 },
   { edge: 0xe07bb0, fill: 0xf4f4f4, dot: 0xb13e53, every: 3, dotW: 2 },
+  { edge: 0x5e5384, fill: 0xc9bde6, dot: 0x8f80b8, every: 4, dotW: 1 },
 ];
 
 /** Largura total do mapa (a câmera rola para mostrar o Mundo 4). */
 /** Ilha misteriosa "em breve" depois do último mundo (espaço para as próximas atualizações). */
-const MYSTERY = { x: 1664, y: 140 };
+const MYSTERY = { x: 1824, y: 140 };
 
-const MAP_W = 1740;
+const MAP_W = 1900;
 /** Planeta anelado: esconde a fase secreta (só abre clicando ou tocando nele). */
 const PLANET = { x: 372, y: 82 };
 /** Lago de lava do Vale Vulcânico: toca da Salamandra de Magma (chefe opcional). */
@@ -207,7 +214,7 @@ export class WorldMapScene extends Phaser.Scene {
     fixed(this.add.image(starText.x - starText.width - 9, 9, 'star-big', 0).setDepth(31));
 
     // Modo difícil (depois de zerar): chave ao lado do título.
-    if (hardUnlocked(save.bestTimes, LEVELS.length)) {
+    if (hardUnlocked(save.bestTimes, MAIN_LEVELS)) {
       const hardBtn = fixed(new PixelButton(this, 50, 10, '', () => this.toggleHard(), { size: 8, padX: 5, padY: 1, anchor: [0, 0.5], minWidth: 56 }).setDepth(31));
       this.hardBtn = hardBtn;
       this.paintHard();
@@ -566,10 +573,20 @@ export class WorldMapScene extends Phaser.Scene {
     for (const [x, y, k] of [[1552, 124, 'map-lollipop-green'], [1456, 180, 'map-lollipop-blue'], [1530, 200, 'map-lollipop'], [1566, 168, 'map-lollipop']] as const) this.deco(d, k, x, y);
     for (const [x, y] of [[1470, 140], [1500, 204], [1556, 196]] as const) this.deco(d, 'map-bush-candy', x, y);
 
+    // Mundo 11: menires, arbustos de névoa e o pico do Sentinela
+    this.deco(d, 'map-summit', 1700, 112);
+    for (const [x, y] of [[1612, 160], [1648, 204], [1716, 176], [1650, 112]] as const) this.deco(d, 'map-menhir', x, y);
+    for (const [x, y] of [[1630, 140], [1680, 206], [1722, 150]] as const) this.deco(d, 'map-bush-mist', x, y);
+
     this.decorImages = this.placeDecor(d);
     const ghost = this.add.image(1372, 160, 'wisp', 0).setAlpha(0.8);
     this.tweens.add({ targets: ghost, x: 1392, y: 154, alpha: 0.4, duration: 1800, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
     this.add.image(1556, 82, 'boss-icon-pudding').setScale(1.5);
+    this.add.image(1716, 82, 'boss-icon-sentinel').setScale(1.5);
+    for (let i = 0; i < 5; i++) {
+      const mist = this.add.ellipse(1620 + i * 24, 128 + (i % 2) * 40, 40, 9, 0xf4f4f4, 0.2);
+      this.tweens.add({ targets: mist, x: mist.x + 16, alpha: 0.06, duration: 2600 + i * 280, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+    }
 
     // Barquinho e gaivotas no mar
     const boat = this.add.container(170, 214);
@@ -589,7 +606,7 @@ export class WorldMapScene extends Phaser.Scene {
       this.tweens.add({ targets: gull, x: x + 30, y: y + 6, duration: 4000, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
     }
 
-    const labels: [number, number][] = [[70, 50], [250, 176], [404, 212], [556, 214], [712, 214], [868, 214], [1028, 214], [1188, 214], [1348, 214], [1508, 214]];
+    const labels: [number, number][] = [[70, 50], [250, 176], [404, 212], [556, 214], [712, 214], [868, 214], [1028, 214], [1188, 214], [1348, 214], [1508, 214], [1668, 214]];
     labels.forEach(([x, y], i) => pixelText(this, x, y, worldName(i + 1, WORLDS[i].name), { size: 8, color: COLORS.white }).setOrigin(0.5));
     this.drawMysteryIsland(MYSTERY.x, MYSTERY.y);
   }
@@ -853,7 +870,7 @@ export class WorldMapScene extends Phaser.Scene {
     if (pending !== null) this.pendingBtn.setLabel(t(save.bestTimes[pending] === undefined ? 'map.pending' : 'map.pendingStars'));
     this.paintItems();
 
-    this.title.setText(t('map.world', { n: world.id, name: worldName(world.id, world.name).toUpperCase() }));
+    this.title.setText(t('map.world', { n: world.id, name: upperText(worldName(world.id, world.name)) }));
     if (!unlocked) {
       this.info.setText(`${t('map.level', { n: level.id, name: levelName(level) })}\n${t('map.locked')}`).setColor(hex(COLORS.gray));
       this.hint.setLabel(t('map.lockedTag')).setVariant('danger');

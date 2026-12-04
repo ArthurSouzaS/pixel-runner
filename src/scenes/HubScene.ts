@@ -24,7 +24,7 @@ import { PixelButton } from '../ui/Button';
 import { TouchControls } from '../ui/TouchControls';
 
 /** Largura da vila em tiles (cresceu para caber o portal do Mundo 4). */
-const W = 168;
+const W = 184;
 
 /** Mapa da vila: chão com uma colina e algumas plataformas. */
 function villageMap(): string[] {
@@ -114,6 +114,11 @@ export class HubScene extends Phaser.Scene {
       this.scene.start('Cutscene', { id: 'sweets', next: { scene: 'Hub' } });
       return;
     }
+    // Depois do Reino Doce, a Ilha da Névoa surge no mapa: abertura do Mundo 11 (uma vez).
+    if (progress.unlockedLevels > WORLDS[10].firstLevel && !progress.storySeen.includes('mist')) {
+      this.scene.start('Cutscene', { id: 'mist', next: { scene: 'Hub' } });
+      return;
+    }
     this.items = [];
     this.markers = new Map();
     this.nearby = null;
@@ -142,7 +147,7 @@ export class HubScene extends Phaser.Scene {
     const save = saveManager.get();
 
     // Portais dos mundos
-    const portalX = [6, 48, 66, 80, 94, 108, 120, 134, 148, 162];
+    const portalX = [6, 48, 66, 80, 94, 108, 120, 134, 148, 162, 176];
     WORLDS.forEach((world, i) => {
       const x = portalX[i] * TILE_SIZE + 8;
       const open = save.unlockedLevels > world.firstLevel;
@@ -538,6 +543,18 @@ export class HubScene extends Phaser.Scene {
       g.fillStyle(0x1a1c2c).fillCircle(P(162) + dx, ground - 3, 3);
       g.fillStyle(c).fillCircle(P(162) + dx, ground - 3, 2);
     }
+    // Mundo 11: menir com runa, pedrinhas e fiapos de névoa perto do portal
+    g.fillStyle(0x1a1c2c).fillRoundedRect(P(176) - 37, ground - 31, 16, 31, { tl: 6, tr: 6, bl: 0, br: 0 });
+    g.fillStyle(0x8f80b8).fillRoundedRect(P(176) - 36, ground - 30, 14, 30, { tl: 5, tr: 5, bl: 0, br: 0 });
+    g.fillStyle(0xc9bde6).fillRect(P(176) - 34, ground - 27, 2, 24);
+    g.fillStyle(0x5e5384).fillRect(P(176) - 25, ground - 26, 2, 26);
+    g.fillStyle(0xff3b3b).fillRect(P(176) - 30, ground - 20, 2, 2).fillRect(P(176) - 29, ground - 18, 2, 4);
+    g.fillStyle(0x6fae8a).fillRect(P(176) - 36, ground - 28, 4, 2).fillRect(P(176) - 33, ground - 30, 3, 2);
+    for (const [dx, r] of [[22, 4], [30, 3]] as const) {
+      g.fillStyle(0x1a1c2c).fillEllipse(P(176) + dx, ground - r + 1, r * 2 + 2, r * 2);
+      g.fillStyle(0x8f80b8).fillEllipse(P(176) + dx, ground - r + 1, r * 2, r * 2 - 2);
+    }
+    g.fillStyle(0xf4f4f4, 0.35).fillEllipse(P(176) - 10, ground - 4, 40, 8).fillEllipse(P(176) + 34, ground - 6, 30, 6);
   }
 
   private interact(): void {
@@ -600,7 +617,7 @@ export class HubScene extends Phaser.Scene {
       const prog = save.missions.missions[active.id];
       return [{ speaker: npc, key: 'mission.reminder', params: { title: t(`mission.${active.id}.title`), progress: `${prog.progress}/${objectiveTarget(active.objective)}` } }];
     }
-    return hubChatter(npc, save.unlockedLevels, save.stats.bossEclipse > 0, save.storySeen.includes('world4'), save.storySeen.includes('world5'), save.storySeen.includes('world6'), save.storySeen.includes('world7'), save.storySeen.includes('world8'), save.storySeen.includes('world9'), save.storySeen.includes('world10'));
+    return hubChatter(npc, save.unlockedLevels, save.stats.bossEclipse > 0, save.storySeen.includes('world4'), save.storySeen.includes('world5'), save.storySeen.includes('world6'), save.storySeen.includes('world7'), save.storySeen.includes('world8'), save.storySeen.includes('world9'), save.storySeen.includes('world10'), save.storySeen.includes('world11'));
   }
 
   private refreshMarkers(): void {

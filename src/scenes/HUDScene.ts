@@ -3,7 +3,7 @@ import { COLORS } from '../gfx/palette';
 import { GAME_HEIGHT, GAME_WIDTH } from '../gfx/textures';
 import { isTouchDevice, touchState, usingTouch } from '../input/touchState';
 import { formatScore, formatTime, formatTimePrecise } from '../logic/score';
-import { pixelText } from '../ui/text';
+import { pixelText, upperText } from '../ui/text';
 import { TouchControls } from '../ui/TouchControls';
 import { POWERUPS } from '../logic/powerups';
 import { t } from '../i18n';
@@ -237,7 +237,7 @@ export class HUDScene extends Phaser.Scene {
     const card = this.add.container(GAME_WIDTH / 2, GAME_HEIGHT / 2 - 30);
     card.add(this.add.rectangle(0, 0, 320, 56, COLORS.ink, 0.8).setStrokeStyle(2, COLORS.yellow));
     card.add(pixelText(this, 0, -14, n, { size: 8, color: COLORS.cyan }).setOrigin(0.5));
-    card.add(pixelText(this, 0, 2, name.toUpperCase(), { size: 12, color: COLORS.yellow }).setOrigin(0.5));
+    card.add(pixelText(this, 0, 2, upperText(name), { size: 12, color: COLORS.yellow }).setOrigin(0.5));
     card.add(pixelText(this, 0, 18, subtitle, { size: 8, scalable: true }).setOrigin(0.5));
     card.setScale(0.6).setAlpha(0);
     this.tweens.add({ targets: card, scale: 1, alpha: 1, duration: 300, ease: 'Back.easeOut' });

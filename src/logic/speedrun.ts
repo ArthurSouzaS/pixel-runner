@@ -2,7 +2,7 @@
  * Speedrun: categorias, splits e recordes pessoais. Módulo puro.
  * Os tempos são o tempo de jogo de cada fase (sem contar transições).
  */
-import { LEVELS_PER_WORLD, TOTAL_LEVELS } from '../levels';
+import { LEVELS_PER_WORLD, MAIN_LEVELS, TOTAL_LEVELS } from '../levels';
 
 export interface SpeedrunCategory {
   id: string;
@@ -11,7 +11,8 @@ export interface SpeedrunCategory {
 }
 
 export function categoryFor(id: string): SpeedrunCategory | null {
-  if (id === 'all') return { id, levels: Array.from({ length: TOTAL_LEVELS }, (_, i) => i) };
+  // "Jogo completo" é a campanha principal (1 a 50): os recordes antigos continuam valendo.
+  if (id === 'all') return { id, levels: Array.from({ length: MAIN_LEVELS }, (_, i) => i) };
   const world = /^world-(\d+)$/.exec(id);
   if (world) {
     const w = Number(world[1]) - 1;
@@ -31,7 +32,7 @@ export function availableCategories(unlockedLevels: number): string[] {
   const out: string[] = [];
   const worlds = Math.ceil(TOTAL_LEVELS / LEVELS_PER_WORLD);
   for (let w = 1; w <= worlds; w++) if (unlockedLevels >= w * LEVELS_PER_WORLD) out.push(`world-${w}`);
-  if (unlockedLevels >= TOTAL_LEVELS) out.push('all');
+  if (unlockedLevels >= MAIN_LEVELS) out.push('all');
   for (let l = 0; l < Math.min(unlockedLevels, TOTAL_LEVELS); l++) out.push(`level-${l}`);
   return out;
 }

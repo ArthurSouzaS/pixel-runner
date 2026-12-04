@@ -5,7 +5,7 @@
 
 export type NpcId = 'elder' | 'lumi' | 'captain' | 'astro';
 /** `vulto`: o Capitão Vulto, que só fala ao fim da luta no planeta secreto. */
-export type Speaker = NpcId | 'pix' | 'vulto' | 'baron' | 'pudding';
+export type Speaker = NpcId | 'pix' | 'vulto' | 'baron' | 'pudding' | 'sentinel';
 
 /** Cores do retrato do Capitão Vulto (feito a partir do desenho do Pix). */
 export const VULTO_PORTRAIT_COLORS: Record<string, string> = { l: 'T', t: 'T', T: 'd', o: 'p', G: 'd' };
@@ -32,7 +32,7 @@ export const NPCS: Record<NpcId, NpcInfo> = {
   astro: { id: 'astro', nameKey: 'npc.astro', texture: 'npc-astro' },
 };
 
-export type CutsceneId = 'intro' | 'world1' | 'world2' | 'world3' | 'world4' | 'abyss' | 'world5' | 'forest' | 'world6' | 'fortress' | 'world7' | 'desert' | 'world8' | 'haunted' | 'world9' | 'sweets' | 'world10';
+export type CutsceneId = 'intro' | 'world1' | 'world2' | 'world3' | 'world4' | 'abyss' | 'world5' | 'forest' | 'world6' | 'fortress' | 'world7' | 'desert' | 'world8' | 'haunted' | 'world9' | 'sweets' | 'world10' | 'mist' | 'world11';
 
 export interface Cutscene {
   id: CutsceneId;
@@ -263,6 +263,32 @@ export const CUTSCENES: Record<CutsceneId, Cutscene> = {
       line('captain', 'story.world10.5'),
     ],
   },
+  // Depois do Mundo 10: a Ilha da Névoa surge no mapa.
+  mist: {
+    id: 'mist',
+    backdrop: 50,
+    cast: ['pix', 'astro', 'elder', 'captain', 'lumi'],
+    lines: [
+      line('astro', 'story.mist.1'),
+      line('elder', 'story.mist.2'),
+      line('captain', 'story.mist.3'),
+      line('pix', 'story.mist.4'),
+      line('lumi', 'story.mist.5'),
+    ],
+  },
+  // Fim do Mundo 11: o Sentinela se acalma e o terceiro portal secreto acorda.
+  world11: {
+    id: 'world11',
+    backdrop: 54,
+    cast: ['pix', 'elder', 'astro', 'captain', 'lumi'],
+    lines: [
+      line('elder', 'story.world11.1'),
+      line('astro', 'story.world11.2'),
+      line('captain', 'story.world11.3'),
+      line('pix', 'story.world11.4'),
+      line('lumi', 'story.world11.5'),
+    ],
+  },
 };
 
 // (mais cenas abaixo: abertura e final do Mundo 5)
@@ -278,6 +304,7 @@ export function cutsceneAfterLevel(levelIndex: number): CutsceneId | null {
   if (levelIndex === 39) return 'world8';
   if (levelIndex === 44) return 'world9';
   if (levelIndex === 49) return 'world10';
+  if (levelIndex === 54) return 'world11';
   return null;
 }
 
@@ -285,9 +312,9 @@ export function cutsceneAfterLevel(levelIndex: number): CutsceneId | null {
  * Fala de um NPC na vila conforme o progresso (fases liberadas).
  * Cada NPC tem falas por etapa: antes do Mundo 2, antes do Mundo 3 e depois.
  */
-export function hubChatter(npc: NpcId, unlockedLevels: number, finished: boolean, volcanoDone = false, abyssDone = false, forestDone = false, fortressDone = false, desertDone = false, hauntedDone = false, sweetsDone = false): DialogueLine[] {
+export function hubChatter(npc: NpcId, unlockedLevels: number, finished: boolean, volcanoDone = false, abyssDone = false, forestDone = false, fortressDone = false, desertDone = false, hauntedDone = false, sweetsDone = false, mistDone = false): DialogueLine[] {
   // Estágio 4: depois do Mundo 4 os NPCs dão pistas do planeta secreto. Estágio 5: depois do Mundo 5.
-  const stage = sweetsDone ? 10 : hauntedDone ? 9 : desertDone ? 8 : fortressDone ? 7 : forestDone ? 6 : abyssDone ? 5 : volcanoDone ? 4 : finished ? 3 : unlockedLevels > 10 ? 2 : unlockedLevels > 5 ? 1 : 0;
+  const stage = mistDone ? 11 : sweetsDone ? 10 : hauntedDone ? 9 : desertDone ? 8 : fortressDone ? 7 : forestDone ? 6 : abyssDone ? 5 : volcanoDone ? 4 : finished ? 3 : unlockedLevels > 10 ? 2 : unlockedLevels > 5 ? 1 : 0;
   return [line(npc, `story.hub.${npc}.${stage}`)];
 }
 
@@ -297,7 +324,7 @@ export function allStoryKeys(): string[] {
   for (const c of Object.values(CUTSCENES)) c.lines.forEach((l) => keys.add(l.key));
   for (const npc of Object.keys(NPCS) as NpcId[]) {
     keys.add(NPCS[npc].nameKey);
-    for (let stage = 0; stage <= 8; stage++) keys.add(`story.hub.${npc}.${stage}`);
+    for (let stage = 0; stage <= 11; stage++) keys.add(`story.hub.${npc}.${stage}`);
   }
   return [...keys];
 }

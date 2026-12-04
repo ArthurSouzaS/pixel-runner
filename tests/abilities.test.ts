@@ -50,12 +50,13 @@ describe('habilidades', () => {
     expect(sanitizeSave({ abilities: 'glide' }, 10).abilities).toEqual([]);
   });
 
-  it('cada habilidade tem um orbe numa fase do Mundo 2, em ordem', () => {
+  it('cada habilidade tem um orbe numa fase (três no Mundo 2, o pisão no Mundo 11)', () => {
     const withOrb = LEVELS.filter((l) => l.ability);
     expect(withOrb.map((l) => [l.id, l.ability])).toEqual([
       [6, 'wallClimb'],
       [7, 'glide'],
       [8, 'charge'],
+      [51, 'pound'],
     ]);
     for (const level of withOrb) expect(parseLevel(level.map).ability).not.toBeNull();
     for (const level of LEVELS.filter((l) => !l.ability)) expect(parseLevel(level.map).ability).toBeNull();

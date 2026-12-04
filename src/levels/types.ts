@@ -60,9 +60,15 @@ export type ThemeKey =
   | 'cocoa'
   | 'jelly'
   | 'caramel'
-  | 'palace';
+  | 'palace'
+  // Mundo 11: Ilha da Névoa
+  | 'mistshore'
+  | 'menhir'
+  | 'fogwood'
+  | 'echo'
+  | 'summit';
 
-export type BossKind = 'core' | 'storm' | 'eclipse' | 'colossus' | 'tree' | 'titan' | 'scarab' | 'baron' | 'pudding' | 'orelha' | 'vulto' | 'magma';
+export type BossKind = 'core' | 'storm' | 'eclipse' | 'colossus' | 'tree' | 'titan' | 'scarab' | 'baron' | 'pudding' | 'sentinel' | 'orelha' | 'vulto' | 'magma';
 
 export interface LevelTheme {
   key: ThemeKey;
@@ -211,6 +217,8 @@ export interface LevelData {
   sandstorm?: SandstormData;
   /** Blocos que trocam a cada pulo (Mundo 9): uns ficam sólidos e os outros vazados. */
   switchBlocks?: SwitchBlockData[];
+  /** Plataformas de névoa (Mundo 11): viram pedra por alguns segundos depois de um pisão. */
+  mistBlocks?: TileRect[];
   /** Blocos de gelatina (Mundo 10): quem cai em cima quica. */
   jellies?: TileRect[];
   /** Nuvens de algodão-doce (Mundo 10): afundam devagar com alguém em cima. */

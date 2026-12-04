@@ -72,3 +72,8 @@ export function enlargeTextHitAreas(): void {
     return out;
   };
 }
+
+/** Caixa alta segura para a fonte do jogo, que não tem "É" nem "Í" maiúsculos (viram "E" e "I"). */
+export function upperText(text: string): string {
+  return text.toUpperCase().replace(/É/g, 'E').replace(/Í/g, 'I');
+}

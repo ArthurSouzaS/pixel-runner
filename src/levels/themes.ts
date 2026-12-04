@@ -2,7 +2,7 @@ import { LEVELS } from './index';
 import type { LevelTheme, ThemeKey } from './types';
 
 /** Temas disponíveis (na ordem em que aparecem no jogo) e seus nomes. */
-export const THEME_KEYS: readonly ThemeKey[] = ['grass', 'cave', 'factory', 'ice', 'castle', 'frost', 'reef', 'ruins', 'sky', 'storm', 'moon', 'station', 'nebula', 'belt', 'citadel', 'ash', 'forge', 'magma', 'obsidian', 'caldera', 'geode', 'lake', 'mine', 'prism', 'abyss', 'forest', 'swamp', 'canopy', 'hollow', 'grove', 'gearworks', 'pipeline', 'assembly', 'circuit', 'bastion', 'dunes', 'oasis', 'pyramid', 'tomb', 'sanctum', 'graveyard', 'manor', 'marsh', 'catacomb', 'belfry', 'sweets', 'cocoa', 'jelly', 'caramel', 'palace'];
+export const THEME_KEYS: readonly ThemeKey[] = ['grass', 'cave', 'factory', 'ice', 'castle', 'frost', 'reef', 'ruins', 'sky', 'storm', 'moon', 'station', 'nebula', 'belt', 'citadel', 'ash', 'forge', 'magma', 'obsidian', 'caldera', 'geode', 'lake', 'mine', 'prism', 'abyss', 'forest', 'swamp', 'canopy', 'hollow', 'grove', 'gearworks', 'pipeline', 'assembly', 'circuit', 'bastion', 'dunes', 'oasis', 'pyramid', 'tomb', 'sanctum', 'graveyard', 'manor', 'marsh', 'catacomb', 'belfry', 'sweets', 'cocoa', 'jelly', 'caramel', 'palace', 'mistshore', 'menhir', 'fogwood', 'echo', 'summit'];
 
 export const THEME_NAMES: Record<ThemeKey, string> = {
   grass: 'Campos',
@@ -57,6 +57,11 @@ export const THEME_NAMES: Record<ThemeKey, string> = {
   jelly: 'Gelatina',
   caramel: 'Caramelo',
   palace: 'Palácio doce',
+  mistshore: 'Praia da névoa',
+  menhir: 'Campo de menires',
+  fogwood: 'Bosque nublado',
+  echo: 'Caverna dos ecos',
+  summit: 'Cume do Sentinela',
 };
 
 /** Paleta completa de um tema, reaproveitando as cores das fases oficiais. */

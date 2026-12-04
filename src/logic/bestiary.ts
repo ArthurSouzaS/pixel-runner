@@ -29,6 +29,7 @@ const BOSSES: { id: BossKind; texture: string; secret?: string; placeKey?: strin
   { id: 'scarab', texture: 'scarab' },
   { id: 'baron', texture: 'baron' },
   { id: 'pudding', texture: 'pudding' },
+  { id: 'sentinel', texture: 'sentinel' },
   { id: 'orelha', texture: 'orelha', secret: 'secret-cleared:orelha' },
   { id: 'vulto', texture: 'vulto', secret: 'secret-cleared:vulto' },
   { id: 'magma', texture: 'magma', secret: 'secret-cleared:magma', placeKey: 'bestiary.volcanoPlace' },

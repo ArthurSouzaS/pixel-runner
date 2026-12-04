@@ -1,4 +1,5 @@
 import { BASE_HEIGHT, BASE_WIDTH, gameSizeFor } from '../logic/viewport';
+import { createMistTextures } from './mistArt';
 import { isTouchDevice } from '../input/touchState';
 import Phaser from 'phaser';
 import type { LevelTheme, ThemeKey } from '../levels/types';
@@ -129,6 +130,7 @@ export const BASE_GRAVITY = 950;
 
 /** Gera todas as texturas fixas do jogo (sprites e ícones). */
 export function createSpriteTextures(scene: Phaser.Scene): void {
+  createMistTextures(scene);
   createSheet(scene, 'pix', PIX_FRAMES);
   createSheet(scene, 'walker', WALKER_FRAMES);
   createSheet(scene, 'hopper', HOPPER_FRAMES);
@@ -564,6 +566,32 @@ const TILE_COLORS: Record<ThemeKey, TileColors> = {
     fill: '#ff9ecb', fillDark: PALETTE.r, fillLight: PALETTE.w,
     block: PALETTE.c, blockLight: PALETTE.w, blockDark: PALETTE.B,
   },
+  // Mundo 11: Ilha da Névoa (pedra lilás e musgo, sob a névoa)
+  mistshore: {
+    top: '#c9bde6', topLight: PALETTE.w, topDark: '#8f80b8',
+    fill: '#5e5384', fillDark: PALETTE.k, fillLight: '#8f80b8',
+    block: '#8f80b8', blockLight: '#c9bde6', blockDark: '#5e5384',
+  },
+  menhir: {
+    top: '#6fae8a', topLight: PALETTE.l, topDark: PALETTE.T,
+    fill: '#5e5384', fillDark: PALETTE.k, fillLight: '#8f80b8',
+    block: PALETTE.g, blockLight: PALETTE.w, blockDark: PALETTE.G,
+  },
+  fogwood: {
+    top: PALETTE.T, topLight: '#6fae8a', topDark: PALETTE.n,
+    fill: PALETTE.d, fillDark: PALETTE.k, fillLight: '#5e5384',
+    block: '#8f80b8', blockLight: '#c9bde6', blockDark: '#5e5384',
+  },
+  echo: {
+    top: '#8f80b8', topLight: '#c9bde6', topDark: '#5e5384',
+    fill: '#2e2648', fillDark: PALETTE.k, fillLight: '#5e5384',
+    block: PALETTE.n, blockLight: PALETTE.b, blockDark: PALETTE.k,
+  },
+  summit: {
+    top: PALETTE.w, topLight: PALETTE.w, topDark: '#c9bde6',
+    fill: '#8f80b8', fillDark: '#5e5384', fillLight: '#c9bde6',
+    block: '#5e5384', blockLight: '#8f80b8', blockDark: '#2e2648',
+  },
 };
 
 function px(ctx: CanvasRenderingContext2D, color: string, x: number, y: number, w = 1, h = 1): void {
@@ -786,6 +814,11 @@ const STYLE_BY_THEME: Record<ThemeKey, [SilhouetteStyle, SilhouetteStyle]> = {
   jelly: ['round', 'round'],
   caramel: ['blocks', 'stalactites'],
   palace: ['towers', 'towers'],
+  mistshore: ['round', 'peaks'],
+  menhir: ['blocks', 'round'],
+  fogwood: ['round', 'round'],
+  echo: ['stalactites', 'blocks'],
+  summit: ['peaks', 'peaks'],
 };
 
 function drawSilhouette(

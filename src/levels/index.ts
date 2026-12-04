@@ -48,6 +48,11 @@ import { level47 } from './level47';
 import { level48 } from './level48';
 import { level49 } from './level49';
 import { level50 } from './level50';
+import { level51 } from './level51';
+import { level52 } from './level52';
+import { level53 } from './level53';
+import { level54 } from './level54';
+import { level55 } from './level55';
 import type { LevelData } from './types';
 
 /**
@@ -55,9 +60,14 @@ import type { LevelData } from './types';
  * (a 15 é o chefe final da história); no Mundo 4 a última é a fuga da lava e no Mundo 5
  * o Colosso de Cristal; no Mundo 6, a Árvore Anciã; no Mundo 7, o Titã de Aço; no Mundo 8, o Escaravelho Dourado.
  */
-export const LEVELS: readonly LevelData[] = [level1, level2, level3, level4, level5, level6, level7, level8, level9, level10, level11, level12, level13, level14, level15, level16, level17, level18, level19, level20, level21, level22, level23, level24, level25, level26, level27, level28, level29, level30, level31, level32, level33, level34, level35, level36, level37, level38, level39, level40, level41, level42, level43, level44, level45, level46, level47, level48, level49, level50];
+export const LEVELS: readonly LevelData[] = [level1, level2, level3, level4, level5, level6, level7, level8, level9, level10, level11, level12, level13, level14, level15, level16, level17, level18, level19, level20, level21, level22, level23, level24, level25, level26, level27, level28, level29, level30, level31, level32, level33, level34, level35, level36, level37, level38, level39, level40, level41, level42, level43, level44, level45, level46, level47, level48, level49, level50, level51, level52, level53, level54, level55];
 
 export const TOTAL_LEVELS = LEVELS.length;
+/**
+ * Fases da campanha principal (até o Rei Pudim). O Mundo 11 veio depois: o modo difícil
+ * continua liberado para quem já tinha zerado as 50.
+ */
+export const MAIN_LEVELS = 50;
 export const LEVELS_PER_WORLD = 5;
 
 export interface WorldInfo {
@@ -78,6 +88,7 @@ export const WORLDS: readonly WorldInfo[] = [
   { id: 8, name: 'Areias Douradas', firstLevel: 35 },
   { id: 9, name: 'Vale Assombrado', firstLevel: 40 },
   { id: 10, name: 'Reino Doce', firstLevel: 45 },
+  { id: 11, name: 'Ilha da Névoa', firstLevel: 50 },
 ];
 
 export function worldOfLevel(levelIndex: number): WorldInfo {

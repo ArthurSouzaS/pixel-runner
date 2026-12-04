@@ -634,7 +634,7 @@ const AQUA: CupColors = { light: 0xf4f4f4, mid: 0x73eff7, dark: 0x3b5dc9 };
 function trophyStyle(id: string): CupColors & { emblem: Emblem } {
   const world = /^world(\d+)$/.exec(id);
   if (world) {
-    const colors = [0x38b764, 0x73eff7, 0xd9a0ff, 0xef7d57, 0xc4cfdb, 0xa7f070, 0x94b0c2, 0xef7d57, 0x9aa7ff, 0xff9ecb];
+    const colors = [0x38b764, 0x73eff7, 0xd9a0ff, 0xef7d57, 0xc4cfdb, 0xa7f070, 0x94b0c2, 0xef7d57, 0x9aa7ff, 0xff9ecb, 0xc9bde6];
     return { ...GOLD, emblem: { number: Number(world[1]), color: colors[Number(world[1]) - 1] ?? 0xf4f4f4 } };
   }
   switch (id) {
@@ -647,6 +647,7 @@ function trophyStyle(id: string): CupColors & { emblem: Emblem } {
     case 'scarab':
     case 'baron':
     case 'pudding':
+    case 'sentinel':
       return { ...SILVER, emblem: { texture: `boss-icon-${id}` } };
     case 'orelha':
       return { ...CRYSTAL, emblem: { texture: 'bone' } };

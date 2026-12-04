@@ -39,6 +39,7 @@ const BOSSES: [string, string][] = [
   ['scarab', 'ESCARAVELHO DOURADO'],
   ['baron', 'BARÃO ESPECTRAL'],
   ['pudding', 'REI PUDIM'],
+  ['sentinel', 'SENTINELA DA NÉVOA'],
 ];
 
 function creditLines(): Line[] {
