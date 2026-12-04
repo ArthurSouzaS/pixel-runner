@@ -1794,7 +1794,36 @@ export class LevelScene extends Phaser.Scene {
     const cam = this.cameras.main;
     if (this.boss) {
       cam.stopFollow();
-      cam.pan((this.player.x + this.boss.x) / 2, this.player.y - 20, 600, 'Sine.easeInOut');
+      // Enquadramento calculado aqui: o pan/centerOn do Phaser não considera o zoom da
+      // resolução 2x (com a origem da câmera no canto) e jogava o ponto para fora da tela —
+      // o chefe ficava fora do quadro durante a conversa. Centra entre os dois, mas sempre
+      // com o chefe (quem fala) à vista.
+      const viewW = cam.width / cam.zoom;
+      const viewH = cam.height / cam.zoom;
+      const margin = 48;
+      // Longe demais para os dois caberem na tela: o Pix anda até perto do chefe.
+      const pl = this.player;
+      const far = Math.abs(pl.x - this.boss.x) - (viewW - margin * 2 - 40);
+      if (far > 0 && !pl.dead) {
+        const dir = Math.sign(this.boss.x - pl.x);
+        const tx = pl.x + dir * far;
+        pl.setFlipX(dir < 0);
+        pl.anims.play(`${pl.texture.key}-run`, true);
+        this.tweens.add({
+          targets: pl,
+          x: tx,
+          duration: Math.min(900, far * 4),
+          onUpdate: () => pl.body.reset(pl.x, pl.y),
+          onComplete: () => pl.anims.play(`${pl.texture.key}-idle`, true),
+        });
+      }
+      let cx = ((far > 0 ? pl.x + Math.sign(this.boss.x - pl.x) * far : pl.x) + this.boss.x) / 2;
+      cx = Phaser.Math.Clamp(cx, this.boss.x - viewW / 2 + margin, this.boss.x + viewW / 2 - margin);
+      const cy = Math.max(pl.y, this.boss.y) - 20;
+      const b = cam.getBounds();
+      const sx = Phaser.Math.Clamp(cx - viewW / 2, b.x, Math.max(b.x, b.right - viewW));
+      const sy = Phaser.Math.Clamp(cy - viewH / 2, b.y, Math.max(b.y, b.bottom - viewH));
+      this.tweens.add({ targets: cam, scrollX: sx, scrollY: sy, duration: 600, ease: 'Sine.easeInOut' });
     }
     this.dialogue.play(lines, () => {
       if (this.mode === 'single') cam.startFollow(this.player, true, 0.15, 0.12);
