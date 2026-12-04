@@ -25,6 +25,7 @@ import { RemapScene } from './scenes/RemapScene';
 import { TouchLayoutScene } from './scenes/TouchLayoutScene';
 import { SecretPlanetScene } from './scenes/SecretPlanetScene';
 import { PixRoomScene } from './scenes/PixRoomScene';
+import { BestiaryScene } from './scenes/BestiaryScene';
 import { PowerUpScene } from './scenes/PowerUpScene';
 import { MissionLogScene } from './scenes/MissionLogScene';
 import { EndingScene } from './scenes/EndingScene';
@@ -83,7 +84,7 @@ const config: Phaser.Types.Core.GameConfig = {
   input: {
     activePointers: 4,
   },
-  scene: [BootScene, StartTipScene, GamepadScene, MenuScene, HubScene, CutsceneScene, MissionLogScene, QuestsScene, ModesScene, InfiniteScene, PowerUpScene, DailyScene, SpeedrunScene, BossRushScene, AccessibilityScene, RemapScene, TouchLayoutScene, WorldMapScene, SecretPlanetScene, PixRoomScene, OptionsScene, DevScene, SaveSlotsScene, TwoPlayerScene, EditorScene, ShopScene, AchievementsScene, CreditsScene, LevelScene, HUDScene, PauseScene, TutorialScene, GameOverScene, EndingScene, ToastScene],
+  scene: [BootScene, StartTipScene, GamepadScene, MenuScene, HubScene, CutsceneScene, MissionLogScene, QuestsScene, ModesScene, InfiniteScene, PowerUpScene, DailyScene, SpeedrunScene, BossRushScene, AccessibilityScene, RemapScene, TouchLayoutScene, WorldMapScene, SecretPlanetScene, PixRoomScene, BestiaryScene, OptionsScene, DevScene, SaveSlotsScene, TwoPlayerScene, EditorScene, ShopScene, AchievementsScene, CreditsScene, LevelScene, HUDScene, PauseScene, TutorialScene, GameOverScene, EndingScene, ToastScene],
 };
 
 // O AudioContext só pode começar após um gesto do usuário.
