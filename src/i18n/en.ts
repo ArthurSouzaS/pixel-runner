@@ -1375,4 +1375,6 @@ export const en: Dictionary = {
   "share.detail.infinite": "Endless mode - {n} rooms",
   "share.detail.progress": "{ach} achievements - level {lv}",
   "share.detail.score": "Adventure score",
+  "map.pending": "Next to clear >",
+  "map.pendingStars": "Missing stars >",
 };

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { clampUnlocked, isFinalLevel, isLevelUnlocked, nextLevelIndex, unlockAfterClear } from '../src/logic/progress';
+import { clampUnlocked, isFinalLevel, isLevelUnlocked, nextLevelIndex, nextPendingLevel, unlockAfterClear } from '../src/logic/progress';
 
 describe('progresso entre fases', () => {
   it('sempre deixa ao menos a primeira fase desbloqueada', () => {
@@ -33,5 +33,22 @@ describe('progresso entre fases', () => {
     expect(nextLevelIndex(4, 5)).toBeNull();
     expect(isFinalLevel(4, 5)).toBe(true);
     expect(isFinalLevel(3, 5)).toBe(false);
+  });
+});
+
+describe('nextPendingLevel', () => {
+  const stars = (m: Record<number, number>) => (i: number) => m[i] ?? 0;
+  it('vai para a próxima fase não concluída, dando a volta', () => {
+    const cleared = (i: number) => i !== 1 && i !== 4;
+    expect(nextPendingLevel(0, 6, cleared, stars({}))).toBe(1);
+    expect(nextPendingLevel(1, 6, cleared, stars({}))).toBe(4);
+    expect(nextPendingLevel(4, 6, cleared, stars({}))).toBe(1);
+  });
+  it('com tudo concluído, procura as fases sem as 3 estrelas', () => {
+    expect(nextPendingLevel(0, 3, () => true, stars({ 0: 3, 1: 3, 2: 1 }))).toBe(2);
+  });
+  it('não falta nada (ou só a fase atual): null', () => {
+    expect(nextPendingLevel(0, 3, () => true, stars({ 0: 3, 1: 3, 2: 3 }))).toBeNull();
+    expect(nextPendingLevel(2, 3, (i) => i !== 2, stars({}))).toBeNull();
   });
 });

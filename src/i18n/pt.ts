@@ -975,4 +975,6 @@ export const pt: Dictionary = {
   "share.detail.infinite": "Modo infinito - {n} salas",
   "share.detail.progress": "{ach} conquistas - fase {lv}",
   "share.detail.score": "Pontos na aventura",
+  "map.pending": "Próxima pendente >",
+  "map.pendingStars": "Faltam estrelas >",
 };

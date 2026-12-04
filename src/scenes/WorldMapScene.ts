@@ -7,7 +7,7 @@ import { ensurePixSkin } from '../gfx/skins';
 import { GAME_HEIGHT, GAME_WIDTH } from '../gfx/textures';
 import { LEVELS, LEVELS_PER_WORLD, WORLDS, worldOfLevel } from '../levels';
 import { ABILITIES } from '../logic/abilities';
-import { isLevelUnlocked } from '../logic/progress';
+import { isLevelUnlocked, nextPendingLevel } from '../logic/progress';
 import { findSkin } from '../logic/shop';
 import { formatScore, formatTime } from '../logic/score';
 import { saveManager } from '../systems/saveManager';
@@ -98,6 +98,7 @@ export class WorldMapScene extends Phaser.Scene {
   private info!: Phaser.GameObjects.Text;
   private hint!: PixelButton;
   private backBtn!: PixelButton;
+  private pendingBtn!: PixelButton;
   private hardBtn: PixelButton | null = null;
   private starting = false;
   private selRing!: Phaser.GameObjects.Arc;
@@ -178,6 +179,8 @@ export class WorldMapScene extends Phaser.Scene {
     const playW = Math.max(this.hint.setLabel(t('map.lockedTag')).buttonWidth, this.hint.setLabel(t('map.playButton')).buttonWidth);
     this.hint.setMinWidth(playW);
     this.backBtn = fixed(new PixelButton(this, GAME_WIDTH - 18 - playW, GAME_HEIGHT - 24, t('map.backButton'), () => this.back(), { variant: 'secondary', size: 10, anchor: [1, 0.5], minWidth: 70, padY: 5 }).setDepth(31));
+    // Atalho para a próxima fase que falta (não concluída; depois, sem as 3 estrelas).
+    this.pendingBtn = fixed(new PixelButton(this, GAME_WIDTH - 10, GAME_HEIGHT - 62, t('map.pending'), () => this.goPending(), { variant: 'accent', size: 8, anchor: [1, 0.5], padY: 3 }).setDepth(31));
     // Barras e textos ficam parados enquanto o mapa rola.
     ui.forEach((o) => (o as unknown as Phaser.GameObjects.Components.ScrollFactor).setScrollFactor(0));
 
@@ -191,6 +194,7 @@ export class WorldMapScene extends Phaser.Scene {
     kb?.on('keydown-DOWN', () => this.switchWorld(-1));
     kb?.on('keydown-S', () => this.switchWorld(-1));
     kb?.on('keydown-H', () => this.toggleHard());
+    kb?.on('keydown-N', () => this.goPending());
     kb?.on('keydown-ENTER', () => this.play());
     kb?.on('keydown-SPACE', () => this.play());
     kb?.on('keydown-ESC', () => this.back());
@@ -866,6 +870,9 @@ export class WorldMapScene extends Phaser.Scene {
       this.tweens.add({ targets: this.pix, y: node.y - 26, duration: 130, yoyo: true, ease: 'Quad.easeOut', onComplete: () => this.pix.setY(node.y - 14) });
     }
     this.pix.setAlpha(unlocked ? 1 : 0.4);
+    const pending = this.pendingTarget();
+    this.pendingBtn.setVisible(pending !== null);
+    if (pending !== null) this.pendingBtn.setLabel(t(save.bestTimes[pending] === undefined ? 'map.pending' : 'map.pendingStars'));
 
     this.title.setText(t('map.world', { n: world.id, name: worldName(world.id, world.name).toUpperCase() }));
     if (!unlocked) {
@@ -894,6 +901,18 @@ export class WorldMapScene extends Phaser.Scene {
       this.info.setText(`${head}\n${extras.join(' · ')}`);
     }
     this.hint.setLabel(t('map.playButton')).setVariant('primary');
+  }
+
+  private pendingTarget(): number | null {
+    const save = saveManager.get();
+    return nextPendingLevel(this.index, Math.min(playableCount(), LEVELS.length), (i) => save.bestTimes[i] !== undefined, (i) => countStars(save.stars.levels[i] ?? 0));
+  }
+
+  /** Pula para a próxima fase pendente (o mapa rola até ela, se for de outro mundo). */
+  private goPending(): void {
+    const target = this.pendingTarget();
+    if (target === null || this.starting) return;
+    this.select(target);
   }
 
   private toggleHard(): void {

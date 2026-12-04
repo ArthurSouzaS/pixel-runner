@@ -28,3 +28,21 @@ export function nextLevelIndex(clearedIndex: number, totalLevels: number): numbe
 export function isFinalLevel(levelIndex: number, totalLevels: number): boolean {
   return levelIndex === totalLevels - 1;
 }
+
+/**
+ * Próxima fase "pendente" a partir da escolhida (dando a volta): primeiro as liberadas ainda
+ * não concluídas; se todas já foram concluídas, as que ainda não têm as 3 estrelas.
+ * `null` quando não falta nada (ou só falta a própria fase escolhida).
+ */
+export function nextPendingLevel(current: number, playable: number, cleared: (i: number) => boolean, stars: (i: number) => number): number | null {
+  const n = Math.max(0, playable);
+  const pick = (want: (i: number) => boolean): number | null => {
+    for (let k = 1; k <= n; k++) {
+      const i = (current + k) % n;
+      if (want(i)) return i === current ? null : i;
+    }
+    return null;
+  };
+  const anyUncleared = Array.from({ length: n }, (_, i) => i).some((i) => !cleared(i));
+  return anyUncleared ? pick((i) => !cleared(i)) : pick((i) => stars(i) < 3);
+}
