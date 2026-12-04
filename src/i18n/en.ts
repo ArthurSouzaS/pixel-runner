@@ -1447,7 +1447,7 @@ export const en: Dictionary = {
   "share.invite": "Can you beat me? Play free:",
   "clip.title": "Clip",
   "clip.save": "Save clip",
-  "clip.share": "Share",
+  "clip.share": "Share clip",
   "clip.saved": "Clip saved to your device!",
   "clip.savedShare": "Clip saved and message copied!",
   "clip.fail": "Could not record the clip.",

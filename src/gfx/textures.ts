@@ -1,3 +1,4 @@
+import { createColossusSheet } from './colossusArt';
 import { ensurePixSkin } from './skins';
 import { REFLEXO_COLORS } from '../story/story';
 import { BASE_HEIGHT, BASE_WIDTH, gameSizeFor } from '../logic/viewport';
@@ -91,7 +92,6 @@ import {
   GAMEPAD_ICON_ART,
   CRYSTAL_PLATFORM_ART,
   STALACTITE_ART,
-  COLOSSUS_FRAMES,
   BOSS_ICON_COLOSSUS,
   VULTO_FRAMES,
   BONE_ART,
@@ -221,7 +221,7 @@ export function createSpriteTextures(scene: Phaser.Scene): void {
   createSheet(scene, 'gamepad-icon', [GAMEPAD_ICON_ART]);
   createSheet(scene, 'crystal-platform', [CRYSTAL_PLATFORM_ART]);
   createSheet(scene, 'stalactite', [STALACTITE_ART]);
-  createSheet(scene, 'colossus', COLOSSUS_FRAMES, 2);
+  createColossusSheet(scene);
   createSheet(scene, 'boss-icon-colossus', [BOSS_ICON_COLOSSUS]);
   createSheet(scene, 'vulto', VULTO_FRAMES, 2);
   createSheet(scene, 'bone', [BONE_ART]);

@@ -1447,7 +1447,7 @@ export const ja: Dictionary = {
   "share.invite": "きみはぼくに勝てる？無料であそぼう：",
   "clip.title": "クリップ",
   "clip.save": "クリップを保存",
-  "clip.share": "シェア",
+  "clip.share": "クリップをシェア",
   "clip.saved": "クリップを保存したよ！",
   "clip.savedShare": "クリップを保存してメッセージをコピーしたよ！",
   "clip.fail": "クリップを録画できなかった。",

@@ -10,7 +10,7 @@ const INK: [number, number, number] = [26, 28, 44];
 const OUT_MS = 160;
 const IN_MS = 220;
 /** Telas que não ganham a transição automática. */
-const SKIP = new Set(['Boot', 'Level', 'HUD', 'Toast', 'Pause', 'PowerUp', 'Tutorial', 'StartTip']);
+const SKIP = new Set(['Boot', 'Level', 'LevelLoad', 'HUD', 'Toast', 'Pause', 'PowerUp', 'Tutorial', 'StartTip']);
 
 type Leaving = Phaser.Scene & { __leaving?: boolean };
 

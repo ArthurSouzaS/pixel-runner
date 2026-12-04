@@ -1013,7 +1013,7 @@ export const pt: Dictionary = {
   "share.invite": "Consegue me superar? Jogue grátis:",
   "clip.title": "Clipe",
   "clip.save": "Salvar clipe",
-  "clip.share": "Compartilhar",
+  "clip.share": "Compartilhar clipe",
   "clip.saved": "Clipe salvo no aparelho!",
   "clip.savedShare": "Clipe salvo e mensagem copiada!",
   "clip.fail": "Não deu para gravar o clipe.",

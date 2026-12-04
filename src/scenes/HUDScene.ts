@@ -166,18 +166,31 @@ export class HUDScene extends Phaser.Scene {
     // Abaixo dos avisos de conquista (canto de cima) quando a tela tem altura para isso.
     const top = GAME_HEIGHT - 62 - 6 >= h ? Math.max(62, Math.round((GAME_HEIGHT - h) / 2)) : Math.round((GAME_HEIGHT - h) / 2);
     c.setY(top);
-    c.add(this.add.rectangle(0, h / 2, 300, h, COLORS.ink, 0.88).setStrokeStyle(2, data.color));
+    // Todos os botões do painel com a mesma largura (a do maior texto), em duas colunas.
+    const labels = [
+      ...(data.clip ? [t('clip.save'), t('clip.share')] : []),
+      ...(data.wait ? [`${t('pause.continue')}  >`, ...(data.map ? [t('over.map')] : [])] : []),
+    ];
+    const measure = (s: string): number => {
+      const tmp = pixelText(this, 0, 0, s, { size: 8 });
+      const w = tmp.width;
+      tmp.destroy();
+      return w;
+    };
+    const bw = Math.max(136, ...labels.map((s) => Math.ceil(measure(s)) + 20));
+    const panelW = Math.max(300, bw * 2 + 28);
+    c.add(this.add.rectangle(0, h / 2, panelW, h, COLORS.ink, 0.88).setStrokeStyle(2, data.color));
     c.add([title, lines, footer]);
     if (data.stars) this.addStars(c, data.stars, starsTop);
     if (data.clip) {
-      const save = new PixelButton(this, -4, clipY, t('clip.save'), () => this.level.clipAction('save'), { anchor: [1, 0.5], padY: 3, minWidth: 110 });
-      const share = new PixelButton(this, 4, clipY, t('clip.share'), () => this.level.clipAction('share'), { anchor: [0, 0.5], padY: 3, minWidth: 110, variant: 'accent' });
+      const save = new PixelButton(this, -4, clipY, t('clip.save'), () => this.level.clipAction('save'), { anchor: [1, 0.5], padY: 3, minWidth: bw });
+      const share = new PixelButton(this, 4, clipY, t('clip.share'), () => this.level.clipAction('share'), { anchor: [0, 0.5], padY: 3, minWidth: bw, variant: 'accent' });
       c.add([save, share]);
     }
     if (data.wait) {
-      const cont = new PixelButton(this, data.map ? 4 : 0, contY, `${t('pause.continue')}  >`, () => this.level.continueFromPanel(), { padY: 3, minWidth: data.map ? 110 : 140, variant: 'primary', anchor: data.map ? [0, 0.5] : [0.5, 0.5] });
+      const cont = new PixelButton(this, data.map ? 4 : 0, contY, `${t('pause.continue')}  >`, () => this.level.continueFromPanel(), { padY: 3, minWidth: bw, variant: 'primary', anchor: data.map ? [0, 0.5] : [0.5, 0.5] });
       // Mapa: o Pix anda da fase vencida até a próxima (só quando não troca de mundo).
-      const map = data.map ? new PixelButton(this, -4, contY, t('over.map'), () => this.level.continueToMap(), { padY: 3, minWidth: 110, anchor: [1, 0.5] }) : null;
+      const map = data.map ? new PixelButton(this, -4, contY, t('over.map'), () => this.level.continueToMap(), { padY: 3, minWidth: bw, anchor: [1, 0.5] }) : null;
       const btns = map ? [map, cont] : [cont];
       for (const b of btns) b.setVisible(false);
       c.add(btns);

@@ -62,6 +62,7 @@ import type { DialogueLine } from '../story/story';
 import { Asteroid, Laser } from '../objects/spaceHazards';
 import { BASE_GRAVITY } from '../gfx/textures';
 import { saveManager } from '../systems/saveManager';
+import type { LevelLoadData } from './LevelLoadScene';
 import { type Clip, clipRecorder, saveClip, shareClip } from '../systems/clip';
 import { REFLEXO_COLORS, cutsceneAfterLevel } from '../story/story';
 import { itemsToSpawn, type MissionItem } from '../logic/missions';
@@ -2893,7 +2894,8 @@ export class LevelScene extends Phaser.Scene {
               : { scene: 'Hub' };
           this.scene.start('Cutscene', { id: cutscene, next: after });
         } else {
-          this.scene.restart({ levelIndex: next, run: { ...this.run, levelIndex: next }, mode: this.mode } satisfies LevelSceneData);
+          // Próxima fase do mesmo mundo: tela de carregamento com a trilha do mundo.
+          this.scene.start('LevelLoad', { from: this.levelIndex, next: { levelIndex: next, run: { ...this.run, levelIndex: next }, mode: this.mode } } satisfies LevelLoadData);
         }
       }),
     );

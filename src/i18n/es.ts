@@ -1447,7 +1447,7 @@ export const es: Dictionary = {
   "share.invite": "¿Puedes superarme? Juega gratis:",
   "clip.title": "Clip",
   "clip.save": "Guardar clip",
-  "clip.share": "Compartir",
+  "clip.share": "Compartir clip",
   "clip.saved": "¡Clip guardado en el dispositivo!",
   "clip.savedShare": "¡Clip guardado y mensaje copiado!",
   "clip.fail": "No se pudo grabar el clip.",

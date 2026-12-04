@@ -41,6 +41,9 @@ export class ColossusBoss extends Phaser.Physics.Arcade.Sprite implements BossLi
   private escape = false;
   private lastPlayerX = 0;
   private readonly home: Phaser.Math.Vector2;
+  /** Brilho pulsando no núcleo de cristal do peito. */
+  private readonly glow: Phaser.GameObjects.Image | null;
+  private sparkleAt = 0;
 
   constructor(
     scene: Phaser.Scene,
@@ -57,6 +60,40 @@ export class ColossusBoss extends Phaser.Physics.Arcade.Sprite implements BossLi
     this.body.setSize(44, 40).setOffset(8, 6);
     this.body.setCollideWorldBounds(true);
     this.body.setMaxVelocityY(700);
+    this.glow = scene.textures.exists('colossus-glow')
+      ? scene.add.image(x, y, 'colossus-glow').setBlendMode(Phaser.BlendModes.ADD).setDepth(7)
+      : null;
+    this.once(Phaser.GameObjects.Events.DESTROY, () => this.glow?.destroy());
+  }
+
+  preUpdate(time: number, delta: number): void {
+    super.preUpdate(time, delta);
+    this.updateGlow(time);
+  }
+
+  /** Núcleo brilhando (azul; laranja quando vai golpear) e faíscas saindo dos cristais. */
+  private updateGlow(time: number): void {
+    if (!this.glow) return;
+    const frame = Number(this.frame.name);
+    const ball = frame === 4;
+    const hot = frame === 3;
+    // Núcleo fica 4 px abaixo do centro do quadro (2 px na bola), girando junto com ela.
+    const off = ball ? 2 : 4 * this.scaleY;
+    const a = Phaser.Math.DegToRad(this.angle);
+    this.glow.setPosition(this.x - Math.sin(a) * off, this.y + Math.cos(a) * off);
+    const pulse = 0.5 + 0.5 * Math.sin(time / (hot ? 90 : 260));
+    this.glow
+      .setTint(hot ? 0xffcd75 : 0x73eff7)
+      .setScale(hot ? 1.1 + pulse * 0.35 : 0.7 + pulse * 0.25)
+      .setAlpha(this.mode === 'sleep' ? 0.25 : frame === 2 ? 0 : (0.45 + pulse * 0.35) * this.alpha)
+      .setVisible(this.visible);
+    if (this.mode === 'sleep' || this.mode === 'dying' || ball || time < this.sparkleAt) return;
+    this.sparkleAt = time + 260 + Math.random() * 260;
+    // Faísca subindo de um dos cristais dos ombros ou da coroa.
+    const spots = [[-20, -18], [-25, -12], [20, -18], [25, -12], [0, -22]];
+    const [sx, sy] = spots[Math.floor(Math.random() * spots.length)];
+    const spark = this.scene.add.image(this.x + sx, this.y + sy, 'px').setTint(Math.random() < 0.5 ? 0xf4f4f4 : 0x73eff7).setDepth(7).setBlendMode(Phaser.BlendModes.ADD);
+    this.scene.tweens.add({ targets: spark, y: spark.y - 10, alpha: 0, scale: 0.5, duration: 600, onComplete: () => spark.destroy() });
   }
 
   get phase(): 1 | 2 | 3 {

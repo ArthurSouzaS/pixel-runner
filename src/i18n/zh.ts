@@ -1447,7 +1447,7 @@ export const zh: Dictionary = {
   "share.invite": "你能超过我吗？免费玩：",
   "clip.title": "视频",
   "clip.save": "保存视频",
-  "clip.share": "分享",
+  "clip.share": "分享视频",
   "clip.saved": "视频已保存到设备！",
   "clip.savedShare": "视频已保存，消息已复制！",
   "clip.fail": "无法录制视频。",
