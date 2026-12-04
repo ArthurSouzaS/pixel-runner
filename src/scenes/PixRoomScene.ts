@@ -173,7 +173,7 @@ export class PixRoomScene extends Phaser.Scene {
     this.prevBtn.setVisible(on);
     this.nextBtn.setVisible(on);
     this.backBtn.setLabel(on ? t('room.done') : t('room.backButton'));
-    this.info.setWordWrapWidth(on ? 150 : GAME_WIDTH - 140);
+    this.info.setWordWrapWidth(on ? 150 : GAME_WIDTH - 140, this.info.style.wordWrapUseAdvanced);
     if (on) {
       // Moldura tracejada em cada lugar (tocável).
       DECOR_SLOTS.forEach((slot, i) => {

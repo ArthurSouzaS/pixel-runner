@@ -1,7 +1,24 @@
 import Phaser from 'phaser';
 import { COLORS, hex } from '../gfx/palette';
 
-export const FONT = '"Press Start 2P", monospace';
+/** Fontes pixel de 8 px para chinês e japonês (recortadas só com os caracteres do jogo; ver scripts/cjk-font.py). */
+export const CJK_SC = '"Pixel Runner SC"';
+export const CJK_JA = '"Pixel Runner JA"';
+
+/**
+ * Fonte dos textos: Press Start 2P (latim e cirílico) e, para o que ela não tem, a fonte
+ * pixel de chinês/japonês — a do idioma atual primeiro, porque alguns ideogramas têm
+ * desenhos diferentes em cada língua.
+ */
+export let FONT = `"Press Start 2P", ${CJK_SC}, ${CJK_JA}, monospace`;
+
+/** Chinês e japonês não têm espaços entre palavras: a quebra de linha precisa cortar entre caracteres. */
+let cjk = false;
+
+export function setFontForLang(lang: string): void {
+  cjk = lang === 'zh' || lang === 'ja';
+  FONT = lang === 'ja' ? `"Press Start 2P", ${CJK_JA}, ${CJK_SC}, monospace` : `"Press Start 2P", ${CJK_SC}, ${CJK_JA}, monospace`;
+}
 
 export interface TextOptions {
   size?: number;
@@ -25,9 +42,10 @@ export function pixelText(scene: Phaser.Scene, x: number, y: number, text: strin
     fontSize: `${size}px`,
     color: hex(opts.color ?? COLORS.white),
     stroke: hex(opts.stroke ?? COLORS.ink),
-    strokeThickness: opts.strokeThickness ?? 3,
+    // Ideogramas de 8 px ficam borrados com contorno grosso.
+    strokeThickness: cjk ? Math.min(opts.strokeThickness ?? 3, 2) : (opts.strokeThickness ?? 3),
     align: opts.align ?? 'left',
-    wordWrap: opts.wrap ? { width: opts.wrap * (opts.scalable ? Math.min(1.1, textSettings.scale) : 1) } : undefined,
+    wordWrap: opts.wrap ? { width: opts.wrap * (opts.scalable ? Math.min(1.1, textSettings.scale) : 1), useAdvancedWrap: cjk } : undefined,
     resolution: 2,
   });
   return t;

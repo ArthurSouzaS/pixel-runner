@@ -5,7 +5,7 @@ Projeto de portfólio de **Arthur Souza Soares**.
 
 ### ▶️ Jogue agora: **https://arthursouzas.github.io/pixel-runner**
 
-Funciona no computador e no celular, em **português e inglês**, e pode ser **instalado como app** (PWA) para jogar **offline**.
+Funciona no computador e no celular, em **português, inglês, espanhol, chinês simplificado, japonês e russo**, e pode ser **instalado como app** (PWA) para jogar **offline**.
 
 ![Gameplay do Pixel Runner](docs/gameplay.gif)
 
@@ -52,6 +52,12 @@ Todo o visual e o som são gerados por código, sem arquivos de imagem ou áudio
 - **Tiles e cenários** com parallax gerados proceduralmente para cada um dos 45 temas.
 - **Efeitos sonoros e trilha sonora** sintetizados em tempo real com a **Web Audio API**: uma trilha própria para cada mundo (com baixo, melodia, arpejos, acordes e bateria), uma para cada chefe, além de vila, mapa e créditos. As músicas ficam em `src/audio/songs.ts`, numa notação simples de notas, e o arranjo dinâmico (que muda conforme o que acontece no jogo) em `src/audio/arranger.ts`.
 - **Ícone do jogo** feito a partir da arte do Pix em `art/pix-icon-source.png`; os tamanhos (aba do navegador, PWA, Android e iPhone) são gerados por `scripts/generate-icons.py`.
+
+## Atualização: Seis idiomas
+
+- 🌐 O jogo agora fala **português, inglês, espanhol, chinês simplificado, japonês e russo**. Troque em **Idioma** no menu principal ou nas Opções (as setas andam pela lista nos dois sentidos). Na primeira vez, o jogo escolhe o idioma do navegador.
+- 🈶 Chinês e japonês usam a **Fusion Pixel Font** de 8 px, do mesmo tamanho da fonte do jogo. Para o download continuar pequeno e o jogo funcionar offline, o arquivo leva só os caracteres usados nas traduções (cerca de 30 KB por idioma). Depois de mudar textos em chinês ou japonês, gere de novo com `python3 scripts/cjk-font.py` (um teste avisa se faltar algum caractere).
+- 🔤 O russo usa o pacote cirílico da Press Start 2P.
 
 ## Atualização: Ilha da Névoa, Pisão e segredos
 
@@ -137,7 +143,7 @@ Todo o visual e o som são gerados por código, sem arquivos de imagem ou áudio
 - 📅 **Desafio diário**: uma fase gerada a partir da data — **igual para todo mundo** no mesmo dia — com **placar local do dia** e histórico dos dias anteriores.
 - ⏱️ **Speedrun**: cronômetro com centésimos **por fase e geral**, categorias por fase, por mundo e jogo completo, **splits** com a diferença para o recorde, soma dos melhores trechos e um **fantasma** que grava os seus comandos e reproduz a melhor corrida ao seu lado.
 - ♿ **Acessibilidade**: **modo daltônico** (protanopia, deuteranopia e tritanopia), **desligar tremida de câmera e flashes**, **velocidade do jogo 75%/100%**, **remapear teclas e botões do controle** e **texto grande**.
-- 🌐 **Português e inglês**, com troca no menu principal — todos os textos, inclusive diálogos, missões, conquistas e nomes das fases.
+- 🌐 **Seis idiomas** — português, inglês, espanhol, chinês simplificado, japonês e russo —, com troca no menu principal e nas Opções (na primeira vez, o jogo usa o idioma do navegador). Todos os textos são traduzidos, inclusive diálogos, missões, conquistas e nomes das fases. Chinês e japonês usam uma fonte pixel de 8 px (Fusion Pixel Font) recortada só com os caracteres do jogo.
 - 📱 **PWA**: instalável no celular e no computador e **jogável offline** depois da primeira visita (service worker e manifest próprios).
 - ✅ **207 testes** cobrindo geração procedural (a mesma seed gera sempre a mesma fase e toda fase gerada é possível de terminar), missões, gravação e reprodução do fantasma, migração de save e traduções faltando.
 - 💾 **Saves das partes 1 e 2 continuam funcionando**: o save é versionado e migrado automaticamente (quem zerou a parte 2 já encontra o Mundo 3 liberado).

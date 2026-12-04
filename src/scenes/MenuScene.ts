@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { getLang, t } from '../i18n';
+import { getLang, nextLang, t } from '../i18n';
 import { sfx } from '../audio/Sfx';
 import { COLORS } from '../gfx/palette';
 import { GAME_HEIGHT, GAME_WIDTH } from '../gfx/textures';
@@ -210,7 +210,7 @@ export class MenuScene extends Phaser.Scene {
   }
 
   private toggleLanguage(): void {
-    saveManager.setLang(getLang() === 'pt' ? 'en' : 'pt');
+    saveManager.setLang(nextLang(getLang()));
     this.time.delayedCall(80, () => this.scene.restart());
   }
 

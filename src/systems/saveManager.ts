@@ -16,7 +16,8 @@ import { type InfiniteEntry, addInfiniteEntry } from '../logic/powerups';
 import { addAttempt, addDailyEntry, rollDaily, todayString } from '../logic/daily';
 import { finishRun, recordSegments } from '../logic/speedrun';
 import type { AccessSettings } from '../logic/accessibility';
-import { setLang } from '../i18n';
+import { type Lang, setLang } from '../i18n';
+import { setFontForLang } from '../ui/text';
 import { type StatKey, addStat, maxStat } from '../logic/stats';
 import { type VolumeChannel, stepVolume } from '../logic/audioSettings';
 import { type SaveData, type StorageLike, loadSave, recordLevelClear, saveWithAbility, submitScore, writeSave } from '../logic/save';
@@ -416,7 +417,8 @@ class SaveManager {
     return () => this.accessListeners.delete(listener);
   }
 
-  setLang(lang: 'pt' | 'en'): void {
+  setLang(lang: Lang): void {
+    setFontForLang(lang);
     setLang(lang);
     this.commit({ ...this.data, lang });
   }

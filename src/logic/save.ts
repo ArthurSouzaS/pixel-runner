@@ -2,6 +2,7 @@
  * Persistência do progresso no localStorage.
  * Recebe um "StorageLike" para poder ser testado sem navegador.
  */
+import { type Lang, isLang } from '../i18n';
 import { type AbilityId, grantAbility, isAbilityId } from './abilities';
 import { sanitizeAchievements } from './achievements';
 import { type VolumeSettings, defaultVolumes, sanitizeVolumes } from './audioSettings';
@@ -54,7 +55,7 @@ export interface SaveData extends ShopState {
   /** Opções de acessibilidade e controles remapeados. */
   access: AccessSettings;
   /** Idioma escolhido ('' = automático, pelo navegador). */
-  lang: '' | 'pt' | 'en';
+  lang: '' | Lang;
   /** Estrelas de cada fase e prêmios de estrelas entregues. */
   stars: StarsState;
   /** Tempo, mortes, moedas e conclusões por mundo. */
@@ -119,7 +120,7 @@ export function sanitizeSave(raw: unknown, totalLevels: number): SaveData {
     daily: sanitizeDaily(data.daily),
     speedrun: sanitizeSpeedrun(data.speedrun),
     access: sanitizeAccess(data.access),
-    lang: data.lang === 'pt' || data.lang === 'en' ? data.lang : '',
+    lang: isLang(data.lang) ? data.lang : '',
     stars: sanitizeStars(data.stars, totalLevels),
     worldStats: sanitizeWorldStats(data.worldStats, MAX_WORLDS),
     hard: sanitizeHard(data.hard, totalLevels),

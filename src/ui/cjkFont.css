@@ -1,0 +1,17 @@
+/* Fontes pixel de 8 px para chinês simplificado e japonês (Fusion Pixel Font, SIL OFL 1.1).
+   Arquivos recortados só com os caracteres usados no jogo: gere de novo com
+   `python3 scripts/cjk-font.py` depois de mudar as traduções zh/ja. */
+@font-face {
+  font-family: 'Pixel Runner SC';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('../assets/fonts/pixel-runner-sc.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Pixel Runner JA';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('../assets/fonts/pixel-runner-ja.woff2') format('woff2');
+}

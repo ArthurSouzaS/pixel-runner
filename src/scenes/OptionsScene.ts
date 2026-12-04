@@ -11,7 +11,7 @@ import { pixelText } from '../ui/text';
 import { addBackButton, drawPanel } from '../ui/Button';
 import { PERF_MODES } from '../logic/performance';
 import { perfMode, setPerfMode } from '../systems/performance';
-import { getLang, t, tk } from '../i18n';
+import { LANG_NAMES, getLang, nextLang, t, tk } from '../i18n';
 import { deviceKind, installPrompt, isStandalone, promptInstall } from '../systems/install';
 import { createMenuBackdrop } from './menuBackdrop';
 import { DevTapCounter } from '../logic/devMode';
@@ -99,7 +99,7 @@ export class OptionsScene extends Phaser.Scene {
       { section: 'sound', name: () => t('options.sound'), toggle: () => !sfx.isMuted(), activate: () => saveManager.toggleMute(), adjust: () => saveManager.toggleMute() },
       // Perfil: nome dos placares e idioma (o espaço embaixo do Som ficava vazio).
       { section: 'profile', name: () => t('options.name'), value: () => saveManager.get().playerName, activate: () => this.editName() },
-      { section: 'profile', name: () => t('options.language'), value: () => (getLang() === 'pt' ? 'Português' : 'English'), adjust: () => this.toggleLanguage(), activate: () => this.toggleLanguage() },
+      { section: 'profile', name: () => t('options.language'), value: () => LANG_NAMES[getLang()], adjust: (dir) => this.toggleLanguage(dir), activate: () => this.toggleLanguage(1) },
       // Desempenho: automático (decide pelo aparelho), leve (celulares simples) ou bonito.
       { section: 'game', name: () => t('options.perfShort'), value: () => t(`options.perf.${perfMode()}`), adjust: (dir) => this.cyclePerf(dir), activate: () => this.cyclePerf(1) },
       { section: 'game', name: () => t('options.access'), activate: () => this.scene.start('Accessibility') },
@@ -234,8 +234,8 @@ export class OptionsScene extends Phaser.Scene {
     if (name) saveManager.setPlayerName(name);
   }
 
-  private toggleLanguage(): void {
-    saveManager.setLang(getLang() === 'pt' ? 'en' : 'pt');
+  private toggleLanguage(dir: 1 | -1): void {
+    saveManager.setLang(nextLang(getLang(), dir));
     sfx.play('select');
     this.time.delayedCall(80, () => this.scene.restart());
   }

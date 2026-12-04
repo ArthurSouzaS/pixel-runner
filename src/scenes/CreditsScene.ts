@@ -80,6 +80,7 @@ function creditLines(): Line[] {
     gap(),
     header('credits.font'),
     text('Press Start 2P (SIL Open Font License)'),
+    text('Fusion Pixel Font (SIL Open Font License)'),
     gap(40),
     ...journeyLines(),
     gap(50),

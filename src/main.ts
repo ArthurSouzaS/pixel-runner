@@ -1,4 +1,6 @@
 import '@fontsource/press-start-2p/latin.css';
+import '@fontsource/press-start-2p/cyrillic.css';
+import './ui/cjkFont.css';
 import Phaser from 'phaser';
 import { installRenderScale, renderScale } from './gfx/renderScale';
 
@@ -49,8 +51,8 @@ import { saveManager } from './systems/saveManager';
 import { initPerformance } from './systems/performance';
 import { installTransitions } from './systems/transitions';
 import { installAccessibility } from './systems/accessibility';
-import { enlargeTextHitAreas, textSettings } from './ui/text';
-import { setLang } from './i18n';
+import { CJK_JA, CJK_SC, enlargeTextHitAreas, setFontForLang, textSettings } from './ui/text';
+import { browserLang, setLang } from './i18n';
 import { type BeforeInstallPromptEvent, installPrompt } from './systems/install';
 
 // Textos clicáveis com área de toque maior que as letras (alvos pequenos no celular).
@@ -115,13 +117,16 @@ window.addEventListener('pageshow', () => sfx.setPageHidden(document.visibilityS
 async function start(): Promise<void> {
   // Espera a fonte pixel carregar (com limite de tempo) para os textos não piscarem.
   try {
-    await Promise.race([document.fonts.load('8px "Press Start 2P"'), new Promise((resolve) => setTimeout(resolve, 1500))]);
+    const fonts = [document.fonts.load('8px "Press Start 2P"', 'AaЖ'), document.fonts.load(`8px ${CJK_SC}`, '中'), document.fonts.load(`8px ${CJK_JA}`, 'あ')];
+    await Promise.race([Promise.all(fonts), new Promise((resolve) => setTimeout(resolve, 1500))]);
   } catch {
     // Segue com a fonte reserva.
   }
   // Idioma: o escolhido no menu ou, na primeira vez, o do navegador.
   const saved = saveManager.get().lang;
-  setLang(saved || (navigator.language?.toLowerCase().startsWith('pt') ? 'pt' : 'en'));
+  const lang = saved || browserLang(navigator.language);
+  setLang(lang);
+  setFontForLang(lang);
   const access = saveManager.get().access;
   textSettings.scale = access.textScale;
   gamepads.mapping = access.pad;

@@ -20,6 +20,7 @@
   },
   "devDependencies": {
     "@types/node": "^22.20.5",
+    "@vp-tw/cjk-web-fonts-fusion-pixel-font": "^0.0.1",
     "typescript": "~5.9.3",
     "vite": "^7.3.7",
     "vitest": "^3.2.7"
