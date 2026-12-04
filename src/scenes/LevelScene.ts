@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { renderScale } from '../gfx/renderScale';
 import { type Intensity, bossIntensity, bossTempo } from '../audio/arranger';
 import { sfx } from '../audio/Sfx';
+import { type PreItemId, starsWithItems } from '../logic/preItems';
 import { SHIELD_DROP_LIFETIME_MS, ShieldDropSchedule, shieldDropsEnabled } from '../logic/bossShieldDrop';
 import { reportFps, resetFpsWatch } from '../systems/performance';
 import { COLORS } from '../gfx/palette';
@@ -29,6 +30,7 @@ import {
   addPoints,
   collectCoin,
   createRun,
+  clampLives,
   enemyPoints,
   formatTime,
   formatTimePrecise,
@@ -122,6 +124,8 @@ export interface LevelSceneData {
    * ao terminar, perder ou sair, volta para o planeta em vez do editor.
    */
   secret?: string;
+  /** Itens comprados no mapa para esta tentativa (escudo, ímã, vida extra). */
+  items?: PreItemId[];
 }
 
 export interface SpeedrunRunData {
@@ -203,6 +207,9 @@ export class LevelScene extends Phaser.Scene {
   private speed = 1;
   private shield = false;
   private magnet = false;
+  /** Comprou itens no mapa para esta tentativa (sem estrela de tempo). */
+  private usedItems = false;
+  private items: PreItemId[] = [];
   private enemyScale = 1;
   /** Modo difícil nesta fase (ligado no mapa, só nas fases da história). */
   private hard = false;
@@ -363,6 +370,13 @@ export class LevelScene extends Phaser.Scene {
       if (this.hard && !data.run) this.run = { ...this.run, lives: HARD.startLives, lives2: HARD.startLives };
     }
     this.runAtStart = { ...this.run };
+    // Itens de antes da fase (já pagos no mapa): valem só nesta tentativa, nunca no difícil.
+    const items = !this.hard && !this.custom && !this.infinite && !this.speedrun && !this.rush ? (data.items ?? []) : [];
+    this.usedItems = items.length > 0;
+    this.items = items;
+    if (items.includes('shield')) this.shield = true;
+    if (items.includes('magnet')) this.magnet = true;
+    if (items.includes('life')) this.run = { ...this.run, lives: clampLives(this.run.lives + 1) };
     this.players = [];
     this.respawnPoints = [];
     this.raceCoins = [];
@@ -2414,12 +2428,13 @@ export class LevelScene extends Phaser.Scene {
       seconds: this.elapsed,
       parSeconds: this.level.par,
     });
-    const starGained = saveManager.recordStars(this.levelIndex, starMask);
+    // Com itens comprados, a estrela de tempo não vem.
+    const starGained = saveManager.recordStars(this.levelIndex, starsWithItems(starMask, this.usedItems));
     if (this.hard && saveManager.hardCleared(this.levelIndex)) {
       const toast = this.scene.get('Toast') as { notify?: (title: string, text: string, icon?: string) => void } | null;
       toast?.notify?.(t('hard.complete.title'), t('hard.complete'), 'star');
     }
-    const stars: PanelStars = { mask: starMask, best: saveManager.get().stars.levels[this.levelIndex] ?? starMask, gained: starGained, par: this.level.par };
+    const stars: PanelStars = { mask: starsWithItems(starMask, this.usedItems), best: saveManager.get().stars.levels[this.levelIndex] ?? starMask, gained: starGained, par: this.level.par };
     announceStarRewards(this);
 
     const next = nextLevelIndex(this.levelIndex, TOTAL_LEVELS);
@@ -2685,7 +2700,7 @@ export class LevelScene extends Phaser.Scene {
     return this.players.map((p) => p.texture.key);
   }
 
-  getLevelInfo(): { number: number; name: string; subtitle: string; mode: GameMode; custom: boolean; label: string; powerup: PowerUpId | null; hard: boolean } {
+  getLevelInfo(): { number: number; name: string; subtitle: string; mode: GameMode; custom: boolean; label: string; powerup: PowerUpId | null; hard: boolean; items: PreItemId[] } {
     const inf = this.infinite;
     const label = this.rush ? t('rush.label', { n: this.rush.position + 1, total: this.rush.order.length }) : this.speedrun ? 'SPEEDRUN' : this.secret ? t('hud.secret') : this.custom ? t('hud.test') : inf ? (inf.daily ? t('daily.label') : t('infinite.label', { n: inf.room + 1 })) : t('hud.level', { n: this.level.id });
     return {
@@ -2698,6 +2713,7 @@ export class LevelScene extends Phaser.Scene {
       label,
       powerup: inf?.powerup ?? null,
       hard: this.hard,
+      items: this.items,
     };
   }
 }

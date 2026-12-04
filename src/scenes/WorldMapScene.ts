@@ -8,6 +8,7 @@ import { GAME_HEIGHT, GAME_WIDTH } from '../gfx/textures';
 import { LEVELS, LEVELS_PER_WORLD, WORLDS, worldOfLevel } from '../levels';
 import { ABILITIES } from '../logic/abilities';
 import { isLevelUnlocked, nextPendingLevel } from '../logic/progress';
+import { PRE_ITEMS, type PreItemId, preItemsCost, togglePreItem } from '../logic/preItems';
 import { findSkin } from '../logic/shop';
 import { formatScore, formatTime } from '../logic/score';
 import { saveManager } from '../systems/saveManager';
@@ -99,6 +100,11 @@ export class WorldMapScene extends Phaser.Scene {
   private hint!: PixelButton;
   private backBtn!: PixelButton;
   private pendingBtn!: PixelButton;
+  /** Itens escolhidos para a próxima fase (pagos ao jogar). */
+  private chosenItems: PreItemId[] = [];
+  private itemBar!: Phaser.GameObjects.Container;
+  private itemNote!: Phaser.GameObjects.Text;
+  private itemChips: { id: PreItemId; ring: Phaser.GameObjects.Rectangle; body: Phaser.GameObjects.Container }[] = [];
   private hardBtn: PixelButton | null = null;
   private starting = false;
   private selRing!: Phaser.GameObjects.Arc;
@@ -181,6 +187,30 @@ export class WorldMapScene extends Phaser.Scene {
     this.backBtn = fixed(new PixelButton(this, GAME_WIDTH - 18 - playW, GAME_HEIGHT - 24, t('map.backButton'), () => this.back(), { variant: 'secondary', size: 10, anchor: [1, 0.5], minWidth: 70, padY: 5 }).setDepth(31));
     // Atalho para a próxima fase que falta (não concluída; depois, sem as 3 estrelas).
     this.pendingBtn = fixed(new PixelButton(this, GAME_WIDTH - 10, GAME_HEIGHT - 62, t('map.pending'), () => this.goPending(), { variant: 'accent', size: 8, anchor: [1, 0.5], padY: 3 }).setDepth(31));
+    // Itens para a próxima fase (escudo, ímã, vida extra), à esquerda, acima do painel.
+    this.chosenItems = [];
+    this.itemChips = [];
+    this.itemBar = fixed(this.add.container(8, GAME_HEIGHT - 62).setDepth(31));
+    const label = pixelText(this, 0, 0, t('map.items'), { size: 8, color: COLORS.white }).setOrigin(0, 0.5);
+    this.itemBar.add(label);
+    let ix = label.width + 6;
+    for (const item of PRE_ITEMS) {
+      const body = this.add.container(ix, 0);
+      const price = pixelText(this, 18, 0, String(item.price), { size: 8, color: COLORS.yellow }).setOrigin(0, 0.5);
+      const w = 18 + price.width + 12 + 4;
+      const ring = this.add.rectangle(-3, 0, w, 15, COLORS.ink, 0.85).setOrigin(0, 0.5).setStrokeStyle(1, 0x566c86);
+      body.add([ring, this.add.circle(6, 0, 5, item.color).setStrokeStyle(1, COLORS.white), pixelText(this, 6, 0, t(`power.${item.id}.icon`), { size: 8, color: COLORS.ink, strokeThickness: 0 }).setOrigin(0.5), price, this.add.image(18 + price.width + 6, 0, 'coin', 0)]);
+      // O fundo do selo recebe o toque (dentro de um container, o toque usa o scrollFactor
+      // do próprio objeto: fixa também, senão erra quando o mapa rola).
+      ring.setScrollFactor(0).setInteractive({ useHandCursor: true });
+      onTap(ring, () => this.toggleItem(item.id));
+      this.itemBar.add(body);
+      this.itemChips.push({ id: item.id, ring, body });
+      ix += w + 4;
+    }
+    // Lembrete: com itens, a fase não dá a estrela de tempo.
+    this.itemNote = pixelText(this, ix + 2, 0, t('map.itemsNote'), { size: 8, color: COLORS.orange }).setOrigin(0, 0.5).setBackgroundColor('rgba(26,28,44,0.85)').setPadding(3, 2, 3, 2);
+    this.itemBar.add(this.itemNote);
     // Barras e textos ficam parados enquanto o mapa rola.
     ui.forEach((o) => (o as unknown as Phaser.GameObjects.Components.ScrollFactor).setScrollFactor(0));
 
@@ -195,6 +225,9 @@ export class WorldMapScene extends Phaser.Scene {
     kb?.on('keydown-S', () => this.switchWorld(-1));
     kb?.on('keydown-H', () => this.toggleHard());
     kb?.on('keydown-N', () => this.goPending());
+    kb?.on('keydown-ONE', () => this.toggleItem('shield'));
+    kb?.on('keydown-TWO', () => this.toggleItem('magnet'));
+    kb?.on('keydown-THREE', () => this.toggleItem('life'));
     kb?.on('keydown-ENTER', () => this.play());
     kb?.on('keydown-SPACE', () => this.play());
     kb?.on('keydown-ESC', () => this.back());
@@ -873,6 +906,7 @@ export class WorldMapScene extends Phaser.Scene {
     const pending = this.pendingTarget();
     this.pendingBtn.setVisible(pending !== null);
     if (pending !== null) this.pendingBtn.setLabel(t(save.bestTimes[pending] === undefined ? 'map.pending' : 'map.pendingStars'));
+    this.paintItems();
 
     this.title.setText(t('map.world', { n: world.id, name: worldName(world.id, world.name).toUpperCase() }));
     if (!unlocked) {
@@ -903,6 +937,44 @@ export class WorldMapScene extends Phaser.Scene {
     this.hint.setLabel(t('map.playButton')).setVariant('primary');
   }
 
+  /** Itens só nas fases da história liberadas, fora do modo difícil. */
+  private itemsAvailable(): boolean {
+    return isLevelUnlocked(this.index, playableCount()) && !saveManager.get().hard.on;
+  }
+
+  private toggleItem(id: PreItemId): void {
+    if (this.starting || !this.itemsAvailable()) return;
+    const before = this.chosenItems.length;
+    const had = this.chosenItems.includes(id);
+    this.chosenItems = togglePreItem(this.chosenItems, id, saveManager.get().wallet);
+    if (!had && this.chosenItems.length === before) {
+      // Sem moedas para mais este item.
+      sfx.play('hurt');
+      this.cameras.main.shake(80, 0.003);
+      return;
+    }
+    sfx.play(had ? 'select' : 'confirm');
+    this.paintItems();
+  }
+
+  private paintItems(): void {
+    const show = this.itemsAvailable();
+    this.itemBar.setVisible(show);
+    if (!show) return;
+    const wallet = saveManager.get().wallet;
+    const cost = preItemsCost(this.chosenItems);
+    for (const c of this.itemChips) {
+      const on = this.chosenItems.includes(c.id);
+      const price = PRE_ITEMS.find((p) => p.id === c.id)!.price;
+      const affordable = on || cost + price <= wallet;
+      c.ring.setFillStyle(on ? 0x257179 : COLORS.ink, 0.88).setStrokeStyle(on ? 2 : 1, on ? COLORS.yellow : 0x566c86);
+      c.body.setAlpha(affordable ? 1 : 0.45);
+    }
+    // Só aparece se couber antes do botão "Próxima pendente".
+    const room = this.pendingBtn?.visible ? this.pendingBtn.getBounds().left - 6 : GAME_WIDTH - 6;
+    this.itemNote.setVisible(cost > 0 && this.itemBar.x + this.itemNote.x + this.itemNote.width <= room);
+  }
+
   private pendingTarget(): number | null {
     const save = saveManager.get();
     return nextPendingLevel(this.index, Math.min(playableCount(), LEVELS.length), (i) => save.bestTimes[i] !== undefined, (i) => countStars(save.stars.levels[i] ?? 0));
@@ -926,6 +998,9 @@ export class WorldMapScene extends Phaser.Scene {
       toast?.notify?.(t('map.hard.on'), t('map.hard.toast'), 'heart');
     }
     this.paintHard();
+    // Modo difícil não tem itens.
+    if (on) this.chosenItems = [];
+    this.paintItems();
   }
 
   private paintHard(): void {
@@ -944,7 +1019,9 @@ export class WorldMapScene extends Phaser.Scene {
     sfx.unlock();
     sfx.play('confirm');
     this.cameras.main.fadeOut(300, 26, 28, 44);
-    this.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => this.scene.start('Level', { levelIndex: this.index }));
+    // Paga os itens escolhidos agora (se a carteira mudou e não der, joga sem eles).
+    const items = this.itemsAvailable() && this.chosenItems.length && saveManager.spendCoins(preItemsCost(this.chosenItems)) ? [...this.chosenItems] : undefined;
+    this.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => this.scene.start('Level', { levelIndex: this.index, items }));
   }
 
   private back(): void {

@@ -308,6 +308,15 @@ class SaveManager {
     if (coins > 0) this.commit(deposit(this.data, coins));
   }
 
+  /** Gasta moedas da carteira (itens antes da fase). Falso se não tiver o bastante. */
+  spendCoins(amount: number): boolean {
+    const n = Math.floor(amount);
+    if (n <= 0) return true;
+    if (this.data.wallet < n) return false;
+    this.commit({ ...this.data, wallet: this.data.wallet - n });
+    return true;
+  }
+
   /** Compra (e equipa) um item da loja. */
   buyItem(category: ShopCategory, id: string): 'ok' | 'owned' | 'funds' | 'unknown' | 'exclusive' {
     const result = buy(this.data, category, id);

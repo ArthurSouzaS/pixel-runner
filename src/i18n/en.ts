@@ -1468,4 +1468,6 @@ export const en: Dictionary = {
   "jukebox.stop": "Stop",
   "jukebox.now": "Now playing: {name}",
   "jukebox.hint": "Enter: play  ·  Esc: back",
+  "map.items": "Items:",
+  "map.itemsNote": "no time star",
 };

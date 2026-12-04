@@ -6,6 +6,7 @@ import { formatScore, formatTime, formatTimePrecise } from '../logic/score';
 import { pixelText } from '../ui/text';
 import { TouchControls } from '../ui/TouchControls';
 import { POWERUPS } from '../logic/powerups';
+import { PRE_ITEMS } from '../logic/preItems';
 import { t } from '../i18n';
 import type { LevelScene, PanelStars } from './LevelScene';
 import { STAR_BITS } from '../logic/stars';
@@ -77,6 +78,13 @@ export class HUDScene extends Phaser.Scene {
       this.add.circle(GAME_WIDTH / 2 - 72, 10, 6, pu.color).setStrokeStyle(1, COLORS.white);
       pixelText(this, GAME_WIDTH / 2 - 72, 26, t(`power.${pu.id}.name`), { size: 8, color: COLORS.white }).setOrigin(0.5, 0).setAlpha(0.8);
     }
+    // Itens comprados no mapa para esta fase (escudo, ímã, vida extra).
+    (info.items ?? []).forEach((id, k) => {
+      const item = PRE_ITEMS.find((p) => p.id === id)!;
+      const x = GAME_WIDTH / 2 - 52 - k * 15;
+      this.add.circle(x, 10, 6, item.color).setStrokeStyle(1, COLORS.white);
+      pixelText(this, x, 10, t(`power.${id}.icon`), { size: 8, color: COLORS.ink, strokeThickness: 0 }).setOrigin(0.5);
+    });
     this.timeText = pixelText(this, GAME_WIDTH / 2 + 46, 6, '0:00', { size: 8 });
 
     this.scoreText = pixelText(this, GAME_WIDTH - 30, 6, '0000000', { size: 8 }).setOrigin(1, 0);

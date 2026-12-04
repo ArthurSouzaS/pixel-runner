@@ -1068,4 +1068,6 @@ export const pt: Dictionary = {
   "jukebox.stop": "Parar",
   "jukebox.now": "Tocando: {name}",
   "jukebox.hint": "Enter: tocar  ·  Esc: voltar",
+  "map.items": "Itens:",
+  "map.itemsNote": "sem estrela de tempo",
 };
