@@ -117,6 +117,7 @@ export class WorldMapScene extends Phaser.Scene {
   private drag: { x: number; scroll: number } | null = null;
   private dragged = false;
   private magmaLair: Phaser.GameObjects.Container | null = null;
+  private itemInfo: Phaser.GameObjects.Container | null = null;
 
   constructor() {
     super('WorldMap');
@@ -129,6 +130,7 @@ export class WorldMapScene extends Phaser.Scene {
     this.nodes = [];
     this.starting = false;
     this.magmaLair = null;
+    this.itemInfo = null;
     // Modo desenvolvedor: todas as fases abrem (sem mudar o progresso salvo).
     const playable = playableCount();
     this.index = Math.min(save.unlockedLevels - 1, LEVELS.length - 1);
@@ -223,6 +225,15 @@ export class WorldMapScene extends Phaser.Scene {
       this.itemChips.push({ id: item.id, ring, body });
       ix += w + 4;
     }
+    // Botão "i": explica o que cada item faz.
+    const info = this.add.container(ix + 7, 0);
+    const infoRing = this.add.circle(0, 0, 7, COLORS.blue).setStrokeStyle(1, COLORS.white);
+    info.add([infoRing, pixelText(this, 0, 1, 'i', { size: 8, color: COLORS.white, strokeThickness: 0 }).setOrigin(0.5)]);
+    infoRing.setScrollFactor(0).setInteractive({ useHandCursor: true });
+    onTap(infoRing, () => this.openItemInfo());
+    this.tweens.add({ targets: info, scale: 1.12, duration: 600, yoyo: true, repeat: 2, delay: 800 });
+    this.itemBar.add(info);
+    ix += 18;
     // Lembrete: com itens, a fase não dá a estrela de tempo.
     this.itemNote = pixelText(this, ix + 2, 0, t('map.itemsNote'), { size: 8, color: COLORS.orange }).setOrigin(0, 0.5).setBackgroundColor('rgba(26,28,44,0.85)').setPadding(3, 2, 3, 2);
     this.itemBar.add(this.itemNote);
@@ -230,22 +241,32 @@ export class WorldMapScene extends Phaser.Scene {
     ui.forEach((o) => (o as unknown as Phaser.GameObjects.Components.ScrollFactor).setScrollFactor(0));
 
     const kb = this.input.keyboard;
-    kb?.on('keydown-LEFT', () => this.select(this.index - 1));
-    kb?.on('keydown-A', () => this.select(this.index - 1));
-    kb?.on('keydown-RIGHT', () => this.select(this.index + 1));
-    kb?.on('keydown-D', () => this.select(this.index + 1));
-    kb?.on('keydown-UP', () => this.switchWorld(1));
-    kb?.on('keydown-W', () => this.switchWorld(1));
-    kb?.on('keydown-DOWN', () => this.switchWorld(-1));
-    kb?.on('keydown-S', () => this.switchWorld(-1));
-    kb?.on('keydown-H', () => this.toggleHard());
-    kb?.on('keydown-N', () => this.goPending());
-    kb?.on('keydown-ONE', () => this.toggleItem('shield'));
-    kb?.on('keydown-TWO', () => this.toggleItem('magnet'));
-    kb?.on('keydown-THREE', () => this.toggleItem('life'));
-    kb?.on('keydown-ENTER', () => this.play());
-    kb?.on('keydown-SPACE', () => this.play());
-    kb?.on('keydown-ESC', () => this.back());
+    // Com a janela de itens aberta, as teclas só a fecham.
+    const on = (key: string, fn: () => void) =>
+      kb?.on(`keydown-${key}`, () => {
+        if (this.itemInfo) {
+          if (['ESC', 'ENTER', 'SPACE', 'I'].includes(key)) this.closeItemInfo();
+          return;
+        }
+        fn();
+      });
+    on('I', () => this.openItemInfo());
+    on('LEFT', () => this.select(this.index - 1));
+    on('A', () => this.select(this.index - 1));
+    on('RIGHT', () => this.select(this.index + 1));
+    on('D', () => this.select(this.index + 1));
+    on('UP', () => this.switchWorld(1));
+    on('W', () => this.switchWorld(1));
+    on('DOWN', () => this.switchWorld(-1));
+    on('S', () => this.switchWorld(-1));
+    on('H', () => this.toggleHard());
+    on('N', () => this.goPending());
+    on('ONE', () => this.toggleItem('shield'));
+    on('TWO', () => this.toggleItem('magnet'));
+    on('THREE', () => this.toggleItem('life'));
+    on('ENTER', () => this.play());
+    on('SPACE', () => this.play());
+    on('ESC', () => this.back());
     this.refresh(false);
   }
 
@@ -817,7 +838,7 @@ export class WorldMapScene extends Phaser.Scene {
     onTap(lair, () => {
       if (!this.dragged) this.openMagma();
     });
-    this.input.keyboard?.on('keydown-V', () => this.openMagma());
+    this.input.keyboard?.on('keydown-V', () => !this.itemInfo && this.openMagma());
     this.magmaLair = lair;
   }
 
@@ -858,7 +879,7 @@ export class WorldMapScene extends Phaser.Scene {
     this.input.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
       const p = screenPoint(pointer);
       this.dragged = false;
-      if (p.y < 40 || p.y > GAME_HEIGHT - 48) return;
+      if (this.itemInfo || p.y < 40 || p.y > GAME_HEIGHT - 48) return;
       this.drag = { x: p.x, scroll: cam.scrollX };
     });
     this.input.on('pointermove', (pointer: Phaser.Input.Pointer) => {
@@ -1005,6 +1026,59 @@ export class WorldMapScene extends Phaser.Scene {
   }
 
   /** Itens só nas fases da história liberadas, fora do modo difícil. */
+  /** Janela com a explicação de cada item (fecha no botão, tocando fora ou com Esc). */
+  private openItemInfo(): void {
+    if (this.itemInfo || this.starting) return;
+    sfx.play('select');
+    const W = Math.min(390, GAME_WIDTH - 24);
+    const box = this.add.container(GAME_WIDTH / 2, GAME_HEIGHT / 2).setDepth(60).setScrollFactor(0);
+    const shade = this.add.rectangle(0, 0, GAME_WIDTH, GAME_HEIGHT, COLORS.ink, 0.6).setScrollFactor(0).setInteractive();
+    box.add(shade);
+    const parts: Phaser.GameObjects.GameObject[] = [];
+    const title = pixelText(this, 0, 0, t('map.itemInfo.title'), { size: 10, color: COLORS.yellow }).setOrigin(0.5, 0);
+    parts.push(title);
+    let y = title.height + 8;
+    const textX = -W / 2 + 30;
+    for (const item of PRE_ITEMS) {
+      const icon = this.add.circle(-W / 2 + 16, y + 6, 7, item.color).setStrokeStyle(1, COLORS.white);
+      const letter = pixelText(this, -W / 2 + 16, y + 7, t(`power.${item.id}.icon`), { size: 8, color: COLORS.ink, strokeThickness: 0 }).setOrigin(0.5);
+      const name = pixelText(this, textX, y, `${t(`power.${item.id}.name`)} · ${item.price}`, { size: 8, color: COLORS.cyan });
+      const coin = this.add.image(textX + name.width + 6, y + 4, 'coin', 0);
+      const desc = pixelText(this, textX, y + name.height + 3, t(`map.itemInfo.${item.id}`), { size: 8, color: COLORS.white, wrap: W - 40 }).setLineSpacing(2);
+      parts.push(icon, letter, name, coin, desc);
+      y = desc.y + desc.height + 6;
+    }
+    const note = pixelText(this, 0, y, t('map.itemInfo.note'), { size: 8, color: COLORS.orange, align: 'center', wrap: W - 20 }).setOrigin(0.5, 0).setLineSpacing(2);
+    parts.push(note);
+    y = note.y + note.height + 8;
+    const close = new PixelButton(this, 0, y + 9, t('map.itemInfo.close'), () => this.closeItemInfo(), { variant: 'primary', size: 8, padY: 3 });
+    y += 22;
+    // Painel em volta (altura medida pelo conteúdo) e tudo centralizado na tela.
+    const panel = this.add.rectangle(0, 0, W, y + 16, COLORS.ink, 0.97).setOrigin(0.5, 0).setStrokeStyle(2, COLORS.yellow).setScrollFactor(0).setInteractive();
+    const inner = this.add.container(0, -(y + 16) / 2);
+    inner.add(panel);
+    const content = this.add.container(0, 8);
+    content.add(parts);
+    inner.add([content, close]);
+    close.setY(8 + y - 13);
+    box.add(inner);
+    box.each((o: Phaser.GameObjects.GameObject) => (o as unknown as Phaser.GameObjects.Components.ScrollFactor).setScrollFactor?.(0));
+    close.each((o: Phaser.GameObjects.GameObject) => (o as unknown as Phaser.GameObjects.Components.ScrollFactor).setScrollFactor?.(0));
+    close.setScrollFactor(0);
+    onTap(shade, () => this.closeItemInfo());
+    box.setScale(0.8).setAlpha(0);
+    this.tweens.add({ targets: box, scale: 1, alpha: 1, duration: 160, ease: 'Back.easeOut' });
+    this.itemInfo = box;
+  }
+
+  private closeItemInfo(): void {
+    const box = this.itemInfo;
+    if (!box) return;
+    this.itemInfo = null;
+    sfx.play('select');
+    this.tweens.add({ targets: box, alpha: 0, scale: 0.9, duration: 120, onComplete: () => box.destroy() });
+  }
+
   private itemsAvailable(): boolean {
     return isLevelUnlocked(this.index, playableCount()) && !saveManager.get().hard.on;
   }

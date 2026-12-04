@@ -1526,4 +1526,10 @@ export const en: Dictionary = {
   "bestiary.volcanoPlace": "Volcano lava lake",
   "map.magma": "Something moves in the lava lake...",
   "map.magmaTap": "Tap it in the lava lake (or press V).",
+  "map.itemInfo.title": "Items before a level",
+  "map.itemInfo.shield": "The first hit you take only breaks the shield (it does not save you from pits or lava).",
+  "map.itemInfo.magnet": "Coins near Pix fly to him during the level.",
+  "map.itemInfo.life": "Start the level with one extra life.",
+  "map.itemInfo.note": "They only last for the next try. With items, the level does not give the time star.",
+  "map.itemInfo.close": "Got it",
 };

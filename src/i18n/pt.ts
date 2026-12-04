@@ -1126,4 +1126,10 @@ export const pt: Dictionary = {
   "bestiary.volcanoPlace": "Lago de lava do vulcão",
   "map.magma": "Algo se mexe no lago de lava...",
   "map.magmaTap": "Toque nela no lago de lava (ou aperte V).",
+  "map.itemInfo.title": "Itens antes da fase",
+  "map.itemInfo.shield": "O primeiro golpe que você levar só quebra o escudo (não salva de buracos nem de lava).",
+  "map.itemInfo.magnet": "As moedas perto do Pix voam até ele durante a fase.",
+  "map.itemInfo.life": "Começa a fase com uma vida a mais.",
+  "map.itemInfo.note": "Valem só para a próxima tentativa. Com itens, a fase não dá a estrela de tempo.",
+  "map.itemInfo.close": "Entendi",
 };
