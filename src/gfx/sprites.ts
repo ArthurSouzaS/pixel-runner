@@ -405,6 +405,50 @@ export const HEART_ART: PixelArt = [
   '........',
 ];
 
+/** Ícones dos itens comprados no mapa antes da fase (12x12). */
+export const PREITEM_SHIELD_ART: PixelArt = [
+  '.kkkkkkkkkk.',
+  'kyyyyyyyyyyk',
+  'kyBBBBBbbbyk',
+  'kyBwwBBbbbyk',
+  'kyBwBBBbbbyk',
+  'kyBBBBBbbbyk',
+  'kyBBBBbbbbyk',
+  '.kyBBBbbbyk.',
+  '.kyBBBbbbyk.',
+  '..kyBbbbyk..',
+  '...kybbyk...',
+  '....kkkk....',
+];
+export const PREITEM_MAGNET_ART: PixelArt = [
+  '.kkkk..kkkk.',
+  'kwggk..kwggk',
+  'kgggk..kgggk',
+  'kkkkk..kkkkk',
+  'korrk..korrk',
+  'korrk..korrk',
+  'korrk..korrk',
+  'korrrkkrrrrk',
+  'korrrrrrrrrk',
+  '.korrrrrrrk.',
+  '..kkrrrrkk..',
+  '....kkkk....',
+];
+export const PREITEM_LIFE_ART: PixelArt = [
+  '..kkk..kkk..',
+  '.kowrkkrrrk.',
+  'kowrrrrrrrrk',
+  'korrrrwrrrrk',
+  'korrrwwwrrrk',
+  'korrrrwrrrrk',
+  '.krrrrrrrrk.',
+  '..krrrrrrk..',
+  '...krrrrk...',
+  '....krrk....',
+  '.....kk.....',
+  '............',
+];
+
 export const COIN_ICON_ART: PixelArt = COIN_FRAMES[0];
 
 export const LOCK_ART: PixelArt = [

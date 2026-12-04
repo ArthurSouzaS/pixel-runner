@@ -12,6 +12,9 @@ import {
   CHECKPOINT_FRAMES,
   COIN_FRAMES,
   HEART_ART,
+  PREITEM_LIFE_ART,
+  PREITEM_MAGNET_ART,
+  PREITEM_SHIELD_ART,
   HOPPER_FRAMES,
   LOCK_ART,
   PIX_FRAMES,
@@ -138,6 +141,9 @@ export function createSpriteTextures(scene: Phaser.Scene): void {
   createSheet(scene, 'portal', PORTAL_FRAMES);
   createSheet(scene, 'bullet', [BULLET_ART]);
   createSheet(scene, 'heart', [HEART_ART]);
+  createSheet(scene, 'preitem-shield', [PREITEM_SHIELD_ART]);
+  createSheet(scene, 'preitem-magnet', [PREITEM_MAGNET_ART]);
+  createSheet(scene, 'preitem-life', [PREITEM_LIFE_ART]);
   createSheet(scene, 'lock', [LOCK_ART]);
   createSheet(scene, 'star', [STAR_ART]);
   createSheet(scene, 'star-big', [STAR_BIG_ART, STAR_EMPTY_ART]);
