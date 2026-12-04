@@ -244,6 +244,18 @@ class SoundEngine {
   private nextStepTime = 0;
   private timer: number | null = null;
 
+  private recordTap: MediaStreamAudioDestinationNode | null = null;
+
+  /** Faixa de áudio do jogo para gravar clipes (o mesmo som que sai nos alto-falantes). */
+  recordingTrack(): MediaStreamTrack | null {
+    if (!this.ctx || !this.master || typeof this.ctx.createMediaStreamDestination !== 'function') return null;
+    if (!this.recordTap) {
+      this.recordTap = this.ctx.createMediaStreamDestination();
+      this.master.connect(this.recordTap);
+    }
+    return this.recordTap.stream.getAudioTracks()[0] ?? null;
+  }
+
   /** Cria/retoma o AudioContext. Precisa ser chamado após um gesto do usuário. */
   unlock(): void {
     if (!this.ctx) {

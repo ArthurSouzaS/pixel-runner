@@ -19,8 +19,8 @@ export class PauseScene extends Phaser.Scene {
     const level = this.scene.get('Level') as LevelScene;
     const cx = GAME_WIDTH / 2;
     this.add.rectangle(0, 0, GAME_WIDTH, GAME_HEIGHT, COLORS.ink, 0.7).setOrigin(0);
-    this.add.rectangle(cx, GAME_HEIGHT / 2, 220, 150, COLORS.ink, 0.9).setStrokeStyle(2, COLORS.cyan);
-    pixelText(this, cx, 78, t('pause.title'), { size: 16, color: COLORS.cyan }).setOrigin(0.5);
+    this.add.rectangle(cx, GAME_HEIGHT / 2, 220, level.canQuitToMap() ? 166 : 150, COLORS.ink, 0.9).setStrokeStyle(2, COLORS.cyan);
+    pixelText(this, cx, level.canQuitToMap() ? 72 : 78, t('pause.title'), { size: 16, color: COLORS.cyan }).setOrigin(0.5);
 
     const resume = (): void => {
       resetAllTouch();
@@ -29,7 +29,7 @@ export class PauseScene extends Phaser.Scene {
       this.scene.stop();
     };
 
-    new MenuList(this, cx, 112, [
+    new MenuList(this, cx, level.canQuitToMap() ? 102 : 112, [
       { label: t('pause.continue'), action: resume },
       {
         label: t('pause.restart'),
@@ -38,6 +38,17 @@ export class PauseScene extends Phaser.Scene {
           level.restartLevel();
         },
       },
+      ...(level.canQuitToMap()
+        ? [
+            {
+              label: t('pause.toMap'),
+              action: () => {
+                this.scene.stop();
+                level.quitToMap();
+              },
+            },
+          ]
+        : []),
       { label: () => t('common.sound', { state: sfx.isMuted() ? t('common.off') : t('common.on') }), action: () => saveManager.toggleMute() },
       {
         label: level.getLevelInfo().custom ? t('pause.toEditor') : t('pause.toMenu'),

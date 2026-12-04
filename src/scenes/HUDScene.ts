@@ -10,7 +10,7 @@ import { t } from '../i18n';
 import type { LevelScene, PanelStars } from './LevelScene';
 import { STAR_BITS } from '../logic/stars';
 import type { TutorialEvent } from '../logic/tutorial';
-import { drawPanel } from '../ui/Button';
+import { PixelButton, drawPanel } from '../ui/Button';
 import { gamepads } from '../input/gamepad';
 import { saveManager } from '../systems/saveManager';
 import { sfx } from '../audio/Sfx';
@@ -146,7 +146,7 @@ export class HUDScene extends Phaser.Scene {
   /** Painel central (fim de fase / resultado da corrida). */
   private tutorialBox: Phaser.GameObjects.Container | null = null;
 
-  private showPanel(data: { title: string; lines: string[]; footer: string; color: number; stars?: PanelStars }): void {
+  private showPanel(data: { title: string; lines: string[]; footer: string; color: number; stars?: PanelStars; clip?: boolean }): void {
     const cx = GAME_WIDTH / 2;
     const c = this.add.container(cx, 0).setDepth(50);
     // Layout de cima para baixo (título, estrelas, linhas, rodapé); a altura do painel acompanha.
@@ -157,13 +157,21 @@ export class HUDScene extends Phaser.Scene {
     const lines = pixelText(this, 0, y + 4, data.lines.join('\n'), { size: 8, scalable: true, align: 'center' }).setOrigin(0.5, 0).setLineSpacing(6);
     y = lines.y + lines.height;
     const footer = pixelText(this, 0, y + 12, data.footer, { size: 8, color: COLORS.lightGreen }).setOrigin(0.5, 0);
-    const h = Math.max(150, footer.y + (data.footer ? footer.height : 0) + 14);
+    const footerEnd = footer.y + (data.footer ? footer.height : 0);
+    // Clipe da fase: "Salvar clipe" e "Compartilhar" embaixo do rodapé.
+    const clipY = footerEnd + 16;
+    const h = Math.max(150, footerEnd + 14 + (data.clip ? 26 : 0));
     // Abaixo dos avisos de conquista (canto de cima) quando a tela tem altura para isso.
     const top = GAME_HEIGHT - 62 - 6 >= h ? Math.max(62, Math.round((GAME_HEIGHT - h) / 2)) : Math.round((GAME_HEIGHT - h) / 2);
     c.setY(top);
     c.add(this.add.rectangle(0, h / 2, 300, h, COLORS.ink, 0.88).setStrokeStyle(2, data.color));
     c.add([title, lines, footer]);
     if (data.stars) this.addStars(c, data.stars, starsTop);
+    if (data.clip) {
+      const save = new PixelButton(this, -4, clipY, t('clip.save'), () => this.level.clipAction('save'), { anchor: [1, 0.5], padY: 3, minWidth: 110 });
+      const share = new PixelButton(this, 4, clipY, t('clip.share'), () => this.level.clipAction('share'), { anchor: [0, 0.5], padY: 3, minWidth: 110, variant: 'accent' });
+      c.add([save, share]);
+    }
     c.setAlpha(0);
     this.tweens.add({ targets: c, alpha: 1, duration: 300, delay: 300 });
     this.touch?.setVisible(false);

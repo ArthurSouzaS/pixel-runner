@@ -52,6 +52,7 @@ import {
   BOSS_ORB_ART,
   EMBER_FRAMES,
   LAVA_ART,
+  LAVA_DEEP_ART,
   VENT_ART,
   CONVEYOR_ART,
   GOAL_ICON_ART,
@@ -176,6 +177,12 @@ export function createSpriteTextures(scene: Phaser.Scene): void {
   createSheet(scene, 'boss-orb', [BOSS_ORB_ART]);
   createSheet(scene, 'ember', EMBER_FRAMES);
   createSheet(scene, 'lava', [LAVA_ART]);
+  createSheet(scene, 'lava-deep', [LAVA_DEEP_ART]);
+  // Maré de lava: borda ondulada em cima e lava funda embaixo (alta o bastante para não repetir a borda).
+  createCanvasTexture(scene, 'lava-tide', 16, 512, (ctx) => {
+    for (let y = 16; y < 512; y += 16) drawArt(ctx, LAVA_DEEP_ART, 0, y);
+    drawArt(ctx, LAVA_ART, 0, 0);
+  });
   createSheet(scene, 'vent', [VENT_ART]);
   createSheet(scene, 'conveyor', [CONVEYOR_ART]);
   createSheet(scene, 'goal-icon', [GOAL_ICON_ART]);

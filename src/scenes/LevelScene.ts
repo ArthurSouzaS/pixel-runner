@@ -60,6 +60,7 @@ import type { DialogueLine } from '../story/story';
 import { Asteroid, Laser } from '../objects/spaceHazards';
 import { BASE_GRAVITY } from '../gfx/textures';
 import { saveManager } from '../systems/saveManager';
+import { type Clip, clipRecorder, saveClip, shareClip } from '../systems/clip';
 import { REFLEXO_COLORS, cutsceneAfterLevel } from '../story/story';
 import { itemsToSpawn, type MissionItem } from '../logic/missions';
 import { type BossAssistSpot, BossAssistSchedule } from '../logic/bossAssist';
@@ -177,7 +178,10 @@ export interface HudState {
 const NO_NUMBERS: number[] = [];
 
 /** Fase do chefe final da história (o Eclipse): ao vencer, vem a cena final. */
+/** Fase do Eclipse: depois dela vem a cena do vulcão acordando (o jogo continua no Mundo 4). */
 const STORY_FINAL_LEVEL = 14;
+/** Peças que não se escalam: plataformas finas e blocos destrutíveis. */
+const NON_CLIMBABLE: readonly number[] = [TileIndex.Platform, TileIndex.Breakable, TileIndex.Heavy];
 
 /** Invencibilidade depois que o escudo do chefe quebra (ms). */
 const BOSS_SHIELD_PROTECT_MS = 2500;
@@ -205,6 +209,11 @@ export class LevelScene extends Phaser.Scene {
   private tutorial: Tutorial | null = null;
   /** Fase aberta só pelo modo desenvolvedor: jogável, mas não salva progresso. */
   private devOnly = false;
+  /** Clipe do fim da fase (a gravação para um pouco depois do painel aparecer). */
+  private clipPromise: Promise<Clip | null> | null = null;
+  /** Salvando ou compartilhando o clipe: a saída da fase espera terminar. */
+  private clipBusy = false;
+  private pendingFade: (() => void) | null = null;
   private tutorialStartX = 0;
   private recorder: GhostRecorder | null = null;
   private ghost: Player | null = null;
@@ -508,6 +517,11 @@ export class LevelScene extends Phaser.Scene {
     sfx.playMusic(this.levelMusic);
 
     this.scene.launch('HUD', { level: this });
+    // Grava a fase para o clipe do fim (só o final dela fica guardado).
+    this.clipPromise = null;
+    this.clipBusy = false;
+    this.pendingFade = null;
+    clipRecorder.start(this.game.canvas);
     this.game.events.on(Phaser.Core.Events.BLUR, this.autoPause, this);
     this.game.events.on(Phaser.Core.Events.HIDDEN, this.autoPause, this);
     // Os eventos da cena sobrevivem a reinícios: tudo que é registrado aqui é removido no shutdown.
@@ -523,12 +537,14 @@ export class LevelScene extends Phaser.Scene {
       this.events.off(Phaser.Scenes.Events.RESUME, this.onResume, this);
       this.commitPlayTime();
       saveManager.flush();
+      clipRecorder.discard();
       this.scene.stop('HUD');
     });
   }
 
   private onResume(): void {
     this.inputs.reset();
+    clipRecorder.resume();
   }
 
   /** Soma o tempo de jogo acumulado nas estatísticas (evita mexer no save a cada quadro). */
@@ -617,7 +633,8 @@ export class LevelScene extends Phaser.Scene {
     if (this.devOnly) LEVELS.forEach((l, i) => l.ability && i < this.levelIndex && player.abilities.add(l.ability));
     player.isWallAt = (wx, wy) => {
       const tile = this.layer.getTileAtWorldXY(wx, wy);
-      return !!tile && tile.collides && tile.index !== TileIndex.Platform;
+      // Blocos que quebram (rachados) não servem de parede: senão dava para escalar e pular a mecânica.
+      return !!tile && tile.collides && !NON_CLIMBABLE.includes(tile.index);
     };
     player.onLand = () => this.fx.dust.explode(6, player.x, player.body.bottom);
     player.onJump = (double) => {
@@ -833,7 +850,7 @@ export class LevelScene extends Phaser.Scene {
         this.boss = new VultoBoss(this, c.x, c.y, { ...arena, vents }, hooks);
       } else if (this.level.boss === 'magma') {
         // Maré de lava própria da luta: a salamandra decide a altura; quem fica abaixo dela morre.
-        this.tide = this.add.tileSprite(0, p.height * TILE_SIZE, p.width * TILE_SIZE, p.height * TILE_SIZE + 64, 'lava').setOrigin(0).setDepth(13).setAlpha(0.95).setVisible(false);
+        this.tide = this.add.tileSprite(0, p.height * TILE_SIZE, p.width * TILE_SIZE, p.height * TILE_SIZE + 64, 'lava-tide').setOrigin(0).setDepth(13).setAlpha(0.95).setVisible(false);
         const magmaHooks = {
           ...hooks,
           setTide: (y: number | null) => this.setBossTide(y),
@@ -895,27 +912,33 @@ export class LevelScene extends Phaser.Scene {
 
   private createVolcano(): void {
     // Lava do mapa: faixas horizontais contínuas, animadas, que matam ao encostar.
+    // Com lava em cima, a faixa é lava funda (sem a borda ondulada), e o poço vira um bloco só.
     const cells = new Set(this.parsed.lava.map((c) => `${c.x},${c.y}`));
+    const deep = (x: number, y: number): boolean => cells.has(`${x},${y - 1}`);
     for (const c of this.parsed.lava) {
-      if (cells.has(`${c.x - 1},${c.y}`)) continue;
+      const d = deep(c.x, c.y);
+      if (cells.has(`${c.x - 1},${c.y}`) && deep(c.x - 1, c.y) === d) continue;
       let w = 1;
-      while (cells.has(`${c.x + w},${c.y}`)) w++;
-      const strip = this.add.tileSprite(c.x * TILE_SIZE, c.y * TILE_SIZE, w * TILE_SIZE, TILE_SIZE, 'lava').setOrigin(0).setDepth(5);
+      while (cells.has(`${c.x + w},${c.y}`) && deep(c.x + w, c.y) === d) w++;
+      const strip = this.add.tileSprite(c.x * TILE_SIZE, c.y * TILE_SIZE, w * TILE_SIZE, TILE_SIZE, d ? 'lava-deep' : 'lava').setOrigin(0).setDepth(5);
+      // Mesmo deslocamento para a borda e o miolo: a faixa de baixo anda junto com a de cima.
+      strip.tilePositionX = c.x * TILE_SIZE;
       this.lavaStrips.push(strip);
       // Margem de 4 px no topo: encostar na borda ondulada não mata.
-      this.lavaZones.push(new Phaser.Geom.Rectangle(c.x * TILE_SIZE, c.y * TILE_SIZE + 4, w * TILE_SIZE, TILE_SIZE - 4));
+      const top = d ? 0 : 4;
+      this.lavaZones.push(new Phaser.Geom.Rectangle(c.x * TILE_SIZE, c.y * TILE_SIZE + top, w * TILE_SIZE, TILE_SIZE - top));
     }
     for (const gd of this.level.geysers ?? []) this.geysers.push(new Geyser(this, gd));
     for (const cd of this.level.conveyors ?? []) this.conveyors.push(new Conveyor(this, cd));
     const worldW = this.parsed.width * TILE_SIZE;
     const worldH = this.parsed.height * TILE_SIZE;
     if (this.level.lavaTide) {
-      this.tide = this.add.tileSprite(0, worldH, worldW, worldH + 64, 'lava').setOrigin(0).setDepth(13).setAlpha(0.95);
+      this.tide = this.add.tileSprite(0, worldH, worldW, worldH + 64, 'lava-tide').setOrigin(0).setDepth(13).setAlpha(0.95);
     }
     if (this.level.lavaChase) {
       const wall = this.add.container(0, 0).setDepth(14);
       wall.add(this.add.rectangle(-worldW, 0, worldW, worldH, 0xb13e53).setOrigin(0));
-      const edge = this.add.tileSprite(-16, 0, 16, worldH, 'lava').setOrigin(0).setAngle(0);
+      const edge = this.add.tileSprite(-16, 0, 16, worldH, 'lava-deep').setOrigin(0).setAngle(0);
       wall.add(edge);
       wall.add(this.add.rectangle(0, 0, 3, worldH, 0xffcd75).setOrigin(0));
       const startX = (this.respawnPoints[0]?.x ?? 0) - this.level.lavaChase.gap * TILE_SIZE;
@@ -2497,8 +2520,45 @@ export class LevelScene extends Phaser.Scene {
   }
 
   private showPanel(title: string, lines: string[], footer: string, color: number = COLORS.yellow, stars?: PanelStars): void {
+    // Fase vencida: o painel oferece salvar/compartilhar o clipe (a gravação pega o painel abrindo).
+    const clip = this.finished && clipRecorder.active && !this.clipPromise;
+    if (clip) this.time.delayedCall(1500, () => (this.clipPromise ??= clipRecorder.finish()));
     // O painel vai para o HUD (que não sofre zoom da câmera).
-    this.events.emit('panel', { title, lines, footer, color, stars });
+    this.events.emit('panel', { title, lines, footer, color, stars, clip });
+  }
+
+  /** Botões do painel: salva ou compartilha o clipe; a saída da fase espera terminar. */
+  clipAction(kind: 'save' | 'share'): void {
+    if (this.clipBusy) return;
+    this.clipBusy = true;
+    const toast = (text: string): void => {
+      const tt = this.scene.get('Toast') as { notify?: (title: string, text: string, icon?: string) => void } | null;
+      tt?.notify?.(t('clip.title'), text, 'star');
+    };
+    const info = this.getLevelInfo();
+    const label = this.custom ? info.name : t('clip.file', { n: this.level.id });
+    const feat = this.custom || this.infinite ? t('share.feat.clipCustom', { name: info.name, time: formatTime(this.elapsed) }) : t('share.feat.clip', { n: this.level.id, time: formatTime(this.elapsed) });
+    (this.clipPromise ??= clipRecorder.finish())
+      .then(async (clip) => {
+        if (!clip) {
+          toast(t('clip.fail'));
+          return;
+        }
+        if (kind === 'save') {
+          saveClip(clip, label);
+          toast(t('clip.saved'));
+          return;
+        }
+        const r = await shareClip(clip, label, feat);
+        if (r === 'downloaded') toast(t('clip.savedShare'));
+      })
+      .catch(() => toast(t('clip.fail')))
+      .finally(() => {
+        this.clipBusy = false;
+        const next = this.pendingFade;
+        this.pendingFade = null;
+        if (next) this.time.delayedCall(500, () => this.fadeTo(next));
+      });
   }
 
   private reachGoal(player: Player): void {
@@ -2621,11 +2681,8 @@ export class LevelScene extends Phaser.Scene {
 
     this.time.delayedCall(3400, () =>
       this.fadeTo(() => {
-        const cutscene = cutsceneAfterLevel(this.levelIndex);
-        if (this.levelIndex === STORY_FINAL_LEVEL) {
-          // Eclipse vencido: final da história (o Mundo 4 abre depois, na vila).
-          this.scene.start('Ending', { score: this.run.score, isNewRecord, mode: this.mode });
-        } else if (next === null) {
+        const cutscene = cutsceneAfterLevel(this.levelIndex) ?? (this.levelIndex === STORY_FINAL_LEVEL ? 'world3' : null);
+        if (next === null) {
           // Fim do Mundo 4: cena com a pista do planeta secreto; depois a vila (ou a vitória no cooperativo).
           const after =
             this.mode === 'coop'
@@ -2741,6 +2798,11 @@ export class LevelScene extends Phaser.Scene {
   }
 
   private fadeTo(next: () => void): void {
+    // Salvando/compartilhando o clipe: sai da fase quando terminar.
+    if (this.clipBusy) {
+      this.pendingFade = next;
+      return;
+    }
     this.cameras.main.fadeOut(400, 26, 28, 44);
     this.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, next);
   }
@@ -2760,6 +2822,7 @@ export class LevelScene extends Phaser.Scene {
     saveManager.flush();
     this.inputs.reset();
     this.scene.pause();
+    clipRecorder.pause();
     sfx.setMusicMuffled(true);
     this.scene.launch('Pause', { levelIndex: this.levelIndex });
     this.scene.bringToTop('Pause');
@@ -2810,6 +2873,20 @@ export class LevelScene extends Phaser.Scene {
   private get customReturn(): string {
     if (this.secret === VOLCANO_BOSS.id || findBonus(this.secret)) return 'WorldMap';
     return this.secret ? 'SecretPlanet' : 'Editor';
+  }
+
+  /** A pausa pode voltar ao mapa dos mundos (fases da aventura, solo ou cooperativo). */
+  canQuitToMap(): boolean {
+    return !this.custom && !this.infinite && !this.speedrun && !this.rush && this.mode !== 'race';
+  }
+
+  /** Sai para o mapa, no mundo desta fase, registrando a pontuação alcançada. */
+  quitToMap(): void {
+    this.depositCoins();
+    saveManager.submitScore(this.run.score);
+    saveManager.flush();
+    sfx.stopMusic();
+    this.scene.start('WorldMap', { world: worldOfLevel(this.levelIndex).id - 1 });
   }
 
   /** Sai para o menu, registrando a pontuação alcançada. */

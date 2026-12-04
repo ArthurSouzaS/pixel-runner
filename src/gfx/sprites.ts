@@ -1111,6 +1111,26 @@ export const LAVA_ART: PixelArt = [
   'rrrrrrrrrUrrrrrr',
 ];
 
+/** Lava funda (16x16): o miolo de um poço, sem a borda de cima; emenda em todas as direções. */
+export const LAVA_DEEP_ART: PixelArt = [
+  'rrrrrrrrrrrrrUrr',
+  'rrUrrrrorrrrrrrr',
+  'rrrrrrooorrrrrrr',
+  'rrrrrrrorrrrrrUr',
+  'rrrrrrrrrrrrrrrr',
+  'rUrrrrrrrrUrrrrr',
+  'rrrrrrrrrrrrrrrr',
+  'rrrrorrrrrrrrrrr',
+  'rrrooorrrrrrrorr',
+  'rrrrorrrUrrrrrrr',
+  'rrrrrrrrrrrrrrrr',
+  'rrrrrrrrrrrrrrrr',
+  'Urrrrrrrrrrorrrr',
+  'rrrrrrUrrrooorrr',
+  'rrrrrrrrrrrorrrr',
+  'rrrrrrrrrrrrrrrr',
+];
+
 /** Bico do gêiser (16x8). */
 export const VENT_ART: PixelArt = [
   '..kkkkkkkkkkkk..',

@@ -394,6 +394,9 @@ export class EditorScene extends Phaser.Scene {
     let img: Phaser.GameObjects.Image | null;
     if (ch === '=') {
       img = this.add.image(x * TILE_SIZE, y * TILE_SIZE + 3, createMoverTexture(this, this.level.theme, 1)).setOrigin(0);
+    } else if (ch === 'L' && getCell(this.level, x, y - 1) === 'L') {
+      // Lava com lava em cima: miolo do poço, sem a borda ondulada.
+      img = this.add.image(x * TILE_SIZE, y * TILE_SIZE, 'lava-deep').setOrigin(0);
     } else img = this.iconImage(ch, x * TILE_SIZE + 8, y * TILE_SIZE + 8);
     if (img) {
       this.addToMap(img.setDepth(2));
