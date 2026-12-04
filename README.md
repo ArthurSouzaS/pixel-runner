@@ -154,7 +154,7 @@ Todo o visual e o som são gerados por código, sem arquivos de imagem ou áudio
 - ⛈️ **Chefe Tempestade Rubra**, com **3 fases de ataque**: chuva de gelo e rasantes, explosões radiais e mergulhos com onda de choque.
 - 🧗 **Habilidades desbloqueáveis** com tutorial: **escalar paredes**, **planar** e **investida** (quebra blocos rachados e derrota blindados).
 - 👥 **2 jogadores no mesmo teclado**: **cooperativo** (cada jogador com as próprias vidas; quem zera volta no próximo checkpoint) e **corrida**, com **câmera que acompanha os dois** e dá zoom.
-- 🛠️ **Editor de fases**: grade de tiles, inimigos, moedas e checkpoints; **3 slots**; **exportar/importar JSON**; **teste instantâneo**.
+- 🛠️ **Editor de fases**: **43 peças em 5 abas** (terreno, objetos, inimigos, mecânicas e especial) — lava, água, areia movediça, gelatina, névoa, todos os 10 inimigos, plataformas móveis, cristais, blocos que trocam no pulo, esteiras, gêiseres, prensas, lasers, serras, portais e correntes de ar; **minimapa**, prévia da peça no cursor, **3 slots** com miniatura, **exportar/importar JSON** e **teste instantâneo**.
 - 🛍️ **Loja**: troque as moedas por **skins de cores** do Pix e **rastros de partícula**.
 - 🏆 **Conquistas**, **estatísticas do jogador** e **tela de créditos**.
 - 🗺️ **Mapa de seleção de mundos**, **trilha sonora por mundo** e **volume** separado (geral, música e efeitos).
@@ -235,7 +235,9 @@ Conecte o controle (USB ou Bluetooth) e **aperte qualquer botão**: por seguran�
 
 ### Editor de fases
 
-Clique (ou toque) para desenhar, botão direito apaga, `1`–`9` escolhem ferramentas, setas ou roda do mouse rolam o mapa, `T` testa, `Ctrl+S` salva, `Ctrl+Z` desfaz e `Esc` abre o menu (slots, tema, largura, exportar/importar JSON).
+Clique (ou toque) para desenhar, botão direito apaga, `Tab` troca de aba, `1`–`9` escolhem a peça da aba, `0` é a borracha, setas, roda do mouse ou o minimapa rolam o mapa, `T` testa, `Ctrl+S` salva, `Ctrl+Z` desfaz e `Esc` abre o menu (testar, salvar, slots com miniatura, tema, largura, código e JSON; dá para navegar com as setas).
+
+As peças de mecânica usam símbolos que só existem no editor e viram os dados da fase ao testar: faixas seguidas formam uma peça só (uma plataforma móvel de 3 blocos, uma esteira de 5...), água/areia/gelatina/névoa/vento viram retângulos, prensas e lasers descem até o primeiro chão abaixo e os portais se ligam em pares, da esquerda para a direita.
 
 ## Instalar como app (PWA)
 

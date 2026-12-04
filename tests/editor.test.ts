@@ -58,7 +58,7 @@ describe('editor: criação e edição', () => {
     const level = createCustomLevel(40);
     expect(setCell(level, -1, 0, '#')).toBe(level);
     expect(setCell(level, 40, 0, '#')).toBe(level);
-    expect(setCell(level, 1, 1, 'Z')).toBe(level);
+    expect(setCell(level, 1, 1, '%')).toBe(level);
     expect(setCell(level, 1, 1, 'B')).toBe(level);
   });
 
@@ -82,16 +82,47 @@ describe('editor: criação e edição', () => {
     expect(validateCustomLevel(smaller).valid).toBe(true);
   });
 
-  it('todas as ferramentas usam caracteres conhecidos pelo parser', () => {
-    const chars = EDITOR_TOOLS.map((t) => t.char).filter((c) => c !== '.');
-    let level = createCustomLevel(40);
-    chars.forEach((ch, i) => {
-      if (ch !== 'P' && ch !== 'G') level = setCell(level, 5 + i, 8, ch);
-    });
-    const parsed = parseLevel(level.map);
+  it('todas as ferramentas viram algo que a fase entende', () => {
+    const chars = EDITOR_TOOLS.map((t) => t.char).filter((c) => c !== '.' && c !== 'P' && c !== 'G');
+    let level = createCustomLevel(60);
+    chars.forEach((ch, i) => (level = setCell(level, 5 + i, 8, ch)));
+    level = setCell(level, 50, 8, '@');
+    expect(validateCustomLevel(level).valid).toBe(true);
+    const data = toLevelData(level);
+    // Só caracteres do parser sobram no mapa jogado.
+    expect(data.map.join('')).not.toMatch(/[~RJN=COE><UM!*@W]/);
+    const parsed = parseLevel(data.map);
     expect(parsed.coins.length).toBe(1);
     expect(parsed.springs.length).toBe(1);
-    expect(parsed.enemies.length).toBe(5);
+    expect(parsed.enemies.length).toBe(10);
+    expect(parsed.lava.length).toBe(1);
+    expect(parsed.flippers.length).toBe(1);
+    expect(parsed.stalactites.length).toBe(1);
+    for (const key of ['water', 'quicksand', 'jellies', 'mistBlocks', 'winds', 'movers', 'crystals', 'switchBlocks', 'conveyors', 'geysers', 'crushers', 'lasers', 'asteroids', 'portals'] as const) {
+      expect(data[key], key).toBeDefined();
+    }
+    expect(data.switchBlocks?.map((b) => b.phase)).toEqual([0, 1]);
+    expect(data.conveyors?.map((c) => Math.sign(c.speed))).toEqual([1, -1]);
+  });
+
+  it('mecânicas do editor: faixas, retângulos, alturas e portais', () => {
+    let level = createCustomLevel(40);
+    for (let x = 10; x < 14; x++) for (let y = 12; y < 15; y++) level = setCell(level, x, y, '~');
+    for (let x = 20; x < 23; x++) level = setCell(level, x, 9, '=');
+    level = setCell(level, 25, 2, 'M');
+    level = setCell(level, 26, 2, 'M');
+    level = setCell(level, 30, 3, '!');
+    level = setCell(level, 5, 14, '@');
+    expect(validateCustomLevel(level).valid).toBe(false);
+    level = setCell(level, 33, 14, '@');
+    expect(validateCustomLevel(level).valid).toBe(true);
+    const data = toLevelData(level);
+    expect(data.water).toEqual([{ x: 10, y: 12, w: 4, h: 3 }]);
+    expect(data.movers).toEqual([{ x: 20, y: 9, width: 3, dx: 3, dy: 0, period: 4 }]);
+    // Chão nas linhas 15 e 16: a prensa de cima (linha 2) desce até encostar nele.
+    expect(data.crushers?.[0]).toMatchObject({ x: 25, y: 2, width: 2, drop: 12 });
+    expect(data.lasers?.[0]).toMatchObject({ x: 30, y: 3, length: 12, vertical: true });
+    expect(data.portals).toEqual([{ ax: 5, ay: 14, bx: 33, by: 14 }]);
   });
 });
 

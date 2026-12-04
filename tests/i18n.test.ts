@@ -8,6 +8,7 @@ import { THEME_KEYS } from '../src/levels/themes';
 import { ABILITY_IDS } from '../src/logic/abilities';
 import { ACHIEVEMENTS } from '../src/logic/achievements';
 import { EDITOR_TOOLS } from '../src/logic/editor';
+import { toolKey } from '../src/i18n/data';
 import { SKINS, TRAILS } from '../src/logic/shop';
 import { STAT_LABELS } from '../src/logic/stats';
 import { MISSIONS } from '../src/logic/missions';
@@ -87,8 +88,7 @@ describe('traduções', () => {
     STAT_LABELS.forEach(([k]) => need.push(`stat.${k}`));
     THEME_KEYS.forEach((k) => need.push(`theme.${k}`));
     EDITOR_TOOLS.forEach((tool) => {
-      const id = tool.char === '.' ? 'erase' : tool.char === '#' ? 'ground' : tool.char === '-' ? 'platform' : tool.char === '^' ? 'spikes' : tool.char;
-      need.push(`tool.${id}`);
+      need.push(toolKey(tool.char));
     });
     MISSIONS.forEach((m) => need.push(`mission.${m.id}.title`, `mission.${m.id}.offer`));
     expect(need.filter((k) => !hasKey(k, 'en'))).toEqual([]);

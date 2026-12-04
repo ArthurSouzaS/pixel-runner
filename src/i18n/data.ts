@@ -16,7 +16,10 @@ export const abilityText = (id: string, field: 'name' | 'description' | 'keyboar
 export const skinName = (id: string, fallback: string): string => tOr(`skin.${id}`, fallback);
 export const trailName = (id: string, fallback: string): string => tOr(`trail.${id}`, fallback);
 export const statLabel = (key: string, fallback: string): string => tOr(`stat.${key}`, fallback);
-export const toolLabel = (char: string, fallback: string): string => tOr(`tool.${char === '.' ? 'erase' : char === '#' ? 'ground' : char === '-' ? 'platform' : char === '^' ? 'spikes' : char}`, fallback);
+/** Nome da chave de tradução de uma ferramenta do editor (símbolos viram palavras). */
+const TOOL_IDS: Record<string, string> = { '.': 'erase', '#': 'ground', '-': 'platform', '^': 'spikes', '~': 'water', '=': 'mover', '>': 'convR', '<': 'convL', '!': 'laser', '*': 'saw', '@': 'portal' };
+export const toolKey = (char: string): string => `tool.${TOOL_IDS[char] ?? char}`;
+export const toolLabel = (char: string, fallback: string): string => tOr(toolKey(char), fallback);
 export const themeName = (key: string, fallback: string): string => tOr(`theme.${key}`, fallback);
 
 /** Nome traduzido de um item da loja (chapéu, efeito, bichinho...). */

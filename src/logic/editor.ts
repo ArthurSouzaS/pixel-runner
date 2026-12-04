@@ -26,7 +26,10 @@ export interface CustomLevel {
   map: string[];
 }
 
-export type ToolCategory = 'terreno' | 'objetos' | 'inimigos' | 'especial';
+export type ToolCategory = 'terreno' | 'objetos' | 'inimigos' | 'mecanicas' | 'especial';
+
+/** Abas da paleta, na ordem em que aparecem. */
+export const TOOL_CATEGORIES: readonly ToolCategory[] = ['terreno', 'objetos', 'inimigos', 'mecanicas', 'especial'];
 
 export interface EditorTool {
   char: string;
@@ -34,27 +37,61 @@ export interface EditorTool {
   category: ToolCategory;
 }
 
-/** Ferramentas da paleta do editor (o caractere é o mesmo do formato das fases). */
+/**
+ * Ferramentas da paleta do editor. O caractere é o mesmo do formato das fases; os de
+ * mecânicas (água, esteiras, portais...) só existem no editor e viram os dados extras da
+ * fase em {@link toLevelData}.
+ */
 export const EDITOR_TOOLS: readonly EditorTool[] = [
   { char: '#', label: 'Chão', category: 'terreno' },
   { char: 'X', label: 'Bloco', category: 'terreno' },
   { char: '-', label: 'Plataforma', category: 'terreno' },
   { char: 'I', label: 'Gelo', category: 'terreno' },
   { char: 'Q', label: 'Bloco rachado', category: 'terreno' },
+  { char: 'Z', label: 'Pedra pesada', category: 'terreno' },
+  { char: 'L', label: 'Lava', category: 'terreno' },
+  { char: '~', label: 'Água', category: 'terreno' },
+  { char: 'R', label: 'Areia movediça', category: 'terreno' },
+  { char: 'J', label: 'Gelatina', category: 'terreno' },
+  { char: 'N', label: 'Névoa', category: 'terreno' },
   { char: '^', label: 'Espinhos', category: 'objetos' },
   { char: 'o', label: 'Moeda', category: 'objetos' },
   { char: 'K', label: 'Checkpoint', category: 'objetos' },
   { char: 'S', label: 'Mola', category: 'objetos' },
   { char: 'F', label: 'Plataforma que cai', category: 'objetos' },
+  { char: 'Y', label: 'Estalactite', category: 'objetos' },
+  { char: 'V', label: 'Inversor de gravidade', category: 'objetos' },
   { char: 'w', label: 'Gosma', category: 'inimigos' },
   { char: 'h', label: 'Saltador', category: 'inimigos' },
   { char: 'b', label: 'Morcego', category: 'inimigos' },
   { char: 't', label: 'Torreta', category: 'inimigos' },
   { char: 'a', label: 'Blindado', category: 'inimigos' },
+  { char: 'f', label: 'Peixe', category: 'inimigos' },
+  { char: 'd', label: 'Drone', category: 'inimigos' },
+  { char: 'e', label: 'Brasa', category: 'inimigos' },
+  { char: 'c', label: 'Planta', category: 'inimigos' },
+  { char: 'g', label: 'Fogo-fátuo', category: 'inimigos' },
+  { char: '=', label: 'Plataforma móvel', category: 'mecanicas' },
+  { char: 'C', label: 'Cristal piscante', category: 'mecanicas' },
+  { char: 'O', label: 'Bloco azul', category: 'mecanicas' },
+  { char: 'E', label: 'Bloco laranja', category: 'mecanicas' },
+  { char: '>', label: 'Esteira (direita)', category: 'mecanicas' },
+  { char: '<', label: 'Esteira (esquerda)', category: 'mecanicas' },
+  { char: 'U', label: 'Gêiser', category: 'mecanicas' },
+  { char: 'M', label: 'Prensa', category: 'mecanicas' },
+  { char: '!', label: 'Laser', category: 'mecanicas' },
+  { char: '*', label: 'Serra', category: 'mecanicas' },
+  { char: '@', label: 'Portal', category: 'mecanicas' },
+  { char: 'W', label: 'Corrente de ar', category: 'mecanicas' },
   { char: 'P', label: 'Início', category: 'especial' },
   { char: 'G', label: 'Chegada', category: 'especial' },
   { char: '.', label: 'Apagar', category: 'especial' },
 ];
+
+/** Caracteres que só existem no editor: viram dados extras e somem do mapa jogado. */
+export const EDITOR_ONLY_CHARS = '~RJN=COE><UM!*@W';
+/** Caracteres que contam como chão firme (para prensas e lasers acharem onde param). */
+const SOLID_CHARS = '#XIQZ-OEJ';
 
 const VALID_CHARS = new Set(EDITOR_TOOLS.map((t) => t.char));
 /** Caracteres que só podem aparecer uma vez. */
@@ -136,6 +173,7 @@ export function validateCustomLevel(level: CustomLevel): ValidationResult {
     if (n === 0) errors.push(t(`editor.err.missing${which}`));
     if (n > 1) errors.push(t(`editor.err.many${which}`));
   }
+  if (countChar(level, '@') % 2 === 1) errors.push(t('editor.err.portals'));
   if (errors.length === 0) {
     const parsed = parseLevel(level.map);
     for (const e of validateLevel(parsed)) {
@@ -146,18 +184,82 @@ export function validateCustomLevel(level: CustomLevel): ValidationResult {
   return { valid: errors.length === 0, errors };
 }
 
-/** Converte para o formato usado pela cena da fase. */
+interface Run {
+  x: number;
+  y: number;
+  w: number;
+}
+
+/** Faixas horizontais contínuas de um caractere. */
+export function runsOf(map: readonly string[], ch: string): Run[] {
+  const runs: Run[] = [];
+  map.forEach((row, y) => {
+    for (let x = 0; x < row.length; x++) {
+      if (row[x] !== ch) continue;
+      let w = 1;
+      while (row[x + w] === ch) w++;
+      runs.push({ x, y, w });
+      x += w - 1;
+    }
+  });
+  return runs;
+}
+
+/** Retângulos: faixas iguais em linhas seguidas viram um retângulo só (água, areia...). */
+export function rectsOf(map: readonly string[], ch: string): { x: number; y: number; w: number; h: number }[] {
+  const rects: { x: number; y: number; w: number; h: number }[] = [];
+  for (const r of runsOf(map, ch)) {
+    const above = rects.find((q) => q.x === r.x && q.w === r.w && q.y + q.h === r.y);
+    if (above) above.h++;
+    else rects.push({ ...r, h: 1 });
+  }
+  return rects;
+}
+
+/** Primeira linha com chão firme abaixo de (x, y), em qualquer coluna de x até x + w - 1. */
+function solidBelow(map: readonly string[], x: number, y: number, w = 1): number {
+  for (let yy = y + 1; yy < map.length; yy++) {
+    for (let xx = x; xx < x + w; xx++) if (SOLID_CHARS.includes(map[yy][xx] ?? '.')) return yy;
+  }
+  return map.length;
+}
+
+/** Converte para o formato usado pela cena da fase (mecânicas do editor viram dados extras). */
 export function toLevelData(level: CustomLevel): LevelData {
   const width = levelWidth(level);
-  return {
+  const m = level.map;
+  const cells = (ch: string): { x: number; y: number }[] => runsOf(m, ch).flatMap((r) => Array.from({ length: r.w }, (_, i) => ({ x: r.x + i, y: r.y })));
+  const data: LevelData = {
     id: 0,
     world: 0,
     name: level.name,
     subtitle: 'Fase criada no editor',
     par: Math.max(30, Math.round(width * 0.8)),
     theme: themeByKey(level.theme),
-    map: [...level.map],
+    map: m.map((row) => [...row].map((c) => (EDITOR_ONLY_CHARS.includes(c) ? '.' : c)).join('')),
   };
+  const put = <K extends keyof LevelData>(key: K, list: LevelData[K] & unknown[]): void => {
+    if (list.length > 0) data[key] = list;
+  };
+  put('water', rectsOf(m, '~'));
+  put('quicksand', rectsOf(m, 'R'));
+  put('jellies', rectsOf(m, 'J'));
+  put('mistBlocks', rectsOf(m, 'N'));
+  put('winds', rectsOf(m, 'W').map((r) => ({ ...r, vx: 0, vy: -1300 })));
+  put('movers', runsOf(m, '=').map((r) => ({ x: r.x, y: r.y, width: r.w, dx: 3, dy: 0, period: 4 })));
+  put('crystals', runsOf(m, 'C').map((r, i) => ({ x: r.x, y: r.y, width: r.w, period: 3000, offset: (i % 2) * 1500 })));
+  put('switchBlocks', [...runsOf(m, 'O').map((r) => ({ x: r.x, y: r.y, width: r.w, phase: 0 as const })), ...runsOf(m, 'E').map((r) => ({ x: r.x, y: r.y, width: r.w, phase: 1 as const }))]);
+  put('conveyors', [...runsOf(m, '>').map((r) => ({ x: r.x, y: r.y, width: r.w, speed: 60 })), ...runsOf(m, '<').map((r) => ({ x: r.x, y: r.y, width: r.w, speed: -60 }))]);
+  put('geysers', cells('U').map((c, i) => ({ ...c, height: 5, on: 1000, off: 1700, offset: (i % 2) * 800 })));
+  put('crushers', runsOf(m, 'M').map((r, i) => ({ x: r.x, y: r.y, width: r.w, drop: Math.max(1, solidBelow(m, r.x, r.y, r.w) - r.y - 1), period: 3000, offset: (i % 2) * 1500 })));
+  put('lasers', cells('!').map((c, i) => ({ ...c, length: Math.max(1, solidBelow(m, c.x, c.y) - c.y), vertical: true, on: 1200, off: 1500, offset: (i % 2) * 700 })));
+  put('asteroids', cells('*').map((c) => ({ ...c, dx: 3, dy: 0, period: 3, size: 1, saw: true })));
+  // Portais em pares, da esquerda para a direita.
+  const gates = cells('@').sort((a, b) => a.x - b.x || a.y - b.y);
+  const portals = [];
+  for (let i = 0; i + 1 < gates.length; i += 2) portals.push({ ax: gates[i].x, ay: gates[i].y, bx: gates[i + 1].x, by: gates[i + 1].y });
+  put('portals', portals);
+  return data;
 }
 
 // ---------------------------------------------------------------------------
