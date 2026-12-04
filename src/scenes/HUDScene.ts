@@ -146,7 +146,7 @@ export class HUDScene extends Phaser.Scene {
   /** Painel central (fim de fase / resultado da corrida). */
   private tutorialBox: Phaser.GameObjects.Container | null = null;
 
-  private showPanel(data: { title: string; lines: string[]; footer: string; color: number; stars?: PanelStars; clip?: boolean }): void {
+  private showPanel(data: { title: string; lines: string[]; footer: string; color: number; stars?: PanelStars; clip?: boolean; wait?: boolean; map?: boolean }): void {
     const cx = GAME_WIDTH / 2;
     const c = this.add.container(cx, 0).setDepth(50);
     // Layout de cima para baixo (título, estrelas, linhas, rodapé); a altura do painel acompanha.
@@ -160,7 +160,9 @@ export class HUDScene extends Phaser.Scene {
     const footerEnd = footer.y + (data.footer ? footer.height : 0);
     // Clipe da fase: "Salvar clipe" e "Compartilhar" embaixo do rodapé.
     const clipY = footerEnd + 16;
-    const h = Math.max(150, footerEnd + 14 + (data.clip ? 26 : 0));
+    // Vitória: botão Continuar embaixo (aparece quando a fase pode sair).
+    const contY = clipY + (data.clip ? 26 : 0);
+    const h = Math.max(150, footerEnd + 14 + (data.clip ? 26 : 0) + (data.wait ? 26 : 0));
     // Abaixo dos avisos de conquista (canto de cima) quando a tela tem altura para isso.
     const top = GAME_HEIGHT - 62 - 6 >= h ? Math.max(62, Math.round((GAME_HEIGHT - h) / 2)) : Math.round((GAME_HEIGHT - h) / 2);
     c.setY(top);
@@ -172,8 +174,40 @@ export class HUDScene extends Phaser.Scene {
       const share = new PixelButton(this, 4, clipY, t('clip.share'), () => this.level.clipAction('share'), { anchor: [0, 0.5], padY: 3, minWidth: 110, variant: 'accent' });
       c.add([save, share]);
     }
+    if (data.wait) {
+      const cont = new PixelButton(this, data.map ? 4 : 0, contY, `${t('pause.continue')}  >`, () => this.level.continueFromPanel(), { padY: 3, minWidth: data.map ? 110 : 140, variant: 'primary', anchor: data.map ? [0, 0.5] : [0.5, 0.5] });
+      // Mapa: o Pix anda da fase vencida até a próxima (só quando não troca de mundo).
+      const map = data.map ? new PixelButton(this, -4, contY, t('over.map'), () => this.level.continueToMap(), { padY: 3, minWidth: 110, anchor: [1, 0.5] }) : null;
+      const btns = map ? [map, cont] : [cont];
+      for (const b of btns) b.setVisible(false);
+      c.add(btns);
+      const onEnter = (): void => this.level.continueFromPanel();
+      const onMap = (): void => this.level.continueToMap();
+      const show = (): void => {
+        if (!cont.active) return;
+        for (const b of btns) {
+          b.setVisible(true).setScale(0.6);
+          this.tweens.add({ targets: b, scale: 1, duration: 260, ease: 'Back.easeOut' });
+        }
+        this.tweens.add({ targets: cont, alpha: 0.65, duration: 520, yoyo: true, repeat: -1, delay: 300 });
+        this.input.keyboard?.on('keydown-ENTER', onEnter);
+        if (map) this.input.keyboard?.on('keydown-M', onMap);
+      };
+      this.level.events.once('continueReady', show);
+      const gone = (): void => {
+        for (const b of btns) if (b.active) b.disableInteractive();
+      };
+      this.level.events.once('continueGone', gone);
+      this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+        this.level.events.off('continueReady', show);
+        this.level.events.off('continueGone', gone);
+        this.input.keyboard?.off('keydown-ENTER', onEnter);
+        this.input.keyboard?.off('keydown-M', onMap);
+      });
+    }
     c.setAlpha(0);
-    this.tweens.add({ targets: c, alpha: 1, duration: 300, delay: 300 });
+    // Na vitória o painel espera a comemoração do Pix aparecer.
+    this.tweens.add({ targets: c, alpha: 1, duration: 300, delay: data.wait ? 1100 : 300 });
     this.touch?.setVisible(false);
   }
 

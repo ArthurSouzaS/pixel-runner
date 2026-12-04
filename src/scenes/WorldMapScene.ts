@@ -128,6 +128,11 @@ const PLANET = { x: 372, y: 82 };
 const MAGMA_LAIR = { x: 522, y: 110 };
 
 /** Mapa de seleção de mundos e fases. */
+/** As duas fases ficam no mesmo mundo (o caminho a pé liga só fases da mesma ilha). */
+function sameWorld(a: number, b: number): boolean {
+  return a >= 0 && b < LEVELS.length && worldOfLevel(a).id === worldOfLevel(b).id;
+}
+
 export class WorldMapScene extends Phaser.Scene {
   private index = 0;
   private pix!: Phaser.GameObjects.Sprite;
@@ -148,6 +153,8 @@ export class WorldMapScene extends Phaser.Scene {
   /** Arraste do mapa com o dedo ou o mouse (para ver os outros mundos sem escolher fase). */
   private drag: { x: number; scroll: number } | null = null;
   private dragged = false;
+  /** O Pix está andando de uma fase para a outra (teclas esperam). */
+  private walking = false;
   private magmaLair: Phaser.GameObjects.Container | null = null;
   private bonusBubbles = new Map<string, Phaser.GameObjects.Container>();
   /** Decorações das ilhas (usado para conferir que nenhuma fica embaixo de uma fase). */
@@ -158,7 +165,7 @@ export class WorldMapScene extends Phaser.Scene {
     super('WorldMap');
   }
 
-  create(data: { world?: number } = {}): void {
+  create(data: { world?: number; walkFrom?: number } = {}): void {
     // Saves de antes das estrelas podem já ter prêmios alcançados.
     announceStarRewards(this);
     const save = saveManager.get();
@@ -175,6 +182,11 @@ export class WorldMapScene extends Phaser.Scene {
       const w = WORLDS[data.world];
       this.index = Math.max(w.firstLevel, Math.min(w.firstLevel + LEVELS_PER_WORLD - 1, playable - 1));
     }
+    // Vindo de uma fase vencida: o Pix sai dela e anda pelo caminho até a próxima.
+    const from = data.walkFrom;
+    const walk = from !== undefined && sameWorld(from, from + 1) && isLevelUnlocked(from + 1, playable) ? from : null;
+    if (walk !== null) this.index = walk + 1;
+    this.walking = walk !== null;
     sfx.playMusic('worldmap');
     this.cameras.main.fadeIn(300, 26, 28, 44);
 
@@ -187,10 +199,12 @@ export class WorldMapScene extends Phaser.Scene {
 
     const skin = findSkin(save.equippedSkin);
     const key = ensurePixSkin(this, skin.id, skin.colors);
-    this.pix = this.add.sprite(NODES[this.index].x, NODES[this.index].y - 14, key, 0).setDepth(20);
+    const startNode = NODES[walk ?? this.index];
+    this.pix = this.add.sprite(startNode.x, startNode.y - 14, key, 0).setDepth(20);
     this.pix.play(`${key}-idle`);
     this.cameras.main.setBounds(0, 0, MAP_W, GAME_HEIGHT);
-    this.cameras.main.setScroll(this.cameraXFor(NODES[this.index].x), 0);
+    this.cameras.main.setScroll(this.cameraXFor(startNode.x), 0);
+    if (walk !== null) this.time.delayedCall(450, () => this.walkTo(walk, key));
     this.drag = null;
     this.dragged = false;
     this.setupDrag();
@@ -875,7 +889,77 @@ export class WorldMapScene extends Phaser.Scene {
   // Navegação
   // -------------------------------------------------------------------------
 
+  /**
+   * Animação de fase vencida: o Pix comemora no nó da fase, corre pelo caminho até a
+   * próxima (a câmera acompanha) e a bolinha nova "acende" quando ele chega.
+   */
+  private walkTo(from: number, key: string): void {
+    const to = from + 1;
+    const w = Math.floor(from / LEVELS_PER_WORLD);
+    const pts = NODES.slice(w * LEVELS_PER_WORLD, w * LEVELS_PER_WORLD + LEVELS_PER_WORLD).map((p) => new Phaser.Math.Vector2(p.x, p.y));
+    const curve = new Phaser.Curves.Spline(pts);
+    const k = from - w * LEVELS_PER_WORLD;
+    const t0 = k / (pts.length - 1);
+    const t1 = (k + 1) / (pts.length - 1);
+    const a = NODES[from];
+    const b = NODES[to];
+    const dist = Phaser.Math.Distance.Between(a.x, a.y, b.x, b.y);
+    this.pix.setFlipX(b.x < a.x);
+    this.selRing.setVisible(false);
+    // Pulinho de comemoração antes de sair.
+    this.tweens.add({
+      targets: this.pix,
+      y: a.y - 26,
+      duration: 160,
+      yoyo: true,
+      ease: 'Quad.easeOut',
+      onComplete: () => {
+        if (!this.pix.active) return;
+        this.pix.play(`${key}-run`);
+        const step = { v: 0 };
+        let last = 0;
+        this.tweens.add({
+          targets: step,
+          v: 1,
+          duration: Phaser.Math.Clamp(dist * 14, 600, 1600),
+          ease: 'Sine.easeInOut',
+          onUpdate: () => {
+            const p = curve.getPoint(t0 + (t1 - t0) * step.v);
+            const prevX = this.pix.x;
+            // Passinhos: sobe e desce um pouco enquanto corre.
+            this.pix.setPosition(p.x, p.y - 14 - Math.abs(Math.sin(step.v * Math.PI * 6)) * 3);
+            if (Math.abs(p.x - prevX) > 0.05) this.pix.setFlipX(p.x < prevX);
+            this.cameras.main.setScroll(this.cameraXFor(p.x), 0);
+            // Poeirinha atrás a cada trecho.
+            if (step.v - last > 0.12) {
+              last = step.v;
+              const dust = this.add.circle(p.x, p.y - 4, 2, 0xf4f4f4, 0.7).setDepth(19);
+              this.tweens.add({ targets: dust, alpha: 0, scale: 2, y: p.y - 8, duration: 380, onComplete: () => dust.destroy() });
+            }
+          },
+          onComplete: () => this.arrive(to, key),
+        });
+      },
+    });
+  }
+
+  private arrive(i: number, key: string): void {
+    if (!this.pix.active) return;
+    const node = NODES[i];
+    this.pix.play(`${key}-idle`).setPosition(node.x, node.y - 14);
+    sfx.play('coin');
+    // Anel que se abre na bolinha nova.
+    const ring = this.add.circle(node.x, node.y, 8).setStrokeStyle(2, COLORS.yellow).setDepth(18);
+    this.tweens.add({ targets: ring, radius: 22, alpha: 0, duration: 450, ease: 'Quad.easeOut', onComplete: () => ring.destroy() });
+    const nodeObj = this.nodes[i];
+    this.tweens.add({ targets: nodeObj, scale: 1.25, duration: 120, yoyo: true });
+    this.tweens.add({ targets: this.pix, y: node.y - 24, duration: 140, yoyo: true, ease: 'Quad.easeOut', onComplete: () => this.pix.setY(node.y - 14) });
+    this.selRing.setVisible(true);
+    this.walking = false;
+  }
+
   private select(i: number): void {
+    if (this.walking) return;
     if (this.starting || i < 0 || i >= LEVELS.length || i === this.index) return;
     this.index = i;
     sfx.play('select');
@@ -1069,7 +1153,7 @@ export class WorldMapScene extends Phaser.Scene {
   }
 
   private play(): void {
-    if (this.starting) return;
+    if (this.starting || this.walking) return;
     if (!isLevelUnlocked(this.index, playableCount())) {
       sfx.play('hurt');
       this.cameras.main.shake(120, 0.005);

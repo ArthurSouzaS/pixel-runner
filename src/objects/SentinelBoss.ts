@@ -10,6 +10,8 @@ export const SENTINEL_MAX_HP = 6;
 export const SENTINEL_HAND_HP = [1, 2, 2] as const;
 
 type HeadMode = 'sleep' | 'intro' | 'float' | 'glare' | 'fall' | 'dazed' | 'rise' | 'roar' | 'beaten' | 'dying';
+/** Distância (px) que a cabeça mantém do jogador enquanto uma mão está presa no chão. */
+const SAFE_GAP = 112;
 type HandMode = 'hover' | 'track' | 'slam' | 'stuck' | 'lift' | 'sweepWind' | 'sweep' | 'broken';
 
 interface Hand {
@@ -56,6 +58,8 @@ export class SentinelBoss extends Phaser.Physics.Arcade.Sprite implements BossLi
   private readonly hands: Hand[];
   private readonly home: Phaser.Math.Vector2;
   private readonly floatY: number;
+  /** Jogador da última atualização (para a cabeça cair longe dele). */
+  private lastPlayer: Player | null = null;
 
   constructor(
     scene: Phaser.Scene,
@@ -194,14 +198,31 @@ export class SentinelBoss extends Phaser.Physics.Arcade.Sprite implements BossLi
     if (this.hands.every((o) => o.mode === 'broken')) this.collapse();
   }
 
-  /** Sem as duas mãos, a cabeça despenca e fica tonta no chão. */
+  /**
+   * Posição longe do jogador (SAFE_GAP px para o lado onde a cabeça já está), dentro da arena.
+   * Se a parede não deixa, vai para o outro lado.
+   */
+  private safeX(player: Player): number {
+    const { minX, maxX } = this.arena;
+    const lo = minX + 40;
+    const hi = maxX - 40;
+    const side = this.x >= player.x ? 1 : -1;
+    const first = Phaser.Math.Clamp(player.x + side * SAFE_GAP, lo, hi);
+    if (Math.abs(first - player.x) >= SAFE_GAP * 0.8) return first;
+    const other = Phaser.Math.Clamp(player.x - side * SAFE_GAP, lo, hi);
+    return Math.abs(other - player.x) > Math.abs(first - player.x) ? other : first;
+  }
+
+  /** Sem as duas mãos, a cabeça despenca e fica tonta no chão (longe do jogador). */
   private collapse(): void {
     this.mode = 'fall';
     this.setFrame(2);
     this.body.setVelocity(0, 0);
     this.scene.tweens.killTweensOf(this);
+    const player = this.lastPlayer;
     this.scene.tweens.add({
       targets: this,
+      x: player ? this.safeX(player) : this.x,
       y: this.arena.groundY - 24,
       duration: 420,
       ease: 'Quad.easeIn',
@@ -411,6 +432,7 @@ export class SentinelBoss extends Phaser.Physics.Arcade.Sprite implements BossLi
 
   think(player: Player, delta: number): void {
     if (this.mode === 'sleep' || this.mode === 'dying' || this.mode === 'beaten') return;
+    this.lastPlayer = player;
     this.timer -= delta;
     this.invulnerable -= delta;
     const phase = this.phase;
@@ -428,9 +450,11 @@ export class SentinelBoss extends Phaser.Physics.Arcade.Sprite implements BossLi
         break;
 
       case 'float': {
-        // Flutua acompanhando o jogador devagar.
-        const tx = Phaser.Math.Clamp(player.x, minX + 80, maxX - 80);
-        this.x = Phaser.Math.Linear(this.x, tx, 0.01 + phase * 0.004);
+        // Flutua acompanhando o jogador devagar. Com uma mão no chão (hora de acertar),
+        // se afasta dele: quando as duas quebram, a cabeça não despenca em cima do Pix.
+        const opening = this.hands.some((h) => h.mode === 'slam' || h.mode === 'stuck' || h.mode === 'lift');
+        const tx = opening ? this.safeX(player) : Phaser.Math.Clamp(player.x, minX + 80, maxX - 80);
+        this.x = Phaser.Math.Linear(this.x, tx, opening ? 0.05 : 0.01 + phase * 0.004);
         this.y = this.floatY + Math.sin(this.scene.time.now / 500) * 6;
         if (this.timer <= 0) {
           const busy = this.hands.some((h) => h.mode !== 'hover' && h.mode !== 'broken');

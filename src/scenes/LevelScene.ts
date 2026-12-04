@@ -214,6 +214,14 @@ export class LevelScene extends Phaser.Scene {
   /** Salvando ou compartilhando o clipe: a saída da fase espera terminar. */
   private clipBusy = false;
   private pendingFade: (() => void) | null = null;
+  /** Fase vencida (o painel é de vitória, não de fim de jogo). */
+  private cleared = false;
+  /** Painel de vitória aberto: a fase só sai quando o jogador mandar continuar. */
+  private waitContinue = false;
+  /** A saída já está pronta (o botão Continuar apareceu). */
+  private continueReady = false;
+  /** Fase vencida que dá para ver no mapa (o Pix anda dela até a próxima). */
+  private mapAfterClear: number | null = null;
   private tutorialStartX = 0;
   private recorder: GhostRecorder | null = null;
   private ghost: Player | null = null;
@@ -416,6 +424,10 @@ export class LevelScene extends Phaser.Scene {
     this.bossShields = new Map();
     this.coinsCollected = 0;
     this.finished = false;
+    this.cleared = false;
+    this.mapAfterClear = null;
+    this.waitContinue = false;
+    this.continueReady = false;
     this.deposited = false;
     this.deathsThisLevel = 0;
     this.playTime = 0;
@@ -1441,6 +1453,8 @@ export class LevelScene extends Phaser.Scene {
       this.openPause();
       return;
     }
+    // Painel de vitória pronto: pular (ou A no controle) continua.
+    if (this.continueReady && this.waitContinue && this.players.some((p) => this.inputs.read(p.index).jumpPressed)) this.continueFromPanel();
 
     this.updateSpace(dt);
     const worldBottom = this.parsed.height * TILE_SIZE;
@@ -2521,10 +2535,34 @@ export class LevelScene extends Phaser.Scene {
 
   private showPanel(title: string, lines: string[], footer: string, color: number = COLORS.yellow, stars?: PanelStars): void {
     // Fase vencida: o painel oferece salvar/compartilhar o clipe (a gravação pega o painel abrindo).
-    const clip = this.finished && clipRecorder.active && !this.clipPromise;
-    if (clip) this.time.delayedCall(1500, () => (this.clipPromise ??= clipRecorder.finish()));
+    const clip = this.cleared && clipRecorder.active && !this.clipPromise;
+    // Vitória: o painel fica até o jogador apertar Continuar (dá tempo de salvar o clipe).
+    // Nas parciais do speedrun segue sozinho, para não atrapalhar a corrida.
+    const wait = this.cleared && !(this.speedrun && this.speedrun.position + 1 < (categoryFor(this.speedrun.category)?.levels.length ?? 0));
+    this.waitContinue = wait;
+    if (clip) this.time.delayedCall(2600, () => (this.clipPromise ??= clipRecorder.finish()));
     // O painel vai para o HUD (que não sofre zoom da câmera).
-    this.events.emit('panel', { title, lines, footer, color, stars, clip });
+    this.events.emit('panel', { title, lines, footer, color, stars, clip, wait, map: wait && this.mapAfterClear !== null });
+  }
+
+  /** Botão Continuar do painel de vitória (ou pulo/Enter): segue para a próxima tela. */
+  continueFromPanel(): void {
+    if (!this.continueReady || !this.waitContinue) return;
+    this.waitContinue = false;
+    sfx.play('select');
+    this.events.emit('continueGone');
+    const next = this.pendingFade;
+    this.pendingFade = null;
+    if (next && !this.clipBusy) this.fadeTo(next);
+    else if (next) this.pendingFade = next;
+  }
+
+  /** Botão Mapa do painel de vitória: vai ao mapa, com o Pix andando até a próxima fase. */
+  continueToMap(): void {
+    if (!this.continueReady || !this.waitContinue || this.mapAfterClear === null) return;
+    const from = this.mapAfterClear;
+    this.pendingFade = () => this.scene.start('WorldMap', { walkFrom: from });
+    this.continueFromPanel();
   }
 
   /** Botões do painel: salva ou compartilha o clipe; a saída da fase espera terminar. */
@@ -2561,15 +2599,42 @@ export class LevelScene extends Phaser.Scene {
       });
   }
 
+  /**
+   * Comemoração ao vencer: o Pix dá dois pulinhos (o segundo com cambalhota), solta
+   * brilhos, faz pose e entra girando no portal.
+   */
+  private celebrate(player: Player): void {
+    const g = player.gravityDir;
+    const body = player.body;
+    body.setAllowGravity(false);
+    body.setVelocity(0, 0);
+    player.setFlipX(this.goal.x < player.x);
+    const baseY = player.y;
+    const sparkle = (): void => {
+      this.fx.confetti.explode(8, player.x, player.y - 6 * g);
+      sfx.play('coin');
+    };
+    this.tweens.chain({
+      targets: player,
+      tweens: [
+        { y: baseY - 14 * g, duration: 170, ease: 'Quad.easeOut', yoyo: true, onStart: sparkle },
+        { y: baseY - 26 * g, angle: 360 * (player.flipX ? -1 : 1), duration: 260, ease: 'Quad.easeOut', yoyo: true, onStart: sparkle },
+        { scaleX: 1.25, scaleY: 0.8, duration: 90, yoyo: true, angle: 0 },
+        { x: this.goal.x, y: this.goal.y, alpha: 0, scale: 0.3, angle: 540, duration: 520, ease: 'Quad.easeIn', delay: 180 },
+      ],
+    });
+  }
+
   private reachGoal(player: Player): void {
     if (this.finished || player.dead || !this.goal.visible) return;
     this.finished = true;
+    this.cleared = true;
     this.depositCoins();
     for (const p of this.players) p.frozen = true;
     sfx.stopMusic();
     sfx.play(this.mode === 'race' ? 'victory' : 'levelClear');
     this.fx.confetti.explode(40, this.goal.x, this.goal.y - 10);
-    this.tweens.add({ targets: player, x: this.goal.x, alpha: 0, scale: 0.4, angle: 360, duration: 700, ease: 'Quad.easeIn' });
+    this.celebrate(player);
 
     if (this.custom) {
       // Arenas sem moedas (chefes secretos) não mostram a linha de moedas no relatório.
@@ -2671,6 +2736,8 @@ export class LevelScene extends Phaser.Scene {
     const next = nextLevelIndex(this.levelIndex, TOTAL_LEVELS);
     const worldClear = next === null || worldOfLevel(next).id !== worldOfLevel(this.levelIndex).id;
     const extra = [bestTime ? t('level.bestTime') : '', isNewRecord ? t('level.newRecord') : ''].filter(Boolean).join('  ');
+    // Sozinho e sem trocar de mundo: o painel também oferece ir ao mapa (o Pix anda até a próxima fase).
+    this.mapAfterClear = !worldClear && this.mode === 'single' && next !== null ? this.levelIndex : null;
     this.showPanel(
       worldClear ? t('level.worldClear') : t('level.clear'),
       [t('level.bonusClear', { n: bonus.clear }), t('level.bonusTime', { time: formatTime(this.elapsed).padStart(5, ' '), n: bonus.time }), ...(this.parsed.coins.length > 0 ? [t('level.bonusCoins', { n: bonus.coins })] : []), ...(perfect.lifeGained ? [t('level.perfect.line')] : [])],
@@ -2798,9 +2865,13 @@ export class LevelScene extends Phaser.Scene {
   }
 
   private fadeTo(next: () => void): void {
-    // Salvando/compartilhando o clipe: sai da fase quando terminar.
-    if (this.clipBusy) {
+    // Salvando/compartilhando o clipe, ou esperando o Continuar: sai da fase depois.
+    if (this.clipBusy || this.waitContinue) {
       this.pendingFade = next;
+      if (this.waitContinue && !this.continueReady) {
+        this.continueReady = true;
+        this.events.emit('continueReady');
+      }
       return;
     }
     this.cameras.main.fadeOut(400, 26, 28, 44);
